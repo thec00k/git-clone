@@ -1,5 +1,6 @@
 import {queryStudyView, type WoodlandStudyView} from './woodlandStudy';
 import {WoodlandStudyExterior} from './WoodlandStudyExterior';
+import {DotGridWindow} from './DotGridWindow';
 import {WoodlandStudyControls} from './WoodlandStudyControls';
 import {useActiveRoom} from './useActiveRoom';
 import {BeachfrontScenery} from './BeachfrontScenery';
@@ -278,7 +279,13 @@ export function RoomScene3D({
               onToggleLamp={toggleLamp}
               onToggleCeiling={toggleCeiling}
             />
-            {study && <WoodlandStudyExterior season={environment.season} phase={phase} />}
+            {study &&
+              // Review switch for the dot-grid window prototype; without it the painted layers stay.
+              (new URLSearchParams(location.search).get('window') === 'dots' ? (
+                <DotGridWindow season={environment.season} phase={phase} />
+              ) : (
+                <WoodlandStudyExterior season={environment.season} phase={phase} />
+              ))}
             {study && environment.weather !== 'clear' && (
               <OutdoorWeather kind={environment.weather} count={profile.particles} room="woodland" />
             )}
