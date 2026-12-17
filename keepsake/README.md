@@ -55,7 +55,7 @@ Spotify is optional. SoundCloud plays public links; account OAuth is pending. Th
 - CSS fallbacks: ?room=chamber and ?room=flat
 - Performance display: ?perf=1
 
-Beachfront, Neon City and Sky Castle are in Drawer shop > Room variants. Switching preserves memories and per-room decoration choices. See [Beachfront notes](docs/beachfront-prototype.md) and [Sky Castle notes](docs/sky-castle-room.md). Snowy Mountain is merged into the seasonal Woodland room. Stormy Lighthouse Room remains an idea.
+Beachfront, Neon City and Sky Castle are in Drawer shop > Room variants. Switching preserves memories and per-room decoration choices. A dot-grid view outside the Woodland window, with roaming wildlife, can be previewed with `?window=dots` ([notes](docs/woodland-dot-window.md)). See [Beachfront notes](docs/beachfront-prototype.md) and [Sky Castle notes](docs/sky-castle-room.md). Snowy Mountain is merged into the seasonal Woodland room. Stormy Lighthouse Room remains an idea.
 
 After re-exporting the Woodland cabin, run `npm run assets:woodland` and commit the updated manifest, then `npm run check:room`. Follow the source/export instructions in the prototype notes; do not overwrite the original asset inadvertently.
 
