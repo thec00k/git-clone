@@ -3,11 +3,11 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
 import type {Phase} from '../room/RoomFurniture';
-import {DOT_GRID, DOT_H, DOT_LAYERS, DOT_W, paintDotScene, type Season} from './woodlandDotScene';
+import {DOT_GRID, DOT_H, DOT_LAYERS, DOT_W, paintDotScene, type Season} from './dotWindow';
 
 /**
  * Prototype: the Woodland window view as a grid of glowing dots (`?window=dots`, docs/woodland-dot-window.md).
- * `woodlandDotScene.ts` paints a small pixel picture in three layers; this card behind the window shows each
+ * `dotWindow/` paints a pixel picture in four layers; this card behind the window shows each
  * pixel as one round dot. The dot grid is fixed to the window opening, while the layers behind it shift with
  * the viewing angle, the same ray-through-the-opening parallax as the Beachfront pixel window (PR #42).
  */
@@ -16,8 +16,8 @@ const LOOK_REF = [0, -0.25],
   LOOK_MAX = [0.6, 0.35];
 /** Scene ticks per second: a stepped, hand-animated feel and little CPU work. */
 const TICK = 12;
-/** Reduced motion holds this moment: the deer grazing in the clearing. */
-const STILL_T = 16;
+/** Reduced motion holds this moment: the buck grazing, the fox listening, the rabbit sitting. */
+const STILL_T = 19.5;
 
 const vertexShader = /* glsl */ `
 varying vec3 vWorld;
@@ -31,7 +31,8 @@ const fragmentShader = /* glsl */ `
 uniform sampler2D uFar;
 uniform sampler2D uTrees;
 uniform sampler2D uNear;
-uniform vec3 uParallax;
+uniform sampler2D uFront;
+uniform vec4 uParallax;
 uniform vec2 uShift;
 uniform vec2 uGrid;     // dots across and up the opening
 uniform vec2 uMargin;   // overscan in dots
@@ -57,6 +58,8 @@ void main() {
   c = mix(c, t.rgb, t.a);
   vec4 n = layer(uNear, cell, uParallax.z);
   c = mix(c, n.rgb, n.a);
+  vec4 f = layer(uFront, cell, uParallax.w);
+  c = mix(c, f.rgb, f.a);
 
   // Round dot on a dark ground. Antialiased by screen size; when dots shrink below about two pixels the
   // pattern fades to its average colour, so distant views do not shimmer.
@@ -71,7 +74,7 @@ void main() {
 
 export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
   const reduced = useReducedMotion();
-  const buffers = useMemo(() => DOT_LAYERS.map(() => new Uint8Array(DOT_W * DOT_H * 4)), []);
+  const buffers = useMemo(() => DOT_LAYERS.map(() => new Uint8ClampedArray(DOT_W * DOT_H * 4)), []);
   const textures = useMemo(
     () =>
       buffers.map(b => {
@@ -94,7 +97,8 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
           uFar: {value: textures[0]},
           uTrees: {value: textures[1]},
           uNear: {value: textures[2]},
-          uParallax: {value: new THREE.Vector3(...DOT_LAYERS.map(l => l.parallax))},
+          uFront: {value: textures[3]},
+          uParallax: {value: new THREE.Vector4(...DOT_LAYERS.map(l => l.parallax))},
           uShift: {value: new THREE.Vector2()},
           uGrid: {value: new THREE.Vector2(DOT_GRID.cols, DOT_GRID.rows)},
           uMargin: {value: new THREE.Vector2(DOT_GRID.marginX, DOT_GRID.marginY)},

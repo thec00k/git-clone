@@ -1,32 +1,44 @@
 # Woodland dot-grid window (prototype)
 
-Status, December 10, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
+Status, December 17, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
 
-Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a small pixel picture shown as a grid of tiny round dots, so it reads like a warm halftone print, with scripted motion (gulls on set paths, sparkles, a breeze). Nothing from that clip is copied; the scene, sprites and code here are original.
+The first version (December 10) was a rough sketch. On December 17 the owner asked for finished, video-game-quality pixel art, and the scene and animals were redrawn from scratch at nearly three times the detail. This note describes that second version.
+
+Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a small pixel picture shown as a grid of tiny round dots, so it reads like a warm halftone print, with scripted motion (gulls on set paths, sparkles, a breeze). Nothing from that clip is copied; the scene, animals and code here are original.
 
 ## What it shows
 
-- A forest clearing: sky, sun or moon, drifting clouds, a far mountain range, two rows of pines with broadleaf trees in front, a meadow and a stream.
-- **Wildlife on scripted paths**: a deer walks in, grazes twice and walks on (58 s loop); a fox trots in from the other side, stops, and trots off (42 s loop, its eye glints at night); small flocks of birds cross the sky by day and dusk (48 s loop). The loops have different lengths, so the combinations keep changing.
-- **Seasons** follow the room's season: spring green with blossom trees and drifting petals, summer green with fireflies at dusk and night, autumn gold and orange with falling leaves, winter snow with bare trees, snowy pines, a frozen stream and falling snow.
-- **Time of day** follows the room: day, dusk (low orange sun, warm tint) and night (stars that twinkle, a shooting star now and then, everything dimmed and blue).
-- A slow breeze sways the tree crowns and the grass along the sill; the stream glints.
+- A forest clearing: a dithered sky with sun or moon, billowing clouds, two snow-capped mountain ranges with shaded faces and valley mist, a pine forest with birches and broadleaf trees, a meadow with grass, flower drifts, rocks, a fallen log and a winding stream, and leafy branches and tall grass framing the view from the corners and the sill.
+- **Wildlife on scripted paths**, each on its own loop so the combinations keep changing:
+  - a buck walks in, grazes, lifts his head to listen and walks on (64 s);
+  - a doe with a fawn trailing behind crosses farther back and grazes twice (83 s);
+  - a fox trots through close to the window and stops twice to listen (47 s);
+  - a rabbit hops along the sill, sits up and hops off (38 s);
+  - flocks of birds cross the sky by day and dusk (52 s); an owl glides past at night (44 s).
+- The animals are jointed figures, not flip-book sprites: legs bend at the knee and each step matches the ground covered, so feet do not slide. They are shaded with the scene's light and cast a ground shadow.
+- **Seasons** follow the room's season: spring green with blossom and drifting petals and butterflies, summer with pollen by day and fireflies at dusk and night, autumn gold and red with falling leaves and mushrooms, winter snow with bare trees, snowy pines, a frozen stream and falling snow.
+- **Time of day** follows the room: day, dusk (low sun, warm light, long shadows, violet shade) and night (moonlight, twinkling stars, a shooting star now and then).
+- Wind moves through the trees and grass in gusts, mist drifts over the meadow, and the stream ripples and glints.
 - Rain and snow from the Weather setting still fall outside as before.
-- Reduced motion holds one still frame (the deer grazing) and turns off the parallax.
+- Reduced motion holds one still frame (the buck grazing, the fox listening, the rabbit sitting) and turns off the parallax.
 
 ## How it works
 
-- `src/components/room3d/woodlandDotScene.ts` paints the picture in code into three small RGBA layers (far, trees, near), 152 x 189 pixels each: the window opening is 120 x 165 dots plus overscan. Every animal and particle position is a function of the clock, so a given time always paints the same frame. Sprites are short text grids in the file, easy to redraw.
-- `src/components/room3d/DotGridWindow.tsx` repaints 12 times a second (a stepped, hand-animated feel; about 1.6 ms per paint in headless Chromium) and draws one card behind the window with a shader. The shader finds where each view ray crossed the window opening (the same method as the Beachfront pixel window, PR #42), so the dot grid stays locked to the window frame while the three layers shift with the viewing angle (weights 1, 0.6, 0.25, clamped so no edge can show). Each dot is round on a dark ground; when dots get smaller than about two screen pixels (far views) the pattern fades to its average colour so it does not shimmer.
+- `src/components/room3d/dotWindow/` paints the picture in code into four RGBA layers (far, trees, near, front), 248 x 307 pixels each: the window opening is 200 x 275 dots plus overscan.
+  - `gfx.ts`: colours, 4-tone ramps, time-of-day grading, ordered dithering and noise.
+  - `scenery.ts`: the still scenery for one season and time of day. It is painted once (about 0.1 s) and kept.
+  - `creatures.ts`: the deer, fox and rabbit as jointed shapes with their gaits.
+  - `index.ts`: the routes and everything that moves. Every position is a function of the clock, so a given time always paints the same frame.
+- `src/components/room3d/DotGridWindow.tsx` repaints 12 times a second (a stepped, hand-animated feel; about 2 ms per paint in headless Chromium) and draws one card behind the window with a shader. The shader finds where each view ray crossed the window opening (the same method as the Beachfront pixel window, PR #42), so the dot grid stays locked to the window frame while the four layers shift with the viewing angle (weights 1, 0.7, 0.38, 0.06, clamped so no edge can show). Each dot is round on a dark ground; when dots get smaller than about two screen pixels (far views) the pattern fades to its average colour so it does not shimmer.
 - Window opening, from `art/woodland-study/build.py`: x -1.08 to 0.78, sill y 1.137, transom apex y 3.69, inner face z -2.125.
 
 ## Not done yet
 
-- Only checked in headless Chromium with software rendering (screenshots below). Not yet watched on a real GPU or a phone.
+- Only checked in headless Chromium with software rendering. Not yet watched on a real GPU or a phone.
 - Holidays add nothing to the view; the room's holiday props still show indoors.
 - Phase changes switch instantly (no crossfade).
 - The painted layers remain the default; making this the default (or a setting) is the owner's call.
 
-## Verification (December 10)
+## Verification (December 17)
 
-`npm run build` passes; Prettier clean. Headless Chromium (SwiftShader), 960 x 600: window view by day, dusk and night across autumn, winter and summer, the establishing view, the desk view, and reduced motion. A 30 s clip of the scene itself (autumn day, the deer and fox crossing) was rendered from the same painter. Shots and clip are in the project's shared folder under `keepsake/woodland-dot-window/`.
+`npx tsc -b`, `npm run build` and `npm run check:acceptance` pass; Prettier and oxlint clean on the new files. Paint time measured at 1.8 to 2.1 ms per frame. Headless Chromium (SwiftShader): every season by day, dusk and night as plain pictures; the window view and the establishing view in the room; in-room clips filmed frame by frame. Shots and clips are in the project's shared folder under `keepsake/woodland-dot-window/`.
