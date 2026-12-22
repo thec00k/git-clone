@@ -20,8 +20,21 @@ import {PhaseBadge, phaseOf} from './RoomFurniture';
 import {RoomFlat} from './RoomFlat';
 import {useActiveRoom} from '../room3d/useActiveRoom';
 import {RoomChamber} from './RoomChamber';
+const RELOADED = 'ks-room-reloaded';
 const RoomScene3D = lazy(() =>
-  import('../room3d/RoomScene3D').then(module => ({default: module.RoomScene3D})),
+  import('../room3d/RoomScene3D').then(
+    module => {
+      sessionStorage.removeItem(RELOADED);
+      return {default: module.RoomScene3D};
+    },
+    error => {
+      // The site was updated while this page was opening. Reload once for the new files before settling for 2D.
+      if (sessionStorage.getItem(RELOADED)) throw error;
+      sessionStorage.setItem(RELOADED, '1');
+      location.reload();
+      return new Promise<never>(() => {});
+    },
+  ),
 );
 import {WebGLGuard} from '../room3d/WebGLGuard';
 import {HomeChip} from '../views/ViewShell';
