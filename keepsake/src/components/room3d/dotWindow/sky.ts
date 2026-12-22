@@ -172,101 +172,133 @@ function tree(buf: Buf, x: number, base: number, h: number, crown: Ramp, k: Tool
     );
 }
 
-/** The far castle: tiers of towers round a domed keep, with gold trim, bridges, banners and a grand gate. */
+/**
+ * The far castle: a dreamlike, lopsided cluster. One tall spire stands off-centre inside a gold crescent,
+ * with towers of uneven height, mixed roofs, a floating turret and loose crystals around it.
+ */
 function castle(buf: Buf, cx: number, base: number, k: Tools, haze: RGB, lit: boolean) {
   const stone = ramp(['#fbf8ff', '#dedaf2', '#b6b2d8', '#8c88b8'], k.phase, 0.3, haze);
   const back = ramp(['#fbf8ff', '#dedaf2', '#b6b2d8', '#8c88b8'], k.phase, 0.5, haze);
   const roof = ramp(['#9cc0f8', '#6c94dc', '#4c6cb8', '#364c94'], k.phase, 0.25, haze);
+  const rose = ramp(['#f8c4e0', '#e090c4', '#b868a8', '#884c88'], k.phase, 0.25, haze);
   const gold = ramp(['#fff0a8', '#f4cc68', '#cc9c44', '#987030'], k.phase, 0.2, haze);
   const glow: RGB = [255, 228, 150];
   const sunLeft = k.light[0] > 0; // light travelling right means the left faces are lit
-  const tower = (dx: number, w: number, h: number, st: Ramp, tall = 2.2) => {
-    const x0 = Math.round(cx + dx - w / 2),
-      top = base - h;
-    for (let y = top; y <= base; y++)
-      for (let x = x0; x < x0 + w; x++) {
-        const u = (x - x0) / (w - 1);
-        put(buf, x, y, st[(sunLeft ? u : 1 - u) < 0.35 ? 0 : (sunLeft ? u : 1 - u) > 0.75 ? 2 : 1]);
+  type Cap = 'cone' | 'onion' | 'shard';
+  /** A shaft that flares toward its foot, with one of three roofs. Returns the row of its tip. */
+  const tower = (
+    dx: number,
+    w: number,
+    h: number,
+    st: Ramp,
+    cap: Cap,
+    tiles = roof,
+    flare = 0,
+    foot = base,
+  ) => {
+    const top = foot - h,
+      mx = cx + dx;
+    for (let y = top; y <= foot; y++) {
+      const hw = w / 2 + (flare * (y - top)) / h;
+      for (let x = Math.round(mx - hw); x < mx + hw; x++) {
+        const u = (x - (mx - hw)) / (2 * hw - 1),
+          v = sunLeft ? u : 1 - u;
+        put(buf, x, y, st[v < 0.35 ? 0 : v > 0.75 ? 2 : 1]);
       }
-    // Balcony ring with a gold rail, then a tall conical roof and finial.
+    }
+    const x0 = Math.round(mx - w / 2);
     rect(buf, x0 - 1, top - 1, x0 + w, top, st[0]);
     rect(buf, x0 - 1, top - 2, x0 + w, top - 2, gold[1]);
-    const rh = Math.round(w * tall);
-    for (let j = 0; j < rh; j++) {
-      const hw = ((w / 2 + 1) * (j + 1)) / rh;
-      for (let x = Math.round(cx + dx - hw); x <= cx + dx + hw - 0.5; x++)
-        put(buf, x, top - 2 - rh + j, roof[x < cx + dx === sunLeft ? 0 : 2]);
-    }
-    line(buf, cx + dx, top - 2 - rh, cx + dx, top - 6 - rh, gold[1]);
-    put(buf, cx + dx, top - 7 - rh, gold[0]);
-    // Arched windows up the shaft.
-    for (let y = top + 5; y < base - 5; y += 8)
-      if (hash(dx * 3.1 + y) > 0.2) {
-        const wx = Math.round(cx + dx - (w > 7 && hash(dx + y) > 0.5 ? 2 : 0));
-        put(buf, wx, y, lit ? glow : st[3]);
-        put(buf, wx, y + 1, lit ? glow : st[3]);
-        put(buf, wx, y + 2, lit ? glow : st[3]);
+    let tip = top - 2;
+    if (cap === 'onion') {
+      const r = w / 2 + 1.5;
+      ball(buf, mx, top - 2 - r * 0.8, r, r * 1.1, tiles, k.light, top - 3);
+      tip = Math.round(top - 2 - r * 1.9);
+    } else {
+      // A cone rises to a centred point; a shard is cut on the slant, its point over one edge.
+      const rh = Math.round(w * (cap === 'shard' ? 1.8 : 2.4));
+      const lean = cap === 'shard' ? (dx < 0 ? -1 : 1) * (w / 2) : 0;
+      for (let j = 0; j < rh; j++) {
+        const f = (j + 1) / rh,
+          mid = mx + lean * (1 - f),
+          hw = (w / 2 + 1) * f;
+        for (let x = Math.round(mid - hw); x <= mid + hw - 0.5; x++)
+          put(buf, x, top - 2 - rh + j, tiles[x < mid === sunLeft ? 0 : 2]);
       }
-    return top - 2 - rh;
+      tip = top - 2 - rh;
+      dx += lean;
+    }
+    line(buf, cx + dx, tip, cx + dx, tip - 4, gold[1]);
+    put(buf, cx + dx, tip - 5, gold[0]);
+    // Arched windows scattered up the shaft.
+    for (let y = top + 5; y < foot - 5; y += 7)
+      if (hash(mx * 3.1 + y) > 0.35) {
+        const wx = Math.round(mx + (hash(mx + y) - 0.5) * (w - 4));
+        rect(buf, wx, y, wx, y + 2, lit ? glow : st[3]);
+      }
+    return tip - 5;
   };
-  const banner = (x: number, y: number, c: string) => {
-    const col = grade(hex(c), k.phase);
-    for (let j = 0; j < 7; j++)
-      for (let i = 0; i < 3 - Math.floor(j / 3); i++) put(buf, x + 1 + i, y + j, col);
-  };
-  // Rear towers, paler with distance.
-  for (const [dx, w, h] of [
-    [-40, 6, 40],
-    [-27, 7, 62],
-    [27, 7, 66],
-    [41, 6, 44],
-  ])
-    tower(dx, w, h, back, 2.6);
-  // High bridges between the rear towers and the keep.
-  for (const [x0, x1, y] of [
-    [-27, -8, base - 50],
-    [8, 27, base - 54],
-  ])
+  const bridge = (x0: number, y0: number, x1: number, y1: number, st: Ramp) => {
     for (let x = cx + x0; x <= cx + x1; x++) {
       const u = (x - cx - x0) / (x1 - x0),
-        sag = Math.round(5 * 4 * u * (1 - u));
-      put(buf, x, y - sag, back[1]);
-      put(buf, x, y - sag - 1, gold[1]);
-      if ((x - cx) % 5 === 0) line(buf, x, y - sag, x, y - sag + 4, back[2]);
+        y = Math.round(y0 + (y1 - y0) * u - 6 * u * (1 - u));
+      put(buf, x, base - y, st[1]);
+      put(buf, x, base - y - 1, gold[1]);
     }
-  // Curtain wall: battlements, a gold band and a row of arched windows.
-  rect(buf, cx - 46, base - 22, cx + 46, base, stone[1]);
-  for (let x = cx - 46; x <= cx + 46; x++) {
-    if ((x - cx + 46) % 4 < 2) put(buf, x, base - 23, stone[1]);
-    put(buf, x, base - 22, stone[0]);
-    put(buf, x, base - 16, gold[1]);
-    if ((x - cx + 46) % 6 === 2 && Math.abs(x - cx) > 8) {
-      put(buf, x, base - 11, lit ? glow : stone[3]);
-      put(buf, x, base - 10, lit ? glow : stone[3]);
-      put(buf, x, base - 9, lit ? glow : stone[3]);
+  };
+  const crystal = (x: number, y: number, r: number) => {
+    for (let j = -r * 2; j <= r * 2; j++) {
+      const hw = Math.round(r * (1 - Math.abs(j) / (r * 2)));
+      for (let i = -hw; i <= hw; i++)
+        put(buf, cx + x + i, base - y + j, i < 0 === sunLeft ? gold[0] : gold[2]);
     }
-    for (let y = base - 6; y <= base; y++) put(buf, x, y, stone[2]);
+  };
+
+  // Rear towers, paler with distance.
+  tower(-36, 5, 58, back, 'cone');
+  tower(31, 6, 76, back, 'shard');
+  tower(46, 5, 34, back, 'onion', rose);
+  // A gold crescent stands behind the tall spire, open toward the upper right.
+  for (let y = -24; y <= 24; y++)
+    for (let x = -24; x <= 24; x++) {
+      const d = Math.hypot(x, y),
+        inner = Math.hypot(x - 7, y + 6);
+      if (d <= 23 && inner > 21)
+        put(buf, cx - 8 + x, base - 86 + y, gold[d > 21.5 ? 1 : x + y < 0 === sunLeft ? 0 : 2]);
+    }
+  // Terraces of uneven blocks in place of a wall.
+  for (const [dx, w, h] of [
+    [-52, 16, 9],
+    [-40, 22, 17],
+    [-14, 30, 24],
+    [16, 20, 13],
+    [32, 24, 20],
+    [50, 10, 7],
+  ]) {
+    rect(buf, cx + dx - w / 2, base - h, cx + dx + w / 2, base, stone[1]);
+    rect(buf, cx + dx - w / 2, base - h, cx + dx + w / 2, base - h, stone[0]);
+    rect(buf, cx + dx - w / 2, base - h + 3, cx + dx + w / 2, base - h + 3, gold[1]);
+    rect(buf, cx + dx - w / 2, base - 3, cx + dx + w / 2, base, stone[2]);
+    for (let x = cx + dx - w / 2 + 3; x < cx + dx + w / 2 - 1; x += 5)
+      if (h > 12) rect(buf, x, base - h + 7, x, base - h + 9, lit ? glow : stone[3]);
   }
-  // Front towers stepping up to the keep.
-  tower(-46, 8, 34, stone);
-  tower(46, 8, 34, stone);
-  tower(-33, 8, 48, stone);
-  tower(33, 8, 50, stone);
-  tower(-18, 9, 62, stone, 2.4);
-  tower(18, 9, 64, stone, 2.4);
-  // The keep: a broad drum, a narrower lantern, a gilded dome and a long spire with a star.
-  rect(buf, cx - 9, base - 66, cx + 9, base, stone[1]);
-  for (let y = base - 66; y <= base; y++) {
-    for (let x = cx - 9; x <= cx - 4; x++) put(buf, x, y, stone[sunLeft ? 0 : 2]);
-    for (let x = cx + 5; x <= cx + 9; x++) put(buf, x, y, stone[sunLeft ? 2 : 0]);
+  bridge(-36, 44, -8, 70, back);
+  bridge(-8, 62, 31, 52, back);
+  // The cluster: no two alike, the tall spire left of centre.
+  tower(12, 9, 60, stone, 'shard');
+  tower(-25, 8, 46, stone, 'onion', rose);
+  const tip = tower(-8, 10, 82, stone, 'cone', roof, 3);
+  tower(25, 7, 38, stone, 'cone');
+  tower(-42, 7, 28, stone, 'shard');
+  tower(39, 11, 20, stone, 'onion');
+  tower(-53, 4, 16, stone, 'cone', rose);
+  tower(52, 4, 30, stone, 'cone');
+  // A gold stair winds round the tall spire.
+  for (let y = base - 76; y < base - 30; y++) {
+    const u = ((y - base) * 0.5) % 12;
+    put(buf, Math.round(cx - 8 - 6 + (u < 0 ? u + 12 : u)), y, gold[1]);
   }
-  rect(buf, cx - 10, base - 68, cx + 10, base - 67, stone[0]);
-  rect(buf, cx - 10, base - 69, cx + 10, base - 69, gold[1]);
-  rect(buf, cx - 5, base - 82, cx + 5, base - 70, stone[1]);
-  rect(buf, cx - 5, base - 82, cx - 3, base - 70, stone[sunLeft ? 0 : 2]);
-  rect(buf, cx - 6, base - 83, cx + 6, base - 83, gold[1]);
-  ball(buf, cx, base - 84, 7, 8, gold, k.light, base - 84);
-  for (let j = 0; j < 16; j++) put(buf, cx, base - 92 - j, gold[j < 3 ? 1 : 0]);
+  // Its star, a round window and a glowing gate at its foot.
   for (const [dx, dy] of [
     [0, 0],
     [1, 0],
@@ -274,35 +306,30 @@ function castle(buf: Buf, cx: number, base: number, k: Tools, haze: RGB, lit: bo
     [0, 1],
     [0, -1],
   ])
-    put(buf, cx + dx, base - 109 + dy, lit ? [255, 250, 210] : gold[0]);
-  // Rose window and tall lancets on the keep.
+    put(buf, cx - 8 + dx, tip - 2 + dy, lit ? [255, 250, 210] : gold[0]);
   for (let yy = -3; yy <= 3; yy++)
     for (let xx = -3; xx <= 3; xx++)
       if (xx * xx + yy * yy <= 10)
         put(
           buf,
-          cx + xx,
-          base - 54 + yy,
+          cx - 8 + xx,
+          base - 62 + yy,
           lit ? glow : (xx + yy) & 1 ? grade(hex('#b48cf0'), k.phase) : grade(hex('#7fa8f5'), k.phase),
         );
-  for (const dx of [-6, 6, 0])
-    for (let y = base - 44; y < base - 26; y += 9)
-      rect(buf, cx + dx, y, cx + dx, y + 4, lit ? glow : stone[3]);
-  for (const y of [base - 76, base - 73])
-    for (const dx of [-2, 2]) put(buf, cx + dx, y, lit ? glow : stone[3]);
-  // Gatehouse with a glowing arch and steps.
-  rect(buf, cx - 7, base - 16, cx + 7, base, stone[0]);
-  rect(buf, cx - 8, base - 17, cx + 8, base - 17, gold[1]);
-  for (let y = base - 11; y <= base; y++) {
-    const half = y < base - 8 ? 2 + (y - (base - 11)) : 4;
-    rect(buf, cx - half, y, cx + half, y, lit ? glow : stone[3]);
+  for (let y = base - 12; y <= base; y++) {
+    const half = y < base - 9 ? 2 + (y - (base - 12)) : 4;
+    rect(buf, cx - 12 - half, y, cx - 12 + half, y, lit ? glow : stone[3]);
   }
   for (let j = 0; j < 3; j++)
-    rect(buf, cx - 6 - j * 2, base + 1 + j, cx + 6 + j * 2, base + 1 + j, stone[j === 0 ? 0 : 1]);
-  banner(cx - 18, base - 62 - 22 - 6, '#e0486c');
-  banner(cx + 18, base - 64 - 22 - 6, '#e0486c');
-  banner(cx - 33, base - 48 - 18 - 6, '#f4cc68');
-  banner(cx + 33, base - 50 - 18 - 6, '#f4cc68');
+    rect(buf, cx - 18 - j * 2, base + 1 + j, cx - 6 + j * 2, base + 1 + j, stone[j === 0 ? 0 : 1]);
+  // A turret that has drifted loose, on its own scrap of rock, and crystals hanging in the air.
+  tower(40, 6, 14, stone, 'cone', rose, 0, base - 70);
+  for (let j = 0; j < 7; j++)
+    rect(buf, cx + 36 + j / 2, base - 69 + j, cx + 44 - j / 2, base - 69 + j, k.rock[2]);
+  crystal(-30, 92, 2);
+  crystal(22, 100, 3);
+  crystal(52, 58, 2);
+  crystal(-50, 50, 1);
 }
 
 function build(season: Season, phase: Phase, weather: Weather): Scenery {
@@ -364,7 +391,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
   rect(mid, 82, 157, 93, 159, stone[0]);
   for (let j = 0; j < 4; j++) rect(mid, 84 + j, 153 + j, 91 - j, 153 + j, grade(hex('#648cd4'), phase));
 
-  // Near: the cloud sea, and the grassy ledge the stag visits.
+  // Near: the cloud sea, and the grassy ledge.
   const cloudRamp = grey
     ? ramp(['#c8d0d8', '#a4aebc', '#808c9c', '#606c80'], phase)
     : ramp(['#ffffff', '#e8f0fa', '#c4d6ee', '#9cb8e0'], phase);
@@ -665,8 +692,8 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
   if (phase !== 'day')
     orb(
       far,
-      140,
-      77,
+      132,
+      71,
       1,
       3 + Math.round(2 * Math.abs(Math.sin(t * 1.3))),
       [255, 252, 220],
