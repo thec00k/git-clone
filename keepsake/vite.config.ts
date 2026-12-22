@@ -13,6 +13,8 @@ export default defineConfig({
   // import React through their own entry points; without deduping, Vite can
   // optimize a second copy and the app renders as a blank page.
   resolve: {dedupe: ['react', 'react-dom']},
+  // The dot-window painter is a module worker so each room's scene stays a separate small file.
+  worker: {format: 'es'},
   css: {
     postcss: {plugins: []},
   },

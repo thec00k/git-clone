@@ -1,5 +1,5 @@
 /**
- * Sky Castle scene for the dot-grid window (`?window=dots`): floating islands above a sea of cloud, a far
+ * Sky Castle scene for the dot-grid window: floating islands above a sea of cloud, a far
  * castle, waterfalls, and the animals of the high air. The Sky Castle window is round, so the picture is
  * composed for a circle in the middle of the canvas (see DotGridWindow).
  */
