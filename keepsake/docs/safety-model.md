@@ -15,7 +15,7 @@ Owner decisions (October 2026): Keepsake is for everyone aged 13+. No likes, str
 | Only the other person can accept a friend request | trigger `check_friendship` | DB tests |
 | Only friends can be invited; invites end with a block | `invites_insert` policy, `after_block` | DB tests |
 | Silent blocks: the blocked person can't see the block, the room, the photos, or look the blocker up; friendship, invites and tags end | `blocks` policy, `is_blocked()` in every visibility check, `after_block` | DB tests |
-| Nobody can ask about other people's friendships or blocks | `are_friends()`/`is_blocked()` answer only for the caller | DB tests |
+| Nobody can ask about other people's friendships or blocks | `are_friends()` answers only for the caller; `is_blocked()` is in the `private` schema, which the API does not expose | DB tests |
 | Tags: only friends, only in your own photos, pending until the tagged person accepts | trigger `check_tag`, tag policies | DB tests |
 | Guestbook notes start pending; the room owner decides what shows; no notes across blocks or into rooms you can't visit | trigger `check_note`, note policies | DB tests |
 | Reports: anyone can file; reporters see only their own; nobody can resolve one except moderators | report policies | DB tests |
