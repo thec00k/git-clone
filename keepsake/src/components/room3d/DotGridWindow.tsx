@@ -68,7 +68,7 @@ const ROOMS: Record<
     cardZ: -3,
     solid: true,
     paint: paintSkyCastle,
-    still: 18, // the stag grazing on the ledge
+    still: 73.8, // the sky koi crossing in front of the castle
   },
   // cyberpunk window.py: rounded opening, centre (-0.15, 1.85), half size 0.94 x 0.71
   cyberpunk: {

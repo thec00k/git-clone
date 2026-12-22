@@ -63,14 +63,7 @@ export function follow(route: Route, t: number): Step | null {
   return null;
 }
 
-export type Visitor = {
-  loop: number;
-  baseline: number;
-  route: Route;
-  chance: number;
-  /** Set when the route only works from one side (a ledge, an island). */
-  oneSided?: boolean;
-};
+export type Visitor = {loop: number; baseline: number; route: Route; chance: number};
 export type Visit = {st: Step; baseline: number};
 
 /**
@@ -92,7 +85,7 @@ export function visit(v: Visitor, id: number, t: number, delay = 0): Visit | nul
   const st = follow(v.route, start + (t % v.loop) - wait - delay);
   if (!st) return null;
   const baseline = v.baseline + Math.round((hash(n * 29 + id * 17) - 0.5) * 6);
-  if (v.oneSided || hash(n * 3 + id * 71) < 0.5) return {st, baseline};
+  if (hash(n * 3 + id * 71) < 0.5) return {st, baseline};
   // Mirrored: the same script entering from the other side.
   return {st: {...st, x: W - st.x, from: W - st.from, to: W - st.to, dir: -st.dir}, baseline};
 }

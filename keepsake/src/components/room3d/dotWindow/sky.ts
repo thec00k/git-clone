@@ -4,8 +4,8 @@
  * composed for a circle in the middle of the canvas (see DotGridWindow).
  */
 import type {Phase} from '../../room/RoomFurniture';
-import {bird, swayCopy, visit, type Visitor} from './actors';
-import {cap, deerParts, drawAnimal, groundShadow, type DrawOpts, type Part} from './creatures';
+import {bird, swayCopy} from './actors';
+import {cap, drawAnimal, type DrawOpts, type Part} from './creatures';
 import {
   grade,
   H,
@@ -88,7 +88,7 @@ type Scenery = {
   cloudRamp: Ramp;
   farCloud: Ramp;
   fall: Ramp;
-  stag: Ramp[];
+  koi: Ramp[];
   whale: Ramp[];
   outline: RGB;
 };
@@ -172,50 +172,137 @@ function tree(buf: Buf, x: number, base: number, h: number, crown: Ramp, k: Tool
     );
 }
 
+/** The far castle: tiers of towers round a domed keep, with gold trim, bridges, banners and a grand gate. */
 function castle(buf: Buf, cx: number, base: number, k: Tools, haze: RGB, lit: boolean) {
-  const stone = ramp(['#f4f0ff', '#d8d4ec', '#b0acd0', '#8884b0'], k.phase, 0.45, haze);
-  const roof = ramp(['#8cb4f0', '#648cd4', '#4868b0', '#34488c'], k.phase, 0.4, haze);
-  const glow: RGB = [255, 226, 150];
-  const towers: [number, number, number][] = [
-    [-22, 5, 26],
-    [-12, 7, 40],
-    [0, 9, 58],
-    [12, 6, 36],
-    [21, 5, 24],
-  ];
-  rect(buf, cx - 26, base - 16, cx + 26, base, stone[2]);
-  for (let x = cx - 26; x <= cx + 26; x++) {
-    if ((x - cx + 26) % 4 < 2) put(buf, x, base - 17, stone[2]);
-    put(buf, x, base - 16, stone[1]);
-  }
-  for (const [dx, w, h] of towers) {
-    const x0 = cx + dx - w / 2;
-    for (let y = base - h; y <= base; y++)
-      for (let x = Math.round(x0); x < x0 + w; x++)
-        put(
-          buf,
-          x,
-          y,
-          stone[(x - x0) / w < 0.4 === k.light[0] < 0 ? 0 : (x - x0) / w > 0.75 === k.light[0] < 0 ? 2 : 1],
-        );
-    // Conical roof with a pennant.
-    const rh = w * 1.5;
+  const stone = ramp(['#fbf8ff', '#dedaf2', '#b6b2d8', '#8c88b8'], k.phase, 0.3, haze);
+  const back = ramp(['#fbf8ff', '#dedaf2', '#b6b2d8', '#8c88b8'], k.phase, 0.5, haze);
+  const roof = ramp(['#9cc0f8', '#6c94dc', '#4c6cb8', '#364c94'], k.phase, 0.25, haze);
+  const gold = ramp(['#fff0a8', '#f4cc68', '#cc9c44', '#987030'], k.phase, 0.2, haze);
+  const glow: RGB = [255, 228, 150];
+  const sunLeft = k.light[0] > 0; // light travelling right means the left faces are lit
+  const tower = (dx: number, w: number, h: number, st: Ramp, tall = 2.2) => {
+    const x0 = Math.round(cx + dx - w / 2),
+      top = base - h;
+    for (let y = top; y <= base; y++)
+      for (let x = x0; x < x0 + w; x++) {
+        const u = (x - x0) / (w - 1);
+        put(buf, x, y, st[(sunLeft ? u : 1 - u) < 0.35 ? 0 : (sunLeft ? u : 1 - u) > 0.75 ? 2 : 1]);
+      }
+    // Balcony ring with a gold rail, then a tall conical roof and finial.
+    rect(buf, x0 - 1, top - 1, x0 + w, top, st[0]);
+    rect(buf, x0 - 1, top - 2, x0 + w, top - 2, gold[1]);
+    const rh = Math.round(w * tall);
     for (let j = 0; j < rh; j++) {
       const hw = ((w / 2 + 1) * (j + 1)) / rh;
-      for (let x = Math.round(cx + dx - hw); x <= cx + dx + hw; x++)
-        put(buf, x, base - h - rh + j, roof[x < cx + dx === k.light[0] < 0 ? 0 : 2]);
+      for (let x = Math.round(cx + dx - hw); x <= cx + dx + hw - 0.5; x++)
+        put(buf, x, top - 2 - rh + j, roof[x < cx + dx === sunLeft ? 0 : 2]);
     }
-    line(buf, cx + dx, base - h - rh, cx + dx, base - h - rh - 4, stone[3]);
-    put(buf, cx + dx + 1, base - h - rh - 4, grade(hex('#ff8c8c'), k.phase));
-    put(buf, cx + dx + 2, base - h - rh - 3, grade(hex('#ff8c8c'), k.phase));
-    for (let y = base - h + 5; y < base - 4; y += 7)
-      if (hash(dx * 3 + y) > 0.3) {
-        put(buf, cx + dx, y, lit ? glow : stone[3]);
-        put(buf, cx + dx, y + 1, lit ? glow : stone[3]);
+    line(buf, cx + dx, top - 2 - rh, cx + dx, top - 6 - rh, gold[1]);
+    put(buf, cx + dx, top - 7 - rh, gold[0]);
+    // Arched windows up the shaft.
+    for (let y = top + 5; y < base - 5; y += 8)
+      if (hash(dx * 3.1 + y) > 0.2) {
+        const wx = Math.round(cx + dx - (w > 7 && hash(dx + y) > 0.5 ? 2 : 0));
+        put(buf, wx, y, lit ? glow : st[3]);
+        put(buf, wx, y + 1, lit ? glow : st[3]);
+        put(buf, wx, y + 2, lit ? glow : st[3]);
       }
+    return top - 2 - rh;
+  };
+  const banner = (x: number, y: number, c: string) => {
+    const col = grade(hex(c), k.phase);
+    for (let j = 0; j < 7; j++)
+      for (let i = 0; i < 3 - Math.floor(j / 3); i++) put(buf, x + 1 + i, y + j, col);
+  };
+  // Rear towers, paler with distance.
+  for (const [dx, w, h] of [
+    [-40, 6, 40],
+    [-27, 7, 62],
+    [27, 7, 66],
+    [41, 6, 44],
+  ])
+    tower(dx, w, h, back, 2.6);
+  // High bridges between the rear towers and the keep.
+  for (const [x0, x1, y] of [
+    [-27, -8, base - 50],
+    [8, 27, base - 54],
+  ])
+    for (let x = cx + x0; x <= cx + x1; x++) {
+      const u = (x - cx - x0) / (x1 - x0),
+        sag = Math.round(5 * 4 * u * (1 - u));
+      put(buf, x, y - sag, back[1]);
+      put(buf, x, y - sag - 1, gold[1]);
+      if ((x - cx) % 5 === 0) line(buf, x, y - sag, x, y - sag + 4, back[2]);
+    }
+  // Curtain wall: battlements, a gold band and a row of arched windows.
+  rect(buf, cx - 46, base - 22, cx + 46, base, stone[1]);
+  for (let x = cx - 46; x <= cx + 46; x++) {
+    if ((x - cx + 46) % 4 < 2) put(buf, x, base - 23, stone[1]);
+    put(buf, x, base - 22, stone[0]);
+    put(buf, x, base - 16, gold[1]);
+    if ((x - cx + 46) % 6 === 2 && Math.abs(x - cx) > 8) {
+      put(buf, x, base - 11, lit ? glow : stone[3]);
+      put(buf, x, base - 10, lit ? glow : stone[3]);
+      put(buf, x, base - 9, lit ? glow : stone[3]);
+    }
+    for (let y = base - 6; y <= base; y++) put(buf, x, y, stone[2]);
   }
-  rect(buf, cx - 3, base - 8, cx + 2, base, stone[3]);
-  if (lit) rect(buf, cx - 2, base - 6, cx + 1, base, glow);
+  // Front towers stepping up to the keep.
+  tower(-46, 8, 34, stone);
+  tower(46, 8, 34, stone);
+  tower(-33, 8, 48, stone);
+  tower(33, 8, 50, stone);
+  tower(-18, 9, 62, stone, 2.4);
+  tower(18, 9, 64, stone, 2.4);
+  // The keep: a broad drum, a narrower lantern, a gilded dome and a long spire with a star.
+  rect(buf, cx - 9, base - 66, cx + 9, base, stone[1]);
+  for (let y = base - 66; y <= base; y++) {
+    for (let x = cx - 9; x <= cx - 4; x++) put(buf, x, y, stone[sunLeft ? 0 : 2]);
+    for (let x = cx + 5; x <= cx + 9; x++) put(buf, x, y, stone[sunLeft ? 2 : 0]);
+  }
+  rect(buf, cx - 10, base - 68, cx + 10, base - 67, stone[0]);
+  rect(buf, cx - 10, base - 69, cx + 10, base - 69, gold[1]);
+  rect(buf, cx - 5, base - 82, cx + 5, base - 70, stone[1]);
+  rect(buf, cx - 5, base - 82, cx - 3, base - 70, stone[sunLeft ? 0 : 2]);
+  rect(buf, cx - 6, base - 83, cx + 6, base - 83, gold[1]);
+  ball(buf, cx, base - 84, 7, 8, gold, k.light, base - 84);
+  for (let j = 0; j < 16; j++) put(buf, cx, base - 92 - j, gold[j < 3 ? 1 : 0]);
+  for (const [dx, dy] of [
+    [0, 0],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ])
+    put(buf, cx + dx, base - 109 + dy, lit ? [255, 250, 210] : gold[0]);
+  // Rose window and tall lancets on the keep.
+  for (let yy = -3; yy <= 3; yy++)
+    for (let xx = -3; xx <= 3; xx++)
+      if (xx * xx + yy * yy <= 10)
+        put(
+          buf,
+          cx + xx,
+          base - 54 + yy,
+          lit ? glow : (xx + yy) & 1 ? grade(hex('#b48cf0'), k.phase) : grade(hex('#7fa8f5'), k.phase),
+        );
+  for (const dx of [-6, 6, 0])
+    for (let y = base - 44; y < base - 26; y += 9)
+      rect(buf, cx + dx, y, cx + dx, y + 4, lit ? glow : stone[3]);
+  for (const y of [base - 76, base - 73])
+    for (const dx of [-2, 2]) put(buf, cx + dx, y, lit ? glow : stone[3]);
+  // Gatehouse with a glowing arch and steps.
+  rect(buf, cx - 7, base - 16, cx + 7, base, stone[0]);
+  rect(buf, cx - 8, base - 17, cx + 8, base - 17, gold[1]);
+  for (let y = base - 11; y <= base; y++) {
+    const half = y < base - 8 ? 2 + (y - (base - 11)) : 4;
+    rect(buf, cx - half, y, cx + half, y, lit ? glow : stone[3]);
+  }
+  for (let j = 0; j < 3; j++)
+    rect(buf, cx - 6 - j * 2, base + 1 + j, cx + 6 + j * 2, base + 1 + j, stone[j === 0 ? 0 : 1]);
+  banner(cx - 18, base - 62 - 22 - 6, '#e0486c');
+  banner(cx + 18, base - 64 - 22 - 6, '#e0486c');
+  banner(cx - 33, base - 48 - 18 - 6, '#f4cc68');
+  banner(cx + 33, base - 50 - 18 - 6, '#f4cc68');
 }
 
 function build(season: Season, phase: Phase, weather: Weather): Scenery {
@@ -257,8 +344,8 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     rock: ramp(['#d8c8b8', '#a8988c', '#786c6c', '#504854'], phase, 0.5, haze),
     turf: ramp(snowy ? TURF.winter : TURF[season], phase, 0.45, haze),
   };
-  island(far, 150, 178, 40, 34, 7, farK);
-  castle(far, 150, 178, k, haze, phase !== 'day');
+  island(far, 140, 186, 58, 40, 7, farK);
+  castle(far, 140, 186, k, haze, phase !== 'day');
   island(far, 64, 150, 13, 12, 21, farK);
 
   // Middle distance: two islands, the larger with a waterfall.
@@ -351,19 +438,14 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     cloudRamp,
     farCloud: cloudRamp.map(c => mix(c, haze, 0.35)) as unknown as Ramp,
     fall: ramp(['#ffffff', '#c4e4ff', '#8cc4f0', '#5c9cd8'], phase),
-    stag: [
-      ramp(['#fff0cc', '#ecc890', '#c49868', '#90684c'], phase),
-      ramp(['#ffffff', '#f8f0e4', '#e0d0c0', '#bca898'], phase),
-      ramp(['#6c6478', '#4c4658', '#34303e', '#221e2a'], phase),
-      phase === 'day'
-        ? ramp(['#fff0b0', '#f0d078', '#c8a050', '#987838'], phase)
-        : [
-            [255, 236, 170],
-            [255, 226, 150],
-            [236, 196, 120],
-            [200, 160, 96],
-          ],
-    ],
+    koi: (
+      [
+        ['#ffffff', '#f4f0f8', '#d8d4ec', '#b0acd0'],
+        ['#ffb060', '#f47c3c', '#d05430', '#983c2c'],
+        ['#fff4c8', '#f8dc98', '#e0b870', '#b89050'],
+        ['#3c3448', '#2c2638', '#201c2a', '#16121e'],
+      ] as const
+    ).map(c => ramp(c, phase).map(v => (phase === 'day' ? v : mix(v, hex(c[0]), 0.45))) as unknown as Ramp),
     whale: [
       ramp(['#8ca4cc', '#6c84b4', '#506494', '#3a4a74'], phase, 0.5, haze),
       ramp(['#e8f0ff', '#c8d4ec', '#a4b4d4', '#8494b8'], phase, 0.4, haze),
@@ -387,20 +469,127 @@ function whaleParts(t: number): Part[] {
   ];
 }
 
-const STAG: Visitor = {
-  chance: 0.75,
-  loop: 70,
-  baseline: 224,
-  oneSided: true,
-  route: [
-    [3, 270, 'walk'],
-    [12, 164, 'walk'],
-    [24, 164, 'graze'],
-    [29, 126, 'walk'],
-    [36, 126, 'alert'],
-    [50, 270, 'walk'],
-  ],
-};
+/**
+ * Sky koi: a long fish that swims through the air between the islands. The body is a chain of segments, each
+ * following the head along the same wavy path a moment later, with trailing fins and whiskers.
+ */
+function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, number]) {
+  const LOOP = 58,
+    SPEED = 15,
+    N = 15;
+  const n = Math.floor(t / LOOP);
+  if (hash(n * 5.1 + 3) > 0.8) return;
+  const dir = hash(n * 2.7) < 0.5 ? 1 : -1,
+    start = 3 + hash(n * 4.4) * 6;
+  // A large koi and a smaller one following.
+  for (const [id, size, behind] of [
+    [1, 1, 0],
+    [2, 0.62, 4.2],
+  ]) {
+    const time = (t % LOOP) - start - behind;
+    if (time < 0 || time * SPEED > W + 190) continue;
+    const base = 132 + hash(n * 9.3) * 44 + (id - 1) * 16;
+    const P = (at: number): [number, number] => [
+      dir > 0 ? -60 + at * SPEED : W + 60 - at * SPEED,
+      base + 15 * Math.sin(at * 0.55 + n + id) + 6 * Math.sin(at * 1.3 + id),
+    ];
+    const head = P(time),
+      lag = (4 * size) / SPEED;
+    // Points along the spine in the fish's own space (x right, y up), relative to the head.
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= N; i++) {
+      const p = P(time - i * lag);
+      pts.push([(p[0] - head[0]) / size, -(p[1] - head[1]) / size]);
+    }
+    const unit = (a: [number, number], b: [number, number]): [number, number] => {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
+    };
+    const add = (
+      p: [number, number],
+      d: [number, number],
+      k: number,
+      e: [number, number] = [0, 0],
+      j = 0,
+    ): [number, number] => [p[0] + d[0] * k + e[0] * j, p[1] + d[1] * k + e[1] * j];
+    const r = (i: number) => (i < 3 ? 4 + i * 0.5 : 1.3 + 4.2 * (1 - (i - 3) / (N - 3)) ** 0.8);
+    const fwd = unit(pts[1], pts[0]),
+      back = unit(pts[N - 1], pts[N]);
+    const up: [number, number] = [-fwd[1] * dir, fwd[0] * dir]; // the side of the spine that faces the sky
+    const wave = Math.sin(t * 2.2 + id);
+    const parts: Part[] = [
+      // Tail: two long veils.
+      cap(pts[N], add(pts[N], back, 11, up, 4.5 + 2.5 * wave), 1.3, 0.4, 2),
+      cap(pts[N], add(pts[N], back, 12, up, -4 + 2.5 * Math.sin(t * 2.2 + id + 1.2)), 1.3, 0.4, 2),
+      cap(pts[N], add(pts[N], back, 7, up, 0.5 * wave), 1.2, 0.5, 2),
+      // Pectoral fins.
+      cap(pts[3], add(pts[3], back, 6, up, -6 - 1.5 * wave), 1.5, 0.5, 2, 1),
+      cap(pts[8], add(pts[8], back, 4, up, -4 - wave), 1.1, 0.4, 2, 1),
+    ];
+    for (let i = 4; i < 10; i++)
+      parts.push(cap(add(pts[i], up, r(i) * 0.7), add(pts[i + 1], up, r(i + 1) + 2), 0.9, 0.4, 2));
+    for (let i = N - 1; i >= 0; i--)
+      parts.push(cap(pts[i + 1], pts[i], r(i + 1), r(i), hash(i * 3.7 + id * 5 + n) > 0.55 ? 1 : 0));
+    parts.push(
+      cap(pts[0], add(pts[0], fwd, 2.6), 3.4, 2.6, 0),
+      cap(add(pts[0], fwd, 4.6, up, -1), add(pts[0], fwd, 1, up, -6 - wave), 0.45, 0.3, 2),
+      cap(add(pts[0], fwd, 4.6, up, 0.5), add(pts[0], fwd, 0.5, up, 5 + wave), 0.45, 0.3, 2),
+      cap(add(pts[0], fwd, 2, up, 1.3), add(pts[0], fwd, 2, up, 1.3), 0.6, 0.6, 3, 0, 3),
+    );
+    const o: DrawOpts = {
+      x: Math.round(head[0]),
+      baseline: Math.round(head[1]),
+      scale: size,
+      flip: false,
+      light,
+      mats: s.koi,
+      outline: s.outline,
+    };
+    drawAnimal(out, parts, o);
+  }
+}
+
+/** Moon moths: pale wings that open and close, each in a soft halo. */
+function paintMoths(out: Buf, t: number) {
+  const wing: RGB = [214, 255, 226],
+    body: RGB = [255, 252, 236];
+  for (let i = 0; i < 6; i++) {
+    const x = Math.round(124 + 74 * Math.sin(t * 0.11 + i * 1.7) + 9 * Math.sin(t * 0.7 + i)),
+      y = Math.round(128 + 52 * Math.sin(t * 0.14 + i * 2.3) + 5 * Math.sin(t * 0.9 + i * 3));
+    const open = Math.abs(Math.sin(t * 4 + i * 1.3));
+    const span = 2 + Math.round(open * 3);
+    for (let yy = -4; yy <= 4; yy++)
+      for (let xx = -5; xx <= 5; xx++) {
+        const d = Math.hypot(xx * 0.8, yy);
+        const px = x + xx,
+          py = y + yy;
+        if (d >= 4 || px < 0 || py < 0 || px >= W || py >= H) continue;
+        // On empty front pixels the halo is see-through; over vines it tints them.
+        const i = (py * W + px) * 4;
+        if (out[i + 3]) tint(out, px, py, wing, 0.3 * (1 - d / 4));
+        else {
+          out[i] = wing[0];
+          out[i + 1] = wing[1];
+          out[i + 2] = wing[2];
+          out[i + 3] = 90 * (1 - d / 4);
+        }
+      }
+    for (const sd of [-1, 1])
+      for (let dx = 1; dx <= span; dx++) {
+        put(out, x + sd * dx, y - 1 - (dx > 1 ? 1 : 0), wing);
+        put(out, x + sd * dx, y - (dx > 2 ? 1 : 0), wing);
+        if (dx <= 2) put(out, x + sd * dx, y + 1, wing);
+      }
+    // Long tails on the hind wings.
+    put(out, x - 1, y + 2, wing);
+    put(out, x + 1, y + 2, wing);
+    put(out, x - 2, y + 3, wing);
+    put(out, x + 2, y + 3, wing);
+    put(out, x, y - 1, body);
+    put(out, x, y, body);
+    put(out, x, y + 1, body);
+  }
+}
 
 /** Paints one frame into the four layer buffers. */
 export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase: Phase, weather: Weather) {
@@ -468,6 +657,22 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
           grade(hex('#ffffff'), phase, 0),
         );
   }
+  // The castle's own falls, and the star on its spire.
+  for (const fx of [96, 176])
+    for (let y = 192; y < 240; y++)
+      if (hash(fx + Math.floor(y * 0.5 - t * 6) * 1.7) > 0.35)
+        tint(far, fx + (y & 1), y, [255, 255, 255], 0.55);
+  if (phase !== 'day')
+    orb(
+      far,
+      140,
+      77,
+      1,
+      3 + Math.round(2 * Math.abs(Math.sin(t * 1.3))),
+      [255, 252, 220],
+      [255, 240, 170],
+      0.7,
+    );
   // Lightning inside the storm now and then.
   if (weather === 'rain' && hash(Math.floor(t * 6) * 1.7) > 0.985)
     for (let y = 0; y < SEA; y++)
@@ -483,6 +688,7 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
       if (v < fade) put(mid, x, y, s.fall[v > 0.6 * fade ? 2 : v > 0.25 * fade ? 1 : 0]);
     }
   }
+  paintKoi(mid, s, t, light);
   for (let i = 0; i < 3; i++) {
     const x = ((hash(i * 9.1 + 4) * (W + 140) + t * (0.9 + i * 0.3)) % (W + 140)) - 70;
     cloud(mid, x, 150 + i * 34, 44 + i * 10, s.cloudRamp, light, 50 + i * 9);
@@ -505,26 +711,6 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
     }
 
   near.set(s.near);
-  const stag = visit(STAG, 1, t);
-  if (stag) {
-    const st = stag.st,
-      scale = 0.8;
-    const o: DrawOpts = {
-      x: Math.round(st.x),
-      baseline: stag.baseline,
-      scale,
-      flip: st.dir < 0,
-      light,
-      mats: s.stag,
-      outline: s.outline,
-    };
-    groundShadow(near, st.x, stag.baseline, 18 * scale, light);
-    drawAnimal(
-      near,
-      deerParts({travel: Math.abs(st.x) / scale, moving: st.moving, graze: st.graze, t, seed: 1}, 'buck'),
-      o,
-    );
-  }
   // Cloud tops rolling slowly past, in front of the ledge.
   for (let i = 0; i < 9; i++) {
     const x = ((hash(i * 4.3 + 1) * (W + 100) + t * (1.2 + hash(i) * 1.4)) % (W + 100)) - 50;
@@ -548,8 +734,9 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
         put(front, x + 1, y, c);
       }
     }
+  if (clear && phase !== 'day') paintMoths(front, t);
   if (clear && phase !== 'day')
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 8; i++) {
       const glow = Math.sin(t * (0.6 + hash(i)) + i * 2);
       if (glow > 0.1)
         tint(
