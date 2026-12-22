@@ -3,9 +3,11 @@ import '../photoStacks.css';
 import {useNav} from '../store/nav';
 import {useApp} from '../store/appStore';
 import {downloadRoom} from '../lib/roomBackup';
+import {DeleteAccount} from './DeleteAccount';
 import {
   bringAccountRoom,
   completeSignup,
+  deleteAccount,
   getAccount,
   keepRoomHere,
   onAccountChange,
@@ -83,6 +85,13 @@ export function AccountBackup() {
     }
   };
 
+  const remove = (
+    <DeleteAccount
+      busy={busy}
+      onDelete={() => void act(deleteAccount, 'Your account is deleted. Your room is still on this device.')}
+    />
+  );
+
   return (
     <details className="ks-backup">
       <summary>Back up to your account</summary>
@@ -108,6 +117,11 @@ export function AccountBackup() {
           <button className="ks-tool" disabled={busy}>
             Email me a sign-in link
           </button>
+          <p>
+            <a className="underline" href="/privacy.html" target="_blank" rel="noreferrer">
+              What we keep, and how to delete it
+            </a>
+          </p>
         </form>
       )}
       {account.state === 'needs-profile' && (
@@ -156,6 +170,7 @@ export function AccountBackup() {
           </button>
         </form>
       )}
+      {account.state === 'needs-profile' && remove}
       {account.state === 'signed-in' && (
         <>
           <p>Signed in{account.username ? ` as @${account.username}` : ''}.</p>
@@ -263,6 +278,7 @@ export function AccountBackup() {
             Sign out
           </button>
           <p className="text-sm">Signing out keeps your room on this device.</p>
+          {remove}
         </>
       )}
       {request.step === 'failed' && (

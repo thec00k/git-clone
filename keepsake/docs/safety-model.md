@@ -31,8 +31,8 @@ Owner decisions (October 2026): Keepsake is for everyone aged 13+. No likes, str
 3. **NCMEC CyberTipline** registration and the reporting procedure for hash matches; evidence preservation rules (ask the lawyer).
 4. **A moderator** (who reviews reports and held photos, how fast) and a simple review screen using the service role.
 5. **In-app safety links**: report, block, and help resources (StopBullying.gov, 988 Lifeline, Crisis Text Line, NCMEC Take It Down) reachable from every profile, room and note.
-6. **Terms and Privacy** covering age, uploads ("you must have the right to upload this"), moderation, data deletion and export.
-7. **Account deletion and export** (deleting the auth user cascades every row; Storage objects need a cleanup job).
+6. **Terms and Privacy** (a plain-language beta privacy page is in `public/privacy.html`; update it whenever stored data, companies or visibility change; no lawyer has reviewed it) covering age, uploads ("you must have the right to upload this"), moderation, data deletion and export.
+7. **Account export** from the server (the room backup file covers it on the device). Account deletion is built: `supabase/functions/delete-account` removes the Storage files, then the auth user, which cascades every row (`test_account.sql`). Legal preservation of reported material still has to be decided before a scanning vendor is connected.
 
 ## Open owner questions
 - May adults send friend requests to teens? Today anyone may send one by exact username; the teen must accept, and their room stays invite-only. A stricter option is to block adult→teen requests unless already connected another way.

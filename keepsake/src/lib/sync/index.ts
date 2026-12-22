@@ -3,6 +3,7 @@ import {assetKey, fileKind, readAsset} from '../storage.ts';
 import {syncConfigured} from './config.ts';
 import {logout as spotifyLogout} from '../spotify.ts';
 import {flush, keepThisRoom, link, record, adoptAccountRoom, type Local} from './engine.ts';
+import {forgetAccount} from './store.ts';
 
 // The Supabase library loads only when a project is configured, so the local-only app stays as small as before.
 const api = () => (syncConfigured ? import('./supabaseBackend.ts') : null);
@@ -131,6 +132,38 @@ export async function signOut() {
   spotifyLogout();
   await sb.auth.signOut({scope: 'local'});
   setAccount({state: 'signed-out'});
+}
+
+/** Deletes the account and everything stored in it. The room on this device stays. */
+export async function deleteAccount() {
+  const sb = (await connection())?.sb;
+  if (!sb) return;
+  const wasActive = active;
+  active = false; // nothing may be sent while the files are being removed
+  clearTimeout(timer);
+  const {error} = await sb.functions.invoke('delete-account', {method: 'POST'});
+  if (error) {
+    active = wasActive;
+    throw new Error('Your account could not be deleted. Check your connection and try again.');
+  }
+  await forgetAccount();
+  localStorage.removeItem(REQUESTED_KEY);
+  await signOut();
+}
+
+export type BlockedPerson = {id: string; username: string; display_name: string};
+export async function listBlocked(): Promise<BlockedPerson[]> {
+  const sb = (await connection())?.sb;
+  if (!sb) return [];
+  const {data, error} = await sb.rpc('my_blocks');
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function unblock(id: string) {
+  const sb = (await connection())?.sb;
+  if (!sb) return;
+  const {error} = await sb.from('blocks').delete().eq('blocked', id);
+  if (error) throw new Error(error.message);
 }
 
 /** Replaces the room on this device with the account's copy. `apply` must save it (after backing up). */

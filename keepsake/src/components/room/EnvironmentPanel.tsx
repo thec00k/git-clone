@@ -1,5 +1,6 @@
 import {RoomBackup} from '../RoomBackup';
 import {AccountBackup} from '../AccountBackup';
+import {BlockedPeople} from '../BlockedPeople';
 import {MemoryAtmosphereSettings} from '../MemoryAtmosphereSettings';
 import {OfflineRoom} from '../OfflineRoom';
 import {AssetCredits} from '../AssetCredits';
@@ -161,6 +162,13 @@ export function EnvironmentPanel({
                   </p>
                 </div>
               )}
+              {!isVisitor && <BlockedPeople />}
+              <h3>Your information</h3>
+              <p className="my-3">
+                <a className="underline" href="/privacy.html" target="_blank" rel="noreferrer">
+                  Read the privacy page
+                </a>
+              </p>
               <h3>Little things to find</h3>
               <DiscoveryPreferences />
             </>
