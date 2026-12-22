@@ -42,13 +42,12 @@ import {useReducedMotion} from '../../hooks/useReducedMotion';
 export function DeskDrawer({scene, open}: {scene: THREE.Object3D; open: boolean}) {
   const reduced = useReducedMotion();
   const drawer = useMemo(() => scene.getObjectByName(DESK_DRAWER), [scene]);
-  const restZ = useRef<number | null>(null);
 
   useFrame((_, dt) => {
     if (!drawer) return;
-    if (restZ.current == null) restZ.current = drawer.position.z;
-    drawer.userData.ksDrawerRestZ = restZ.current;
-    const target = restZ.current + (open ? DRAWER_OPEN_Z : 0);
+    // Kept on the drawer itself: each room's model has its own, at its own resting place.
+    const restZ: number = (drawer.userData.ksDrawerRestZ ??= drawer.position.z);
+    const target = restZ + (open ? DRAWER_OPEN_Z : 0);
     drawer.position.z = THREE.MathUtils.lerp(
       drawer.position.z,
       target,
@@ -73,7 +72,6 @@ export function ArchiveCabinet({
   const reduced = useReducedMotion();
   const drawer = useMemo(() => scene.getObjectByName(ARCHIVE_DRAWER), [scene]);
   const solid = hasGeometry(cabinet);
-  const restZ = useRef<number | null>(null);
   const standInDrawer = useRef<THREE.Group>(null);
 
   const origin = useMemo(() => {
@@ -91,9 +89,8 @@ export function ArchiveCabinet({
 
   useFrame((_, dt) => {
     if (drawer) {
-      if (restZ.current == null) restZ.current = drawer.position.z;
-      drawer.userData.ksDrawerRestZ = restZ.current;
-      const target = restZ.current + (open ? ARCHIVE_DRAWER_OPEN_Z : 0);
+      const restZ: number = (drawer.userData.ksDrawerRestZ ??= drawer.position.z);
+      const target = restZ + (open ? ARCHIVE_DRAWER_OPEN_Z : 0);
       drawer.position.z = THREE.MathUtils.lerp(
         drawer.position.z,
         target,
