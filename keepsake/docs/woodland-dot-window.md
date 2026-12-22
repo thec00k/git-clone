@@ -1,0 +1,57 @@
+# Dot-grid window (prototype): Woodland and the other rooms
+
+Status, December 22, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
+
+The first version (December 10) was a rough sketch. On December 17 the owner asked for finished, video-game-quality pixel art, and the scene and animals were redrawn from scratch at nearly three times the detail. This note describes that second version.
+
+Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a small pixel picture shown as a grid of tiny round dots, so it reads like a warm halftone print, with scripted motion (gulls on set paths, sparkles, a breeze). Nothing from that clip is copied; the scene, animals and code here are original.
+
+## What it shows
+
+- A forest clearing: a dithered sky with sun or moon, billowing clouds, two snow-capped mountain ranges with shaded faces and valley mist, a pine forest with birches and broadleaf trees, a meadow with grass, flower drifts, rocks, a fallen log and a winding stream, and leafy branches and tall grass framing the view from the corners and the sill.
+- **Wildlife that turns up at random**. Each animal has a scripted path, and for every pass a dice roll decides whether it comes at all, how long it waits, which side it enters from and how near it passes. The room also starts at a random point in the scene's clock, so every visit is different, and sometimes the clearing is empty:
+  - a buck walks in, grazes, lifts his head to listen and walks on (64 s);
+  - a doe with a fawn trailing behind crosses farther back and grazes twice (83 s);
+  - a fox trots through close to the window and stops twice to listen (47 s);
+  - a rabbit hops along the sill, sits up and hops off (38 s);
+  - flocks of birds cross the sky by day and dusk (52 s); an owl glides past at night (44 s).
+- The animals are jointed figures, not flip-book sprites: legs bend at the knee and each step matches the ground covered, so feet do not slide. They are shaded with the scene's light and cast a ground shadow.
+- **Seasons** follow the room's season: spring green with blossom and drifting petals and butterflies, summer with pollen by day and fireflies at dusk and night, autumn gold and red with falling leaves and mushrooms, winter snow with bare trees, snowy pines, a frozen stream and falling snow.
+- **Time of day** follows the room: day, dusk (low sun, warm light, long shadows, violet shade) and night (moonlight, twinkling stars, a shooting star now and then).
+- Wind moves through the trees and grass in gusts, mist drifts over the meadow, and the stream ripples and glints.
+- Rain and snow from the Weather setting still fall outside as before.
+- Reduced motion holds one still frame (the buck grazing, the fox listening, the rabbit sitting) and turns off the parallax.
+
+## How it works
+
+- `src/components/room3d/dotWindow/` paints the picture in code into four RGBA layers (far, trees, near, front), 248 x 307 pixels each: the window opening is 200 x 275 dots plus overscan.
+  - `gfx.ts`: colours, 4-tone ramps, time-of-day grading, ordered dithering and noise.
+  - `scenery.ts`: the still scenery for one season and time of day. It is painted once (about 0.1 s) and kept.
+  - `creatures.ts`: the deer, fox and rabbit as jointed shapes with their gaits.
+  - `index.ts`: the routes and everything that moves. Every position is a function of the clock, so a given time always paints the same frame; the random visits are seeded from the clock too (`visit` in `index.ts`).
+- `src/components/room3d/DotGridWindow.tsx` repaints 12 times a second (a stepped, hand-animated feel; about 2 ms per paint in headless Chromium) and draws one card behind the window with a shader. The shader finds where each view ray crossed the window opening (the same method as the Beachfront pixel window, PR #42), so the dot grid stays locked to the window frame while the four layers shift with the viewing angle (weights 1, 0.7, 0.38, 0.06, clamped so no edge can show). Each dot is round on a dark ground; when dots get smaller than about two screen pixels (far views) the pattern fades to its average colour so it does not shimmer.
+- Window opening, from `art/woodland-study/build.py`: x -1.08 to 0.78, sill y 1.137, transom apex y 3.69, inner face z -2.125.
+
+December 22: at the owner's request the animal visits were randomized and the stream was made about half as wide again.
+
+## The other rooms (December 22)
+
+At the owner's request the same dot-grid view now exists for the other three rooms, behind the same `?window=dots` flag. Each has its own scene file in `dotWindow/`, shares the canvas, the drawing kit (`gfx.ts`, `kit.ts`), the animal renderer (`creatures.ts`) and the random visits (`actors.ts`), and follows the room's season, time of day and weather. `DotGridWindow.tsx` holds one table with each room's window opening and which band of the canvas it shows.
+
+- **Beachfront** (`beach.ts`, 200 x 196 dots): sea with rolling swell and glitter under the sun or moon, a wave that runs up the sand and slides back, a headland with a working lighthouse whose lamp turns and sweeps a beam at dusk and night, a sloop along the coast in fair weather (lit after dark), an abandoned rowboat half sunk in the sand, rocks, driftwood and dune grass. Animals: sandpipers running the waterline and probing the sand, a crab, a pod of dolphins leaping now and then, gulls (one on a post), a seal on the rocks in autumn and winter, geese heading south in autumn, a sea turtle on summer evenings. Seasons change the sea colour, the dune grass and its flowers; winter is grey and rough. Rain or snow turns the sky overcast and roughens the sea, and the room's own rain or snow still falls.
+- **Sky Castle** (`sky.ts`, round window, 200 x 200 dots): floating islands with trees, a waterfall falling into a sea of cloud, a grand, otherworldly far castle (a citadel of pale pearl needles of uneven height rising out of mist, a thin halo behind the tallest, slit windows and one tall gate that light at dusk; kept to a few large shapes after two busier versions read as a boring crown and then as clutter to the owner), vines hanging into the top of the window (wisteria in spring). Animals: a sky spirit, a long see-through fish of light with lights running down its spine, that swims through the air between the islands, a phoenix that crosses the upper sky trailing plumes and embers, a moon heron that flies down to stand on the near ledge, moon moths that glow after dark, doves, a line of cranes, butterflies, and rarely a whale of the upper air far off. The spirit, phoenix and heron each come at random times, sides and heights, and the phoenix mostly stays away while the spirit is out so the two are rarely seen together. (A stag on the near ledge was tried first and dropped: the owner found it silly up there.) Winter brings snow, bare trees and a faint aurora at night. This room has no rain or snow of its own outside, so the scene paints it, with lightning now and then in rain.
+- **Neon City** (`city.ts`, 200 x 151 dots): megatowers whose tops leave the window and fade into smog, sky-bridges, searchlights and air traffic, then a nearer skyline, then two banks of towers with a canyon between them so the view runs into the distance, with lit windows, neon corner strips, warning lights and flickering signs (made-up glyphs, no real words), street glow rising from below, an elevated train, and the rooftop across the street with a water tank and a tree that follows the seasons. Animals: a cat that patrols the parapet and sits a while, pigeons that leave when the cat is about, sparrows on the wires, crows by day and bats at night. Lights are pale by day and full after dark; rain leaves neon on the wet ledge, snow caps the roofs.
+
+In Sky Castle and Neon City the card is solid, so it hides the distant castle and skyline that are built into those room models. Paint time is 1.5 to 2.8 ms per frame for the three new scenes.
+
+## Not done yet
+
+- Only checked in headless Chromium with software rendering. Not yet watched on a real GPU or a phone.
+- The three new scenes are a first pass: checked as still frames and one screenshot each in the room, not yet as clips.
+- Holidays add nothing to the view; the room's holiday props still show indoors.
+- Phase changes switch instantly (no crossfade).
+- The painted layers remain the default; making this the default (or a setting) is the owner's call.
+
+## Verification (December 17)
+
+`npx tsc -b`, `npm run build` and `npm run check:acceptance` pass; Prettier and oxlint clean on the new files. Paint time measured at 1.8 to 2.1 ms per frame. Headless Chromium (SwiftShader): every season by day, dusk and night as plain pictures; the window view and the establishing view in the room; in-room clips filmed frame by frame. Shots and clips are in the project's shared folder under `keepsake/woodland-dot-window/`.

@@ -1,5 +1,6 @@
 import {queryStudyView, type WoodlandStudyView} from './woodlandStudy';
 import {WoodlandStudyExterior} from './WoodlandStudyExterior';
+import {DotGridWindow, type DotRoom} from './DotGridWindow';
 import {WoodlandStudyControls} from './WoodlandStudyControls';
 import {useActiveRoom} from './useActiveRoom';
 import {BeachfrontScenery} from './BeachfrontScenery';
@@ -54,6 +55,9 @@ export function RoomScene3D({
 }) {
   const activeRoom = useActiveRoom();
   const study = activeRoom.study === true;
+  const dotWindow =
+    new URLSearchParams(window.location.search).get('window') === 'dots' &&
+    (study || ['beachfront', 'sky-castle', 'cyberpunk'].includes(activeRoom.id));
   const review = activeRoom.review === true;
   const [studyView, setStudyView] = useState<WoodlandStudyView | null>(
     review ? 'establishing' : study ? queryStudyView(window.location.search) : null,
@@ -278,16 +282,39 @@ export function RoomScene3D({
               onToggleLamp={toggleLamp}
               onToggleCeiling={toggleCeiling}
             />
-            {study && <WoodlandStudyExterior season={environment.season} phase={phase} />}
-            {study && environment.weather !== 'clear' && (
-              <OutdoorWeather kind={environment.weather} count={profile.particles} room="woodland" />
-            )}
-            {activeRoom.id === 'beachfront' && (
-              <BeachfrontScenery phase={phase} environment={environment} particles={profile.particles} />
-            )}
-            {activeRoom.id === 'sky-castle' && <SkyCastleScenery phase={phase} environment={environment} />}
-            {activeRoom.id === 'cyberpunk' && environment.weather !== 'clear' && (
-              <OutdoorWeather kind={environment.weather} count={profile.particles} room="cyberpunk" />
+            {/* Review switch for the dot-grid window prototype; without it each room keeps its own view. */}
+            {dotWindow ? (
+              <>
+                <DotGridWindow
+                  room={study ? 'woodland' : (activeRoom.id as DotRoom)}
+                  season={environment.season}
+                  phase={phase}
+                  weather={environment.weather}
+                />
+                {environment.weather !== 'clear' && activeRoom.id !== 'sky-castle' && (
+                  <OutdoorWeather
+                    kind={environment.weather}
+                    count={profile.particles}
+                    room={study ? 'woodland' : (activeRoom.id as 'beachfront' | 'cyberpunk')}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                {study && <WoodlandStudyExterior season={environment.season} phase={phase} />}
+                {study && environment.weather !== 'clear' && (
+                  <OutdoorWeather kind={environment.weather} count={profile.particles} room="woodland" />
+                )}
+                {activeRoom.id === 'beachfront' && (
+                  <BeachfrontScenery phase={phase} environment={environment} particles={profile.particles} />
+                )}
+                {activeRoom.id === 'sky-castle' && (
+                  <SkyCastleScenery phase={phase} environment={environment} />
+                )}
+                {activeRoom.id === 'cyberpunk' && environment.weather !== 'clear' && (
+                  <OutdoorWeather kind={environment.weather} count={profile.particles} room="cyberpunk" />
+                )}
+              </>
             )}
             <ShaderWarmup key={activeRoom.asset} onReady={markShadersReady} />
           </Suspense>
