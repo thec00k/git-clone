@@ -151,6 +151,25 @@ blender-game-skills 2026-09-23.
 **Prompt to paste:**
 > Use blender-asset-qa to check the Woodland room model (woodland-study.glb) for z-fighting and floating parts. List each finding in plain English with a screenshot of the spot, say which ones a visitor would actually notice, and do not change anything until I pick which to fix.
 
+## 12. pstack (plain explanations and careful fixes)
+
+- **Installed:** 15 of about 60 skills (added 2026-12-22). Tom chose the useful part, not the full set.
+- **Source:** https://github.com/cursor/plugins/tree/main/pstack · MIT · by Lauren Tan, v0.15.51.
+- **What it is:** short instruction sheets. No scripts and nothing that ships to visitors.
+- **Ask for these by name:** `bro` (say that again without jargon), `teach` (explain this so I understand it), `how` (how does this work), `why` (why was it built this way), `sharpen` (improve my prompt before I send it), `reframe` (teach me the expert words for what I am describing), `unslop` (make this writing sound less like AI).
+- **Claude can pick these up itself:** `blast-radius` (what else could this change break), `tdd` (write a failing test first, when one is cheap), and the `principle-*` sheets: fix the real cause, prove it works, question a repeated failed assumption, put the visitor's experience first, test what users see, and check a measurement before trusting it.
+- **Cautions:** the project's small-changes rule wins. `principle-fix-root-causes` says to fix every place with the same fault; when that goes beyond the request, list the other places instead of changing them.
+- **Left out on purpose:** `poteto-mode`, `arena`, `swarm` and the other multi-agent or Cursor-only parts, and the principles that favour big rewrites.
+
+**Prompts to paste:**
+> Use bro on your last message.
+
+> Use sharpen on this before you start: [your request].
+
+> Use teach to explain how the photo review stack works.
+
+> Use blast-radius on this pull request and tell me in plain words what else it could break.
+
 ---
 
 ## Not in this set (decided against, 2026-10-15)
