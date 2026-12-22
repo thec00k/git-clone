@@ -7,6 +7,7 @@ import type {Phase} from '../../room/RoomFurniture';
 import {bird, swayCopy, visit, type Visitor} from './actors';
 import {cap, dot, drawAnimal, ell, footfall, groundShadow, type DrawOpts, type Part} from './creatures';
 import {
+  bayer,
   clamp,
   grade,
   H,
@@ -240,6 +241,45 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
       put(near, x, y + j, pick(wood, 0.3 + (j + 2) * 0.17 + (i % 7 === 0 ? 0.2 : 0), x, y + j));
   }
   line(near, 80, shore(66) + 30, 76, shore(66) + 24, wood[2]);
+  // An abandoned rowboat, hauled up long ago and left: listing, paint peeling, half sunk in the sand.
+  {
+    const paint = ramp(['#9cd0c4', '#64a4a0', '#3c7878', '#28525c'], phase),
+      inside = ramp(['#8c7460', '#6c5848', '#4c3c38', '#34282c'], phase);
+    const bx = 118,
+      L = 46,
+      keel = (x: number) => shore(bx) + 31 + (x - bx) * 0.1; // she lies slightly stern-down
+    for (let i = 0; i <= L; i++) {
+      const u = i / L,
+        x = bx + i,
+        rim = keel(x) - 9 - 4 * u ** 3 - 1.5 * (1 - u) ** 4, // sheer: the bow sweeps up
+        depth = 9 * Math.sin(Math.PI * Math.min(1, u * 1.08 + 0.06)) ** 0.45;
+      // Far gunwale and the hollow of the boat, seen over the near side.
+      if (u > 0.05 && u < 0.93) {
+        put(near, x, rim - 4, wood[1]);
+        for (let j = -3; j < 0; j++)
+          put(near, x, rim + j, inside[i % 13 === 5 || i % 13 === 6 ? 0 : j === -3 ? 3 : 2]);
+      }
+      // Near side: clinker planks, paint flaked back to bare wood in patches.
+      for (let j = 0; j <= depth; j++) {
+        const bare = noise2(x * 0.22, j * 0.6 + 9) > 0.62;
+        const v = 0.15 + (j / 9) * 0.7 + (j % 3 === 2 ? 0.2 : 0);
+        put(near, x, rim + j, pick(bare ? wood : paint, v, x, Math.round(rim + j), 0.25));
+      }
+      put(near, x, rim, wood[0]);
+    }
+    // A gap where a plank has sprung, a trailing painter, and one oar left lying beside her.
+    rect(near, bx + 17, keel(bx + 17) - 5, bx + 22, keel(bx + 17) - 5, inside[3]);
+    for (let i = 0; i < 14; i++) put(near, bx + L + 1 + i, keel(bx + L) - 10 + (i * i) / 14, wood[2]);
+    line(near, bx - 10, keel(bx) + 5, bx + 20, keel(bx) + 2, wood[1]);
+    rect(near, bx - 14, keel(bx) + 4, bx - 10, keel(bx) + 6, wood[0]);
+    // Sand drifted against the hull, and its shadow.
+    for (let x = bx - 2; x <= bx + L + 2; x++) {
+      const drift = 2.2 * noise1(x * 0.13 + 3) + (x < bx + 14 ? 2.5 : 0);
+      for (let j = 0; j < 3; j++) tint(near, x, keel(x) + 1 + j, sand[3], 0.35 - j * 0.1);
+      for (let j = 0; j < drift; j++)
+        put(near, x, keel(x) - j, pick(sand, 0.3 + j * 0.08, x, Math.round(keel(x)) - j, 0.3));
+    }
+  }
   // Rocks at the water's edge on the right.
   const rock = ramp(['#b4b0a8', '#8a8888', '#62626c', '#42424e'], phase);
   const rocks: [number, number, number, number][] = [
@@ -662,6 +702,86 @@ function paintWildlife(mid: Buf, near: Buf, front: Buf, s: Scenery, t: number, s
 }
 
 /** Paints one frame into the four layer buffers. */
+/**
+ * The lighthouse at work: the lamp turns once every 12 seconds or so. Seen from the side its beam is a long
+ * wedge that shortens as it swings toward or away from the window, and it flares as it points straight at us.
+ */
+function paintBeam(far: Buf, t: number, phase: Phase) {
+  const LX = 58,
+    LY = HZ - 37,
+    warm: RGB = [255, 240, 176];
+  const turn = t * 0.52,
+    side = Math.cos(turn),
+    toward = Math.sin(turn);
+  const strength = phase === 'night' ? 0.55 : 0.32;
+  const len = Math.abs(side) * 120,
+    dir = side > 0 ? 1 : -1;
+  for (let d = 2; d < len; d++) {
+    const half = 0.6 + d * 0.075,
+      fade = (1 - d / len) * strength;
+    for (let j = -Math.ceil(half); j <= half; j++) {
+      const x = LX + dir * d,
+        y = LY + j - d * 0.03;
+      const k = fade * (1 - Math.abs(j) / (half + 1));
+      if (k > bayer(x, Math.round(y)) * 0.25) tint(far, x, y, warm, k);
+    }
+  }
+  // The lamp itself always glows; it flares when the beam sweeps across the window.
+  const flare = Math.max(0, toward) ** 8;
+  orb(far, LX, LY, 1, 4 + Math.round(flare * 16), [255, 250, 214], warm, 0.5 + 0.5 * flare);
+}
+
+/** A small sloop working along the coast: hull, cabin, mainsail and jib, rocking on the swell. */
+function paintBoat(mid: Buf, t: number, phase: Phase) {
+  const x = Math.round(((t * 0.8 + 90) % (W + 90)) - 45),
+    y = HZ + 10 + Math.round(0.9 * Math.sin(t * 0.9)),
+    lean = Math.sin(t * 0.9 + 1) * 0.04; // the mast tips a little as she rocks
+  const c = (h: string, tone = 0.5) => grade(hex(h), phase, tone);
+  const sail = c('#fff6e0', 0),
+    shade = c('#e4d4b4', 0.2),
+    spar = c('#5c3c2c');
+  // Reflection first, so the hull sits over it.
+  for (let j = 0; j < 12; j++)
+    for (let i = -8; i <= 6; i++)
+      if (hash(i * 3.1 + j * 7.7 + Math.floor(t * 3)) > 0.55 + j * 0.03)
+        tint(mid, x + i + Math.round(Math.sin(t * 2 + j) * 1.2), y + 6 + j, sail, 0.3);
+  // Sails: the mainsail aft of the mast, the jib forward of it.
+  const mastTop = y - 30;
+  for (let k = 0; k < 26; k++) {
+    const row = mastTop + 2 + k,
+      mx = x + 1 + Math.round((26 - k) * lean * 6);
+    for (let i = 0; i <= k * 0.5; i++)
+      put(mid, mx - 1 - i, row, k % 7 === 6 || i === Math.floor(k * 0.5) ? shade : sail);
+    if (k > 3)
+      for (let i = 0; i <= (k - 3) * 0.48; i++) put(mid, mx + 2 + i, row, i > (k - 3) * 0.3 ? sail : shade);
+    put(mid, mx, row, spar);
+  }
+  const top = x + 1 + Math.round(26 * lean * 6);
+  rect(mid, top, mastTop, top, mastTop + 1, spar);
+  const fly = Math.sin(t * 5) > 0 ? 0 : 1;
+  rect(mid, top - 3, mastTop + fly, top - 1, mastTop + fly, c('#d0443c'));
+  rect(mid, x - 13, y - 3, x, y - 3, spar); // boom
+  // Cabin with a porthole, lit after dark.
+  rect(mid, x - 6, y - 2, x + 3, y - 1, c('#f0ece0', 0.2));
+  rect(mid, x - 6, y - 3, x + 3, y - 3, c('#7a4c38'));
+  const lit = phase !== 'day';
+  put(mid, x - 3, y - 1, lit ? [255, 222, 140] : c('#2c3c50'));
+  put(mid, x, y - 1, lit ? [255, 222, 140] : c('#2c3c50'));
+  // Hull: a white rail, a navy side and a red boot, with a raked bow to the right and a counter stern.
+  for (let j = 0; j < 5; j++) {
+    const col = j === 0 ? c('#f4f0e4', 0.2) : j < 3 ? c('#2c4a6c') : c('#8c342c');
+    for (let i = x - 13 + j; i <= x + 14 - j * 1.6; i++) put(mid, i, y + j, col);
+  }
+  put(mid, x + 15, y, c('#f4f0e4', 0.2));
+  rect(mid, x + 14, y - 1, x + 18, y - 1, spar); // bowsprit
+  // Bow wave and a broken wake astern.
+  const foam: RGB = grade([255, 255, 255], phase, 0);
+  for (let i = 0; i < 4; i++) put(mid, x + 12 - i, y + 4 + (i > 1 ? 1 : 0), foam);
+  for (let i = 0; i < 16; i++)
+    if (hash(i * 5.3 + Math.floor(t * 4)) > 0.4) put(mid, x - 12 - i * 1.5, y + 4 + (i & 1), foam);
+  if (lit) orb(mid, top, mastTop, 0, 4, [255, 236, 170], [255, 226, 150], 0.6);
+}
+
 export function paintBeach(buffers: Buf[], t: number, season: Season, phase: Phase, weather: Weather) {
   const key = season + phase + weather;
   if (cache?.key !== key) cache = {key, s: build(season, phase, weather)};
@@ -669,10 +789,7 @@ export function paintBeach(buffers: Buf[], t: number, season: Season, phase: Pha
   const [far, mid, near, front] = buffers;
   far.set(s.far);
   if (phase === 'night' && weather === 'clear') stars(far, t, 130, HZ - 12);
-  // Lighthouse lamp: a slow flash after dark, a glint by day.
-  const lamp = phase === 'day' ? 0 : Math.max(0, Math.sin(t * 0.9)) ** 6;
-  if (lamp > 0.05)
-    orb(far, 58, HZ - 37, 1, 4 + Math.round(lamp * 14), [255, 246, 200], [255, 236, 160], lamp);
+  if (phase !== 'day') paintBeam(far, t, phase);
   for (let i = 0; i < 4; i++) {
     const w = 30 + hash(i * 3.3) * 34,
       x = ((hash(i * 7.1) * (W + 120) + t * (0.5 + hash(i) * 0.6)) % (W + 120)) - 60;
@@ -715,16 +832,8 @@ export function paintBeach(buffers: Buf[], t: number, season: Season, phase: Pha
 
   mid.set(s.mid);
   paintSea(mid, s, t, phase);
-  // A sail on the horizon in fair weather.
-  if (weather === 'clear' && season !== 'winter') {
-    const x = ((t * 0.8 + 90) % (W + 60)) - 30,
-      y = HZ + 3;
-    const sail = grade(hex('#fff6e0'), phase, 0);
-    for (let k = 0; k < 9; k++) for (let j = 0; j <= k * 0.6; j++) put(mid, x + j, y - 11 + k, sail);
-    for (let k = 2; k < 9; k++)
-      for (let j = 1; j <= (k - 2) * 0.5; j++) put(mid, x - 1 - j, y - 11 + k, sail);
-    rect(mid, x - 4, y - 1, x + 5, y, grade(hex('#7a4c38'), phase));
-  }
+  // A sloop along the coast in fair weather.
+  if (weather === 'clear' && season !== 'winter') paintBoat(mid, t, phase);
   near.set(s.near);
   paintSurf(near, s, t);
   swayCopy(front, s.front, s.frontSway, t, 3);
