@@ -5,7 +5,7 @@
  */
 import type {Phase} from '../../room/RoomFurniture';
 import {bird, swayCopy} from './actors';
-import {cap, drawAnimal, type DrawOpts, type Part} from './creatures';
+import {cap, dot, drawAnimal, ell, type DrawOpts, type Part} from './creatures';
 import {
   grade,
   H,
@@ -90,6 +90,7 @@ type Scenery = {
   fall: Ramp;
   koi: Ramp[];
   whale: Ramp[];
+  heron: Ramp[];
   outline: RGB;
 };
 let cache: {key: string; s: Scenery} | null = null;
@@ -386,6 +387,15 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
       ['#ffffff', '#d4fff6', '#a0f0e8', '#78d4e0'],
       ['#ffffff', '#ffffff', '#f0fffc', '#d8fff8'],
     ].map(c => c.map(hex) as unknown as Ramp),
+    // The heron is moon-pale and keeps some of its own light after dark.
+    heron: (
+      [
+        ['#ffffff', '#eef2ff', '#ccd6f4', '#a0b0dc'],
+        ['#dce6fc', '#b4c4ec', '#8c9cd0', '#6c78b0'],
+        ['#fff0b0', '#f4cc68', '#cc9c44', '#987030'],
+        ['#ffffff', '#ffffff', '#2c2840', '#2c2840'],
+      ] as const
+    ).map(c => ramp(c, phase).map(v => (phase === 'day' ? v : mix(v, hex(c[0]), 0.4))) as unknown as Ramp),
     whale: [
       ramp(['#8ca4cc', '#6c84b4', '#506494', '#3a4a74'], phase, 0.5, haze),
       ramp(['#e8f0ff', '#c8d4ec', '#a4b4d4', '#8494b8'], phase, 0.4, haze),
@@ -485,11 +495,12 @@ function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, numb
       flip: false,
       light,
       mats: s.koi,
-      outline: [150, 236, 232],
+      // By day a deeper edge keeps it readable against the bright sky and the pale castle.
+      outline: phase === 'day' ? [44, 112, 176] : [150, 236, 232],
     };
     spirit.fill(0);
     drawAnimal(spirit, parts, o);
-    const alpha = phase === 'day' ? 0.5 : 0.68;
+    const alpha = phase === 'day' ? 0.8 : 0.68;
     for (let i = 0; i < W * H; i++) {
       if (!spirit[i * 4 + 3]) continue;
       const c: RGB = [spirit[i * 4], spirit[i * 4 + 1], spirit[i * 4 + 2]];
@@ -505,6 +516,144 @@ function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, numb
       if (pulse > 0.2) put(out, head[0] + pts[i][0], head[1] - pts[i][1], [255, 255, 255]);
     }
   }
+}
+
+const FIRE: Ramp[] = [
+  ['#fff6c8', '#ffd060', '#ff9838', '#e85c30'],
+  ['#ffe890', '#ffa840', '#f06830', '#c03c38'],
+  ['#fff0b0', '#ffb858', '#f07848', '#d04870'],
+  ['#ffffff', '#ffffff', '#3c2030', '#3c2030'],
+].map(c => c.map(hex) as unknown as Ramp);
+
+/** Phoenix: a firebird that crosses the upper sky now and then, trailing long plumes and embers. */
+function paintPhoenix(out: Buf, t: number, light: readonly [number, number], phase: Phase) {
+  const LOOP = 71,
+    n = Math.floor(t / LOOP),
+    u = ((t % LOOP) - 22) / 24;
+  if (hash(n * 6.7 + 9) > 0.6 || u < 0 || u > 1) return;
+  const dir = hash(n * 1.9 + 5) < 0.5 ? 1 : -1,
+    high = 96 + hash(n * 8.3) * 34;
+  const P = (v: number): [number, number] => [
+    dir > 0 ? -50 + v * (W + 100) : W + 50 - v * (W + 100),
+    high + 12 * Math.sin(v * 6 + n),
+  ];
+  const [x, y] = P(u);
+  const a = Math.sin(t * 4.2),
+    b = Math.sin(t * 4.2 - 0.9);
+  const wing = (dx: number, shift: number): Part[] => [
+    cap([2 + dx, 1], [-3 + dx, 1 + 11 * a], 3, 2, 1, shift),
+    cap([-3 + dx, 1 + 11 * a], [-11 + dx, 1 + 10 * a + 9 * b], 2, 0.4, 1, shift),
+  ];
+  const parts: Part[] = [...wing(2, 1)];
+  // Three tail plumes that ripple behind.
+  for (const k of [-1, 0, 1]) {
+    const pt = (i: number): [number, number] => [
+      -5 - i * 4,
+      (2.2 * Math.sin(t * 2.6 - i * 0.7 + k) + k * 4) * (i / 10) - i * 0.25,
+    ];
+    for (let i = 0; i < 10; i++) parts.push(cap(pt(i), pt(i + 1), 1.5 - i * 0.12, 1.38 - i * 0.12, 2));
+  }
+  parts.push(
+    cap([-5, 0], [5, 1], 2.2, 2.8, 0),
+    cap([5, 1], [9, 3], 1.7, 1.5, 0),
+    cap([8, 4.2], [4.5, 7], 0.5, 0.2, 2),
+    cap([10, 3], [12.5, 2.6], 0.6, 0.2, 1, 0, 2),
+    dot([9.2, 3.5], 3, 3),
+    ...wing(0, 0),
+  );
+  if (phase !== 'day')
+    for (let yy = -12; yy <= 12; yy++)
+      for (let xx = -14; xx <= 14; xx++) {
+        const d = Math.hypot(xx * 0.85, yy);
+        if (d < 12) tint(out, x + xx, y + yy, [255, 190, 110], 0.32 * (1 - d / 12));
+      }
+  // Embers shed along the path it has just flown.
+  for (let i = 1; i <= 12; i++) {
+    const [ex, ey] = P(u - i * 0.012);
+    if (hash(i * 3.3 + Math.floor(t * 3)) > 0.35)
+      tint(
+        out,
+        ex + (hash(i * 7.1) - 0.5) * 6,
+        ey + i * 0.5 + (hash(i * 2.9) - 0.5) * 6,
+        [255, 206, 120],
+        1 - i / 13,
+      );
+  }
+  drawAnimal(out, parts, {
+    x: Math.round(x),
+    baseline: Math.round(y),
+    scale: 1.2,
+    flip: dir < 0,
+    light,
+    mats: FIRE,
+    outline: [176, 64, 48],
+  });
+}
+
+/**
+ * Moon heron: flies down to the near ledge, stands a while turning its head and stooping, then flies on.
+ * `u` runs 0..1 over the whole visit.
+ */
+function paintHeron(out: Buf, s: Scenery, t: number, light: readonly [number, number]) {
+  const LOOP = 96,
+    n = Math.floor(t / LOOP),
+    tt = (t % LOOP) - 12;
+  if (hash(n * 4.9 + 7) > 0.65 || tt < 0 || tt > 54) return;
+  const o: DrawOpts = {x: 150, baseline: 222, scale: 1, flip: true, light, mats: s.heron, outline: s.outline};
+  if (tt >= 8 && tt <= 46) {
+    // Standing. Every so often it stoops slowly toward the grass and rises again.
+    const stoop = smooth(0.55, 0.95, Math.sin(tt * 0.42 - 1)),
+      turn = Math.sin(tt * 0.9) * 0.8;
+    const head: [number, number] = [7 + 4 * stoop + turn, 25.5 - 13 * stoop];
+    const n1: [number, number] = [6.5 + 2 * stoop, 17.5 - 3 * stoop],
+      n2: [number, number] = [5.2 + 4 * stoop + turn * 0.5, 22 - 8 * stoop];
+    drawAnimal(
+      out,
+      [
+        cap([2, 0], [1.4, 9.5], 0.45, 0.5, 1, 0, 3),
+        cap([2, 0], [3.4, 0], 0.4, 0.3, 1, 0, 3),
+        cap([0, 0], [0.4, 9.5], 0.45, 0.5, 1, 0, 3),
+        cap([0, 0], [1.6, 0], 0.4, 0.3, 1, 0, 3),
+        cap([-4, 11.5], [-10, 8], 1.8, 0.4, 1),
+        ell([0, 12.5], 6, 3.7, 0.3, 0),
+        cap([-4, 13], [3, 12.2], 2.6, 2.1, 1),
+        cap([4.5, 13.5], n1, 1.5, 1.05, 0),
+        cap(n1, n2, 1.05, 0.9, 0),
+        cap(n2, head, 0.9, 1, 0),
+        cap([head[0] - 1, head[1] + 0.6], [head[0] - 6.5, head[1] - 1.5], 0.4, 0.15, 1),
+        cap(head, [head[0] + 1, head[1]], 1.5, 1.3, 0),
+        cap([head[0] + 2, head[1] - 0.2], [head[0] + 8, head[1] - 1.4 - stoop], 0.7, 0.15, 2),
+        dot([head[0] + 0.8, head[1] + 0.4], 3, 3),
+      ],
+      o,
+    );
+    return;
+  }
+  // Flying in from the right, or away to the left: slow wingbeats, neck folded, legs trailing.
+  const arriving = tt < 8,
+    v = arriving ? smooth(0, 8, tt) : smooth(46, 54, tt);
+  o.x = Math.round(arriving ? W + 30 - v * (W - 120) : 150 - v * 200);
+  o.baseline = Math.round(arriving ? 150 + v * 60 : 210 - v * 90);
+  const a = Math.sin(t * 3.4),
+    b = Math.sin(t * 3.4 - 0.9);
+  const wing = (dx: number, shift: number): Part[] => [
+    cap([1 + dx, 1], [-2 + dx, 1 + 11 * a], 3, 2.2, 1, shift),
+    cap([-2 + dx, 1 + 11 * a], [-7 + dx, 1 + 10 * a + 9 * b], 2.2, 0.5, 1, shift),
+  ];
+  drawAnimal(
+    out,
+    [
+      ...wing(2, 1),
+      cap([-6, 0], [-18, -1.5], 0.5, 0.3, 1, 0, 3),
+      cap([-6, 0], [5, 0], 2.6, 2.5, 0),
+      cap([5, 0.5], [8, 2.2], 1.3, 1.1, 0),
+      cap([8, 2.2], [9.5, 2.2], 1.4, 1.3, 0),
+      cap([10.5, 2], [16.5, 1.2], 0.7, 0.15, 2),
+      dot([9.4, 2.6], 3, 3),
+      ...wing(0, 0),
+    ],
+    o,
+  );
 }
 
 /** Moon moths: pale wings that open and close, each in a soft halo. */
@@ -600,6 +749,7 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
       x = ((hash(i * 7.1) * (W + 120) + t * (0.35 + hash(i) * 0.4)) % (W + 120)) - 60;
     cloud(far, x, 96 + hash(i * 5.7) * 110, w, s.farCloud, light, i * 13);
   }
+  if (clear) paintPhoenix(far, t, light, phase);
   // Cranes in a loose line, high up.
   if (phase !== 'night') {
     const loop = 47,
@@ -669,6 +819,7 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
     }
 
   near.set(s.near);
+  paintHeron(near, s, t, light);
   // Cloud tops rolling slowly past, in front of the ledge.
   for (let i = 0; i < 9; i++) {
     const x = ((hash(i * 4.3 + 1) * (W + 100) + t * (1.2 + hash(i) * 1.4)) % (W + 100)) - 50;
