@@ -22,4 +22,9 @@ The Supabase API (`https://*.supabase.co`, `wss://*.supabase.co`) is in `connect
 The app never uses location, camera, microphone or notifications (no code references them). `Permissions-Policy` switches them off, which also backs the rule that Keepsake never reads photo or user location.
 
 ## Hosting
-`_headers` is read by Cloudflare Pages and Netlify. Other hosts need the same headers set in their own configuration. Hosting is not decided yet.
+`_headers` is read by Cloudflare Pages and Netlify. Other hosts need the same headers set in their own configuration. The private test site is on Cloudflare Pages (below).
+
+## Private test site
+Since December 22, 2026 the Cloudflare Pages project `keepsakeroom` builds `codex/foundations-and-seasons` to `keepsakeroom.pages.dev`; every merge into that branch publishes. The Supabase settings are not set there, so sign-in is hidden.
+
+`functions/_middleware.js` asks every visitor for one shared password and remembers them for 30 days. The password is the `SITE_PASSWORD` secret in the Pages project (Settings > Variables and secrets); a new value takes effect on the next deployment and signs everyone out. With no password set, the site stays locked. Keep the project's Runtime setting on "Fail closed", so the site also stays locked if the free daily request limit runs out. There is no limit on guesses, so use a long password. Local development is unaffected. Delete the file to open the site to everyone. Checked by `scripts/check-site-lock.mjs`.
