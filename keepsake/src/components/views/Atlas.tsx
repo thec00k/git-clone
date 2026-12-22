@@ -98,16 +98,13 @@ export function Atlas() {
   const commitNew = () => {
     if (!draft || !label.trim()) return;
     addPin({x: draft.x, y: draft.y, label: label.trim(), caption: caption.trim(), photoSrc});
-    setPendingPrint(null);
-    setDraft(null);
-    setPhotoSrc(undefined);
+    closeForm();
   };
 
   const commitEdit = () => {
     if (!editingId || !label.trim()) return;
     updatePin(editingId, {label: label.trim(), caption: caption.trim(), photoSrc});
-    setEditingId(null);
-    setPhotoSrc(undefined);
+    closeForm();
   };
 
   async function onPhoto(files: FileList | null) {
@@ -182,7 +179,9 @@ export function Atlas() {
               onClick={() => setEnvironment({pinsLocked: !environment.pinsLocked})}
             >
               {environment.pinsLocked ? <Lock size={15} /> : <Unlock size={15} />}
-              {environment.pinsLocked ? 'Pins locked' : 'Pins unlocked'}
+              <span className="hidden sm:inline">
+                {environment.pinsLocked ? 'Pins locked' : 'Pins unlocked'}
+              </span>
             </button>
           )}
         </div>
@@ -638,6 +637,7 @@ function MapPinMarker({
     ox: number;
     oy: number;
     moved: boolean;
+    onPhoto: boolean;
   } | null>(null);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -650,6 +650,8 @@ function MapPinMarker({
       ox: pin.x,
       oy: pin.y,
       moved: false,
+      // Read now: once the pointer is captured, later events name the button, never the photo inside it.
+      onPhoto: !!(e.target as HTMLElement).closest('[data-pin-photo]'),
     };
   };
 
@@ -672,7 +674,7 @@ function MapPinMarker({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     drag.current = null;
     if (!s.moved) {
-      if (pin.photoSrc && (e.target as HTMLElement).closest('[data-pin-photo]')) onPeek();
+      if (s.onPhoto) onPeek();
       else onSelect();
     }
   };
@@ -688,7 +690,7 @@ function MapPinMarker({
       data-pin-id={pin.id}
       onClick={e => {
         e.stopPropagation();
-        if (e.detail === 0) onSelect();
+        if (e.detail === 0) onPeek();
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -709,7 +711,7 @@ function MapPinMarker({
         className="mx-auto text-[#b55245] drop-shadow"
         fill={selected ? '#d46a5c' : '#b55245'}
       />
-      <span className="mt-0.5 flex items-center justify-center gap-0.5 text-[0.7rem] text-paper/80">
+      <span className="mt-0.5 flex items-center justify-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[0.8rem] text-paper">
         <Pencil size={10} />
         {pin.label}
       </span>

@@ -94,14 +94,15 @@ export function Shelf() {
                 <div
                   className="flex aspect-[3/4] flex-col items-center justify-center p-3 text-center"
                   style={{
-                    background: `linear-gradient(90deg, rgb(0 0 0 /.35), transparent 14%), url('/textures/leather.jpg') center/cover`,
-                    backgroundColor: cover.leather,
+                    background: `linear-gradient(90deg, rgb(0 0 0 /.35), transparent 14%), url('/textures/leather.jpg') center/cover, ${cover.leather}`,
+                    // The leather picture is brown and opaque: keep its grain, take the colour from the chosen cover.
+                    backgroundBlendMode: 'normal, soft-light',
                     color: cover.ink,
                   }}
                 >
                   <span className="text-[0.55rem] uppercase tracking-[0.2em] opacity-70">a book of</span>
                   <span className="font-display text-lg font-semibold leading-tight">{b.title}</span>
-                  <span className="ks-caption" style={{fontSize: '1rem'}}>
+                  <span className="ks-caption" style={{fontSize: '1rem', color: 'inherit'}}>
                     {b.subtitle}
                   </span>
                 </div>

@@ -226,7 +226,13 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
       m.map = map;
       m.transparent = true;
       m.opacity = 1;
-      m.color.set('#ffffff');
+      // The live pages are plain page content, untouched by the room's lights. Show the picture the same way, with
+      // a little light on top so the curl still reads; lit alone, white photo borders and paper merged into one grey.
+      m.emissiveMap = map;
+      m.emissive.set('#ffffff');
+      m.emissiveIntensity = 0.88;
+      m.toneMapped = false;
+      m.color.set('#2b2b2b');
     }
   }, [turn, leaf, leafMaterials, textureFor, reduced]);
   const opened = phase === 'opening' || phase === 'editing';

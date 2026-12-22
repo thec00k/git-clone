@@ -114,6 +114,8 @@ export async function snapshotPage(page: HTMLElement, signal?: AbortSignal): Pro
     transform: 'none',
     margin: '0',
     flex: 'none',
+    // html2canvas paints the page's thin inset highlight across the whole page, which bleached the paper.
+    boxShadow: 'none',
   });
   clone.querySelectorAll('[data-no-drag]').forEach(node => node.remove());
   clone.querySelectorAll<HTMLElement>('.ks-el').forEach(node => (node.style.outline = 'none'));

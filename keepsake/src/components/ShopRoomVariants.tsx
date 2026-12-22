@@ -11,7 +11,7 @@ const descriptions = {
   'sky-castle':
     'Pearl-white stone, a circular sky window, crystal furniture and waterfalls above the clouds.',
 };
-export function ShopRoomVariants() {
+export function ShopRoomVariants({closeHint = 'Close the drawer to look around.'}: {closeHint?: string}) {
   const {environment, flushSave} = useApp();
   const {isVisitor} = useNav();
   const [preview, setPreview] = useState<RoomThemeId | null>(null);
@@ -37,7 +37,7 @@ export function ShopRoomVariants() {
       if (alive.current)
         setNote(
           saved
-            ? 'Your room is ready. Close the drawer to look around.'
+            ? `Your room is ready. ${closeHint}`
             : 'The room changed, but saving failed. Please retry before leaving.',
         );
     } catch {

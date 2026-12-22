@@ -2491,28 +2491,28 @@
 
   .ks-atlas-board {
     display: flex;
+    align-items: center;
+    justify-content: center;
     flex: 3 1 0;
     min-width: 0;
     min-height: 0;
+    container-type: size;
   }
 
-  .ks-atlas-cork {
-    display: flex;
-    flex: 1;
-    min-height: 0;
+  /* Always the whole world (950 x 620): pins are kept as percentages of this box, so its shape must not change. */
+  .ks-atlas-cork,
+  .ks-atlas-holo-frame {
+    width: min(100cqw, calc((100cqh - 30px) * 950 / 620 + 30px));
   }
 
   .ks-atlas-map {
-    flex: 1;
-    min-height: 0;
+    width: 100%;
+    aspect-ratio: 950 / 620;
     overflow: hidden;
   }
 
   .ks-atlas-holo-frame {
     position: relative;
-    display: flex;
-    flex: 1;
-    min-height: 0;
     padding: 14px;
     border: 1px solid color-mix(in srgb, var(--ks-holo) 72%, #fff 28%);
     border-radius: 9px;
@@ -2664,7 +2664,13 @@
     }
 
     .ks-atlas-board {
-      flex: 1 1 58%;
+      flex: none;
+      container-type: inline-size;
+    }
+
+    .ks-atlas-cork,
+    .ks-atlas-holo-frame {
+      width: 100cqw;
     }
 
     .ks-atlas-editor {
@@ -2974,10 +2980,24 @@
   font-size: 13px;
 }
 .ks-room-loading progress {
+  appearance: none;
   width: 100%;
+  height: 8px;
   display: block;
   margin-top: 12px;
-  accent-color: #d6bc87;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #14221b;
+}
+.ks-room-loading progress::-webkit-progress-bar {
+  background: #14221b;
+}
+.ks-room-loading progress::-webkit-progress-value {
+  background: #d6bc87;
+}
+.ks-room-loading progress::-moz-progress-bar {
+  background: #d6bc87;
 }
 .ks-room-loading-screen {
   width: 100%;
@@ -3006,7 +3026,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ks-mote {
-    animation: none !important;
+    display: none;
   }
 }
 
@@ -3058,8 +3078,10 @@
   left: 24px;
   top: 82px;
   z-index: 12;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ks-ui-panel) 80%, transparent);
   color: #f6eddb;
-  text-shadow: 0 1px 8px #14221b;
   pointer-events: none;
 }
 .ks-room-name span {
@@ -3297,6 +3319,33 @@
   background: #eaddc8f5;
   border-top: 1px solid #71593830;
   box-shadow: 0 -8px 30px #3c2d1414;
+}
+.ks-archive-placed {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #e9dfcc;
+  color: #493b30;
+  font-size: 14px;
+}
+/* On a wide screen the tools for one item float over the empty desk above the book, not over its pages. */
+@media (min-width: 801px) {
+  .ks-selection-bar {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+  }
+}
+/* The Pages panel and the waiting photos want the same corner; the panel is the one just opened. */
+.ks-workbench-controls:has(.ks-book-pages-menu[open]) .ks-photo-inbox {
+  visibility: hidden;
+}
+/* The house's speech box sits where the music player does. */
+:root:has(.ks-tour) .ks-spotify-dock {
+  visibility: hidden;
 }
 .ks-page-target {
   display: flex;
@@ -3791,7 +3840,6 @@
 }
 .ks-backup summary {
   cursor: pointer;
-  color: #d9c397;
   font-family: Georgia, serif;
 }
 .ks-backup p {
@@ -5158,9 +5206,12 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-:root:has(.ks-room3d[data-workbench='editing']) .ks-achievement-toast {
-  top: 78px;
-  bottom: auto;
+/* In the editor the tools for the selected item sit at the top middle, so the note moves to the side. */
+@media (min-width: 801px) {
+  :root:has(.ks-room3d[data-workbench='editing']) .ks-achievement-toast {
+    left: 16px;
+    translate: none;
+  }
 }
 @media (max-width: 800px) {
   :root:has(.ks-room3d[data-workbench='editing']) .ks-achievement-toast {
@@ -5305,7 +5356,12 @@
   font:
     12px Georgia,
     serif;
-  text-shadow: 0 1px 2px #000;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #18251de6;
+}
+.ks-case-status:empty {
+  display: none;
 }
 .ks-room-section button,
 .ks-room-menu-organized footer button {

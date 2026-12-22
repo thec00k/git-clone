@@ -6,6 +6,7 @@ import {VIEW_AS_LABEL} from '../../lib/permissions';
 import type {ViewAs} from '../../types/app';
 import {ACHIEVEMENTS} from '../../types/app';
 import {roomLayoutFromSearch} from '../../lib/roomLayout';
+import {roomOwner} from '../../lib/roomOwner';
 import {tourAlreadyFinished} from '../../lib/tour';
 import {EnvironmentPanel} from './EnvironmentPanel';
 import {LeavePanel} from './LeavePanel';
@@ -133,17 +134,17 @@ export function Room() {
           Things in the room
         </a>
       </nav>
-      <h1 className="sr-only">{state.profile.displayName}&rsquo;s scrapbook room</h1>
+      <h1 className="sr-only">{roomOwner(state.profile.displayName)} scrapbook room</h1>
       <header
         data-tour="hud"
         className={`z-30 flex shrink-0 items-center justify-between px-4 py-3 sm:px-6${tourFocus === 'hud' ? ' ks-hud--tour' : ''}`}
       >
         <div className="flex items-center gap-3">
           {roomFace !== 'front' && <HomeChip />}
-          <div className="leading-tight">
+          <div className="rounded-lg bg-white/65 px-3 py-1 leading-tight">
             <p className="font-display text-sm uppercase tracking-[0.22em] text-ink/70">Keepsake</p>
             <p className="ks-caption text-ink/80" style={{fontSize: '1.15rem'}}>
-              {state.profile.displayName}&rsquo;s room
+              {roomOwner(state.profile.displayName)} room
             </p>
           </div>
         </div>
@@ -177,7 +178,7 @@ export function Room() {
           >
             <Sparkles size={16} />
           </button>
-          <span className="hidden text-sm text-ink/55 sm:inline">
+          <span className="hidden rounded-full bg-white/65 px-2 py-0.5 text-sm text-ink/80 sm:inline">
             {unlockedCount}/{ACHIEVEMENTS.length}
           </span>
         </div>
@@ -384,7 +385,7 @@ export function Room() {
           </button>
         )}
 
-        {!touring && !activeRoom.study && <PhaseBadge phase={phase} />}
+        {!touring && !activeRoom.review && <PhaseBadge phase={phase} />}
       </main>
 
       <RoomCurator visible={layout !== 'glb' && (layout === 'flat' || roomFace === 'front') && !touring} />

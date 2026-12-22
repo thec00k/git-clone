@@ -2,6 +2,7 @@ import type {Scrapbook, PhotoElement} from '../types/scrapbook';
 import {MAX_PHOTOS_PER_PAGE} from '../types/scrapbook.ts';
 import type {ArchivePhoto} from '../types/app';
 import {uid} from './id.ts';
+import {freeSpot} from './freeSpot.ts';
 
 export function queuePhotos(book: Scrapbook, ids: string[]): Scrapbook {
   return {...book, pendingPhotoIds: [...new Set([...(book.pendingPhotoIds ?? []), ...ids])]};
@@ -32,6 +33,8 @@ export function placeWaitingPhoto(book: Scrapbook, pageId: string, photo: Archiv
   return {
     ...book,
     pendingPhotoIds: book.pendingPhotoIds.filter(id => id !== photo.id),
-    pages: book.pages.map(p => (p.id === pageId ? {...p, elements: [...p.elements, element]} : p)),
+    pages: book.pages.map(p =>
+      p.id === pageId ? {...p, elements: [...p.elements, freeSpot(p, element)]} : p,
+    ),
   };
 }

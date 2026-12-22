@@ -43,7 +43,7 @@ export function RoomTour() {
     }
 
     let cancelled = false;
-    let ro: ResizeObserver | null = null;
+    let follow = 0;
     const prevFace = faceRef.current;
     faceRef.current = targetFace;
 
@@ -55,16 +55,20 @@ export function RoomTour() {
       }
       const r = el.getBoundingClientRect();
       const pad = 8;
-      setCutout({
+      const next = {
         top: r.top - pad,
         left: r.left - pad,
         width: r.width + pad * 2,
         height: r.height + pad * 2,
-      });
-      if (!ro) {
-        ro = new ResizeObserver(apply);
-        ro.observe(el);
-      }
+      };
+      setCutout(was =>
+        was &&
+        Math.abs(was.top - next.top) < 1 &&
+        Math.abs(was.left - next.left) < 1 &&
+        was.width === next.width
+          ? was
+          : next,
+      );
     };
 
     const waitThenMeasure = async () => {
@@ -92,14 +96,17 @@ export function RoomTour() {
           window.setTimeout(finishWait, YAW_MS + 80);
         });
       }
-      if (!cancelled) apply();
+      if (cancelled) return;
+      apply();
+      // The 3D camera can still be settling, which moves the object without resizing it.
+      follow = window.setInterval(apply, 200);
     };
 
     void waitThenMeasure();
     window.addEventListener('resize', apply);
     return () => {
       cancelled = true;
-      ro?.disconnect();
+      window.clearInterval(follow);
       window.removeEventListener('resize', apply);
     };
   }, [touring, current, step, targetFace]);

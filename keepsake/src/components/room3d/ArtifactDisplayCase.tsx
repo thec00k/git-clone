@@ -204,7 +204,7 @@ export function ArtifactDisplayCase() {
                     onDragStart={() => setDragging(scan.id)}
                     onDragEnd={() => setDragging(null)}
                   />
-                ) : (
+                ) : isVisitor ? null : (
                   <Html center transform distanceFactor={3.6}>
                     <button
                       className="ks-case-add"
@@ -226,7 +226,7 @@ export function ArtifactDisplayCase() {
             );
           }),
         )}
-      <Html position={[0, -0.12, 0.04]} center transform distanceFactor={4}>
+      <Html position={[0, 0.17, 0.3]} center transform distanceFactor={4}>
         <input
           ref={input}
           type="file"
@@ -254,7 +254,9 @@ export function ArtifactDisplayCase() {
           onClick={e => {
             e.stopPropagation();
             setDoorsOpen(open => !open);
-            setMessage(doorsOpen ? 'Doors closed.' : 'Doors open — choose an empty space.');
+            setMessage(
+              doorsOpen ? 'Doors closed.' : isVisitor ? 'Doors open.' : 'Doors open — choose an empty space.',
+            );
           }}
         >
           <boxGeometry args={[0.075, 0.1, 0.06]} />

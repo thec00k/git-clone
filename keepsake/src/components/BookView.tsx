@@ -336,20 +336,22 @@ export function BookView({
               </div>
             )}
             {sb.selected && (
-              <SelectionToolbar
-                selected={sb.selected}
-                onRotate={sb.rotateBy}
-                onScale={sb.scaleBy}
-                onReset={sb.resetTransform}
-                onForward={sb.bringForward}
-                onBackward={sb.sendBackward}
-                onCycleFrame={sb.cycleFrame}
-                onColor={(id, color) => sb.updateElement(id, {color})}
-                onLook={(id, look) => sb.updateElement(id, {look})}
-                onReplace={handleReplace}
-                onDelete={sb.removeElement}
-                onFinish={sb.setStickerFinish}
-              />
+              <div className="ks-selection-bar">
+                <SelectionToolbar
+                  selected={sb.selected}
+                  onRotate={sb.rotateBy}
+                  onScale={sb.scaleBy}
+                  onReset={sb.resetTransform}
+                  onForward={sb.bringForward}
+                  onBackward={sb.sendBackward}
+                  onCycleFrame={sb.cycleFrame}
+                  onColor={(id, color) => sb.updateElement(id, {color})}
+                  onLook={(id, look) => sb.updateElement(id, {look})}
+                  onReplace={handleReplace}
+                  onDelete={sb.removeElement}
+                  onFinish={sb.setStickerFinish}
+                />
+              </div>
             )}
             {tray === 'presets' && (
               <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[rgb(28_22_16/0.92)] px-2 py-1.5 shadow-lg">

@@ -5,7 +5,10 @@ import {useApp} from '../../store/appStore';
 import {useNav} from '../../store/nav';
 import {describeImport, importBusy, importPhotos, type ImportState} from '../../lib/photoImport';
 import {uid} from '../../lib/id';
-import type {PhotoElement} from '../../types/scrapbook';
+import {bookPhotoCount, LIMITS} from '../../lib/limits';
+import {queuePhotos} from '../../lib/photoInbox';
+import {freeSpot} from '../../lib/freeSpot';
+import {MAX_PHOTOS_PER_PAGE, type PhotoElement} from '../../types/scrapbook';
 import {ViewShell} from './ViewShell';
 import {FoundPhotos} from '../FoundPhotos';
 import {TicketCompanion} from '../TicketCompanion';
@@ -40,6 +43,7 @@ export function Archive() {
   const [upload, setUpload] = useState<ImportState>({step: 'idle'});
   const uploading = importBusy(upload);
   const [downloadProblem, setDownloadProblem] = useState('');
+  const [placed, setPlaced] = useState('');
   const uploadStatus = downloadProblem || describeImport(upload).text;
   const stopUpload = useRef(false);
   useEffect(
@@ -89,9 +93,19 @@ export function Archive() {
 
   function placeInBook(src: string, photoId: string) {
     if (!activeBook) return;
+    const target = activeBook.pages[activeBook.pages.length - 1];
+    if (bookPhotoCount(activeBook) >= LIMITS.photosPerBook) {
+      setPlaced(`“${activeBook.title}” is full (${LIMITS.photosPerBook} photos).`);
+      return;
+    }
+    if (target.titlePage || target.elements.filter(e => e.type === 'photo').length >= MAX_PHOTOS_PER_PAGE) {
+      updateActiveBook(b => queuePhotos(b, [photoId]));
+      setPlaced(`The last page is full, so this photo is waiting beside “${activeBook.title}”.`);
+      return;
+    }
+    setPlaced(`Placed on the last page of “${activeBook.title}”.`);
     updateActiveBook(b => {
       const pages = [...b.pages];
-      const target = pages[pages.length - 1];
       const el: PhotoElement = {
         id: uid('el'),
         type: 'photo',
@@ -104,7 +118,7 @@ export function Archive() {
         z: (target.elements.reduce((m, e) => Math.max(m, e.z), 0) || 0) + 1,
         frame: 'polaroid',
       };
-      pages[pages.length - 1] = {...target, elements: [...target.elements, el]};
+      pages[pages.length - 1] = {...target, elements: [...target.elements, freeSpot(target, el)]};
       return {...b, pages};
     });
   }
@@ -296,6 +310,11 @@ export function Archive() {
         )}
       </div>
 
+      {placed && (
+        <p className="ks-archive-placed" role="status">
+          {placed}
+        </p>
+      )}
       <p className="mt-4 mb-2 text-sm text-ink/70">
         {filtered.length} photo{filtered.length === 1 ? '' : 's'} · newest first
         {tab !== 'all' && tab !== 'favorites' ? ' · uploads join this tab' : ''}

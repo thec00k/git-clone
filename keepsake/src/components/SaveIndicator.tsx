@@ -4,7 +4,7 @@ import type {SaveStatus} from '../types/scrapbook';
 export function SaveIndicator({status}: {status: SaveStatus}) {
   if (status === 'saving') {
     return (
-      <span className="flex items-center gap-1.5 text-sm text-paper/60">
+      <span className="flex items-center gap-1.5 text-sm text-ink/70">
         <Loader2 size={14} className="animate-spin" /> Saving…
       </span>
     );
@@ -18,7 +18,7 @@ export function SaveIndicator({status}: {status: SaveStatus}) {
   }
   if (status === 'saved') {
     return (
-      <span className="flex items-center gap-1.5 text-sm text-paper/60">
+      <span className="flex items-center gap-1.5 text-sm text-ink/70">
         <Check size={14} /> Saved
       </span>
     );

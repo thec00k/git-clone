@@ -1,4 +1,4 @@
-import type {Page, PhotoElement} from '../types/scrapbook';
+import type {Page, PageElement, PhotoElement} from '../types/scrapbook';
 import type {ArchivePhoto} from '../types/app';
 export type Rect = {x: number; y: number; w: number; h: number};
 export function fitPhotoRows(ratios: number[], obstacles: Rect[] = []): Rect[] | null {
@@ -37,6 +37,18 @@ export function fitPhotoRows(ratios: number[], obstacles: Rect[] = []): Rect[] |
   }
   return null;
 }
+/** Roughly the part of the page an element covers, in page percent, with a little air around it. */
+export const elementRect = (e: PageElement): Rect => ({
+  x: e.x,
+  y: e.y,
+  w: e.w + 4,
+  h:
+    e.type === 'caption'
+      ? Math.max(10, Math.ceil((e.text.length * e.fontSize * 0.5) / e.w) * e.fontSize * 0.84) + 4
+      : e.type === 'stroke'
+        ? Math.max(4, ...e.points.map(p => p.y)) - Math.min(...e.points.map(p => p.y)) + 4
+        : e.w * 0.75 + 4,
+});
 export function photoRows(page: Page, archive: ArchivePhoto[]): Page | null {
   const photos = page.elements.filter((e): e is PhotoElement => e.type === 'photo');
   const ratios = photos.map(p => {
@@ -44,19 +56,7 @@ export function photoRows(page: Page, archive: ArchivePhoto[]): Page | null {
     // Page aspect is 3:4; allow for frame padding, including its deeper lower border.
     return 0.75 / Math.max(0.1, aspect) + (p.frame === 'polaroid' ? 0.22 : 0.06);
   });
-  const obstacles: Rect[] = page.elements
-    .filter(e => e.type !== 'photo')
-    .map(e => ({
-      x: e.x,
-      y: e.y,
-      w: e.w + 4,
-      h:
-        e.type === 'caption'
-          ? Math.max(10, Math.ceil((e.text.length * e.fontSize * 0.5) / e.w) * e.fontSize * 0.84) + 4
-          : e.type === 'stroke'
-            ? Math.max(4, ...e.points.map(p => p.y)) - Math.min(...e.points.map(p => p.y)) + 4
-            : e.w * 0.75 + 4,
-    }));
+  const obstacles: Rect[] = page.elements.filter(e => e.type !== 'photo').map(elementRect);
   if (page.titlePage) obstacles.push({x: 50, y: 50, w: 86, h: 42});
   const positions = fitPhotoRows(ratios, obstacles);
   if (!positions) return null;
