@@ -10,6 +10,7 @@ import {useWorkbench, Context as WorkbenchContext} from '../../store/workbench';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
 import {useLettering} from './MemoryObjects';
 import {useActiveRoom} from './useActiveRoom';
+import {WorldHtml} from './WorldHtml';
 import {COVER_STYLES} from '../../types/scrapbook';
 import {BookView} from '../BookView';
 const CardBinders = lazy(() => import('../CardBinders').then(m => ({default: m.CardBinders})));
@@ -64,8 +65,7 @@ function EditorSurface({
             )}
         </Bridge>
       </Html>
-      <Html
-        transform
+      <WorldHtml
         occlude="blending"
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.027, 0]}
@@ -75,7 +75,7 @@ function EditorSurface({
         <Bridge>
           <div className="ks-workbench-pages">{children}</div>
         </Bridge>
-      </Html>
+      </WorldHtml>
     </>
   );
 }
