@@ -13,6 +13,7 @@ const scripts = [
   'check-room-assets.mjs',
   'check-editor.mjs',
   'check-photo-batch.mjs',
+  'check-free-spot.mjs',
   'check-import-limits.mjs',
   'check-photo-import.mjs',
   'check-friend-notes.mjs',

@@ -576,6 +576,10 @@
   .ks-feedback-tab:is([data-view='room'], [data-view='book']) {
     top: 164px;
   }
+  /* The map's form fills the width, so the tab sits above the header there. */
+  .ks-feedback-tab[data-view='atlas'] {
+    top: 26px;
+  }
 }
 .ks-feedback-overlay {
   position: fixed;
