@@ -1,5 +1,5 @@
 /**
- * Neon City scene for the dot-grid window (`?window=dots`): megatowers fading into smog, a canyon of towers
+ * Neon City scene for the dot-grid window: megatowers fading into smog, a canyon of towers
  * with neon signs opening down the middle, searchlights, an elevated train, and the rooftop across the street where a cat and pigeons come and go.
  * The Neon City window is wide and low, so the picture is composed for the middle band of rows.
  */

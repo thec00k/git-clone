@@ -56,8 +56,10 @@ export function RoomScene3D({
 }) {
   const activeRoom = useActiveRoom();
   const study = activeRoom.study === true;
+  // The dot-grid view is what every room shows outside its window; `?window=painted` brings back the
+  // earlier scenery for comparison.
   const dotWindow =
-    new URLSearchParams(window.location.search).get('window') === 'dots' &&
+    new URLSearchParams(window.location.search).get('window') !== 'painted' &&
     (study || ['beachfront', 'sky-castle', 'cyberpunk'].includes(activeRoom.id));
   const review = activeRoom.review === true;
   const [studyView, setStudyView] = useState<WoodlandStudyView | null>(
@@ -283,7 +285,6 @@ export function RoomScene3D({
               onToggleLamp={toggleLamp}
               onToggleCeiling={toggleCeiling}
             />
-            {/* Review switch for the dot-grid window prototype; without it each room keeps its own view. */}
             {dotWindow ? (
               <>
                 <DotGridWindow

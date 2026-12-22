@@ -1,5 +1,5 @@
 /**
- * Beachfront scene for the dot-grid window (`?window=dots`): sea, headland and lighthouse, a strip of sand and
+ * Beachfront scene for the dot-grid window: sea, headland and lighthouse, a strip of sand and
  * dune grass, with shore animals. Same four layers and canvas as the Woodland scene; the Beachfront window is
  * shorter, so the picture is composed for the middle band of rows (see DotGridWindow).
  */

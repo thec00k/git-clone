@@ -3,27 +3,19 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
 import type {Phase} from '../room/RoomFurniture';
-import {DOT_GRID, DOT_H, DOT_LAYERS, DOT_W, paintDotScene, type Season} from './dotWindow';
-import {paintBeach} from './dotWindow/beach';
-import {paintCity} from './dotWindow/city';
+import {DOT_GRID, DOT_LAYERS, H as DOT_H, W as DOT_W, type Season} from './dotWindow/gfx';
 import type {Weather} from './dotWindow/kit';
-import {paintSkyCastle} from './dotWindow/sky';
+import type {DotRoom, PaintReply, PaintRequest} from './dotWindow/worker';
 
 /**
- * Prototype: the view outside a room's window as a grid of glowing dots (`?window=dots`,
- * docs/woodland-dot-window.md). `dotWindow/` paints a pixel picture in four layers; this card behind the
+ * The view outside a room's window as a grid of glowing dots (docs/woodland-dot-window.md; `?window=painted`
+ * shows the earlier scenery instead). `dotWindow/` paints a pixel picture in four layers; this card behind the
  * window shows each pixel as one round dot. The dot grid is fixed to the window opening, while the layers
  * behind it shift with the viewing angle, the same ray-through-the-opening parallax as the Beachfront pixel
- * window (PR #42).
+ * window (PR #42). The painting runs in a worker (dotWindow/worker.ts), which also fetches each room's scene
+ * code only when that room is entered; this component just shows the latest picture it sent back.
  */
-export type DotRoom = 'woodland' | 'beachfront' | 'sky-castle' | 'cyberpunk';
-type Paint = (
-  buffers: Uint8ClampedArray[],
-  t: number,
-  season: Season,
-  phase: Phase,
-  weather: Weather,
-) => void;
+export type {DotRoom};
 /**
  * Per room: the window opening (from each room's build.py), how many rows of dots it shows and which canvas
  * row they start at (every scene shares one canvas; shorter windows show its middle band), where the card
@@ -37,7 +29,6 @@ const ROOMS: Record<
     top: number;
     cardZ: number;
     solid: boolean;
-    paint: Paint;
     still: number;
   }
 > = {
@@ -48,7 +39,6 @@ const ROOMS: Record<
     top: DOT_GRID.marginY,
     cardZ: -3,
     solid: false,
-    paint: paintDotScene,
     still: 19.5, // the buck grazing, the fox listening, the rabbit sitting
   },
   beachfront: {
@@ -57,7 +47,6 @@ const ROOMS: Record<
     top: 55,
     cardZ: -3,
     solid: false,
-    paint: paintBeach,
     still: 12, // sandpipers probing the sand, the crab on its way
   },
   // sky-castle build.py: round opening, centre (-0.15, 2.015), radius 0.9
@@ -67,7 +56,6 @@ const ROOMS: Record<
     top: 53,
     cardZ: -3,
     solid: true,
-    paint: paintSkyCastle,
     still: 88, // the sky spirit crossing in front of the castle
   },
   // cyberpunk window.py: rounded opening, centre (-0.15, 1.85), half size 0.94 x 0.71
@@ -77,7 +65,6 @@ const ROOMS: Record<
     top: 78,
     cardZ: -3,
     solid: true,
-    paint: paintCity,
     still: 35, // the cat sitting on the parapet
   },
 };
@@ -151,9 +138,14 @@ export function DotGridWindow({
   phase: Phase;
   weather: Weather;
 }) {
-  const {aperture: APERTURE, rows, top, cardZ, solid, paint, still} = ROOMS[room];
+  const {aperture: APERTURE, rows, top, cardZ, solid, still} = ROOMS[room];
   const reduced = useReducedMotion();
   const buffers = useMemo(() => DOT_LAYERS.map(() => new Uint8ClampedArray(DOT_W * DOT_H * 4)), []);
+  // A second set of buffers travels to the worker and back; `spare` is null while the worker has it.
+  const spare = useRef<Uint8ClampedArray<ArrayBuffer>[] | null>(null);
+  const [ready, setReady] = useState(false);
+  const worker = useRef<Worker | null>(null);
+  const painted = useRef('');
   const textures = useMemo(
     () =>
       buffers.map(b => {
@@ -203,8 +195,20 @@ export function DotGridWindow({
     },
     [material, textures],
   );
+  useEffect(() => {
+    const w = new Worker(new URL('./dotWindow/worker.ts', import.meta.url), {type: 'module'});
+    worker.current = w;
+    spare.current = DOT_LAYERS.map(() => new Uint8ClampedArray(DOT_W * DOT_H * 4));
+    painted.current = '';
+    w.onmessage = (event: MessageEvent<PaintReply>) => {
+      event.data.buffers.forEach((b, i) => buffers[i].set(b));
+      textures.forEach(tex => (tex.needsUpdate = true));
+      spare.current = event.data.buffers;
+      setReady(true);
+    };
+    return () => w.terminate();
+  }, [buffers, textures]);
 
-  const painted = useRef('');
   // Each visit to the room starts somewhere else in the scene's clock, so the animals differ every time.
   const [startAt] = useState(() => 100 + Math.random() * 36000);
   const center = useMemo(
@@ -214,10 +218,15 @@ export function DotGridWindow({
   useFrame(({camera, clock}) => {
     const t = reduced ? still : Math.floor((startAt + clock.elapsedTime) * TICK) / TICK;
     const key = `${t}|${season}|${phase}|${weather}`;
-    if (key !== painted.current) {
+    // Ask for the next picture only when the last one is back, so a slow device skips ticks instead of queueing.
+    if (key !== painted.current && spare.current && worker.current) {
       painted.current = key;
-      paint(buffers, t, season, phase, weather);
-      textures.forEach(tex => (tex.needsUpdate = true));
+      const request: PaintRequest = {room, t, season, phase, weather, buffers: spare.current};
+      worker.current.postMessage(
+        request,
+        spare.current.map(b => b.buffer),
+      );
+      spare.current = null;
     }
     const shift = material.uniforms.uShift.value as THREE.Vector2;
     if (reduced) return void shift.set(0, 0);
@@ -230,6 +239,7 @@ export function DotGridWindow({
   });
 
   // A card behind the window, large enough to catch every ray through the opening from anywhere in the room.
+  if (!ready) return null;
   return (
     <mesh name="dot-window" position={[center.x, 3, cardZ]} renderOrder={-10} material={material}>
       <planeGeometry args={[10, 10]} />

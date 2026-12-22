@@ -7,6 +7,13 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export const DOT_GRID = {cols: 200, rows: 275, marginX: 24, marginY: 16} as const;
 export const W = DOT_GRID.cols + 2 * DOT_GRID.marginX; // 248
 export const H = DOT_GRID.rows + 2 * DOT_GRID.marginY; // 307
+/** The four layers, back to front, with parallax weights (1 uses the whole overscan). */
+export const DOT_LAYERS = [
+  {key: 'far', parallax: 1},
+  {key: 'trees', parallax: 0.7},
+  {key: 'near', parallax: 0.38},
+  {key: 'front', parallax: 0.06},
+] as const;
 /** Far edge of the meadow (canvas row). */
 export const HORIZON = 198;
 

@@ -1,5 +1,5 @@
 /**
- * Prototype scene for the Woodland dot-grid window (`?window=dots`, see docs/woodland-dot-window.md).
+ * Scene for the Woodland dot-grid window (see docs/woodland-dot-window.md).
  * A pixel picture in four layers (far, trees, near, front) that the window shader shows as round dots.
  * The still scenery is painted once per season and time of day (scenery.ts); each tick copies it and adds
  * everything that moves. All motion is scripted from the clock, so a given `t` always paints the same frame.
@@ -9,7 +9,6 @@ import {deerParts, drawAnimal, foxParts, groundShadow, rabbitParts, type DrawOpt
 import {
   bayer,
   clamp,
-  DOT_GRID,
   grade,
   H,
   hash,
@@ -29,16 +28,6 @@ import {
 } from './gfx';
 import {bird, swayCopy, visit, type Step, type Visitor} from './actors';
 import {buildScenery, type Scenery} from './scenery';
-
-export {DOT_GRID, W as DOT_W, H as DOT_H};
-export type {Season};
-/** Back to front, with parallax weights (1 uses the whole overscan). */
-export const DOT_LAYERS = [
-  {key: 'far', parallax: 1},
-  {key: 'trees', parallax: 0.7},
-  {key: 'near', parallax: 0.38},
-  {key: 'front', parallax: 0.06},
-] as const;
 
 const TAU = Math.PI * 2;
 

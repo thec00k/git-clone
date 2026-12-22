@@ -1,6 +1,6 @@
-# Dot-grid window (prototype): Woodland and the other rooms
+# Dot-grid window: Woodland and the other rooms
 
-Status, December 22, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
+Status, December 22, 2026: this is now the view outside every room's window, by the owner's decision. `?window=painted` brings back each room's earlier scenery (`WoodlandStudyExterior.tsx`, `BeachfrontScenery.tsx`, `SkyCastleScenery.tsx`) so the two can be compared. Nothing is saved; the flag only changes what is drawn outside the window. Until that day it was an opt-in preview behind `?window=dots`.
 
 The first version (December 10) was a rough sketch. On December 17 the owner asked for finished, video-game-quality pixel art, and the scene and animals were redrawn from scratch at nearly three times the detail. This note describes that second version.
 
@@ -36,7 +36,7 @@ December 22: at the owner's request the animal visits were randomized and the st
 
 ## The other rooms (December 22)
 
-At the owner's request the same dot-grid view now exists for the other three rooms, behind the same `?window=dots` flag. Each has its own scene file in `dotWindow/`, shares the canvas, the drawing kit (`gfx.ts`, `kit.ts`), the animal renderer (`creatures.ts`) and the random visits (`actors.ts`), and follows the room's season, time of day and weather. `DotGridWindow.tsx` holds one table with each room's window opening and which band of the canvas it shows.
+At the owner's request the same dot-grid view now exists for the other three rooms. Each has its own scene file in `dotWindow/`, shares the canvas, the drawing kit (`gfx.ts`, `kit.ts`), the animal renderer (`creatures.ts`) and the random visits (`actors.ts`), and follows the room's season, time of day and weather. `DotGridWindow.tsx` holds one table with each room's window opening and which band of the canvas it shows.
 
 - **Beachfront** (`beach.ts`, 200 x 196 dots): sea with rolling swell and glitter under the sun or moon, a wave that runs up the sand and slides back, a headland with a working lighthouse whose lamp turns and sweeps a beam at dusk and night, a sloop along the coast in fair weather (lit after dark), an abandoned rowboat half sunk in the sand, rocks, driftwood and dune grass. Animals: sandpipers running the waterline and probing the sand, a crab, a pod of dolphins leaping now and then, gulls (one on a post), a seal on the rocks in autumn and winter, geese heading south in autumn, a sea turtle on summer evenings. Seasons change the sea colour, the dune grass and its flowers; winter is grey and rough. Rain or snow turns the sky overcast and roughens the sea, and the room's own rain or snow still falls.
 - **Sky Castle** (`sky.ts`, round window, 200 x 200 dots): floating islands with trees, a waterfall falling into a sea of cloud, a grand, otherworldly far castle (a citadel of pale pearl needles of uneven height rising out of mist, a thin halo behind the tallest, slit windows and one tall gate that light at dusk; kept to a few large shapes after two busier versions read as a boring crown and then as clutter to the owner), vines hanging into the top of the window (wisteria in spring). Animals: a sky spirit, a long see-through fish of light with lights running down its spine, that swims through the air between the islands, a phoenix that crosses the upper sky trailing plumes and embers, a moon heron that flies down to stand on the near ledge, moon moths that glow after dark, doves, a line of cranes, butterflies, and rarely a whale of the upper air far off. The spirit, phoenix and heron each come at random times, sides and heights, and the phoenix mostly stays away while the spirit is out so the two are rarely seen together. (A stag on the near ledge was tried first and dropped: the owner found it silly up there.) Winter brings snow, bare trees and a faint aurora at night. This room has no rain or snow of its own outside, so the scene paints it, with lightning now and then in rain.
@@ -50,7 +50,16 @@ In Sky Castle and Neon City the card is solid, so it hides the distant castle an
 - The three new scenes are a first pass: checked as still frames and one screenshot each in the room, not yet as clips.
 - Holidays add nothing to the view; the room's holiday props still show indoors.
 - Phase changes switch instantly (no crossfade).
-- The painted layers remain the default; making this the default (or a setting) is the owner's call.
+- The earlier scenery code is still in the app for `?window=painted`. It can be removed once the owner is sure it is no longer wanted.
+
+## Speed (December 22, when it became the default)
+
+Measured against the app before the dot windows were added:
+
+- **Download**: the room's main code file grew by about 2 kB compressed. Each room then fetches only its own scene (about 6 to 10 kB compressed, plus a 4 kB shared animal renderer). No pictures or models are added; the scenes are drawn in code.
+- **Painting cost**: on a desktop-class CPU a tick takes 0.5 to 3.2 ms and the first picture after a change of season, time of day or weather takes 50 to 175 ms. With the CPU slowed four times, to stand in for a mid-range phone, a tick took 3 to 14 ms (worst 26 ms) and a first picture 200 to 450 ms. Twelve ticks a second at that cost on the main thread would have made the room stutter.
+- **Fix**: the painting now runs in a web worker (`dotWindow/worker.ts`). The page hands it four layer buffers and a moment to paint, and gets them back filled; it never asks for a new picture until the last one is back, so a slow device shows fewer scene ticks instead of dropping room frames. The main thread only copies 1.2 MB into four textures per tick.
+- **Not measured**: real frame rates. The cloud browser renders in software at about one frame a second with either view, so a real GPU and a phone still need a look.
 
 ## Verification (December 17)
 
