@@ -116,9 +116,19 @@ assert.equal(stripMetadataBytes(Uint8Array.from([1, 2, 3])).length, 3);
 // Fill bytes (0xFF 0xFF...) before a marker are allowed in JPEG: the EXIF after them is still removed.
 const filled = Uint8Array.from([0xff, 0xd8, 0xff, ...seg(0xe1, exif), 0xff, 0xda, 0, 2, 1, 0xff, 0xd9]);
 assert.ok(!String.fromCharCode(...stripJpeg(filled)).includes('GPS'), 'EXIF after fill bytes removed');
+// Motion photos: a video or a second picture attached after the end of the picture is cut off.
+const scanData = [0xff, 0xda, 0, 2, 1, 0xff, 0, 2, 0xff, 0xd0, 3];
+const picture = [...seg(0xc4, [7]), ...scanData, ...seg(0xc4, [8]), ...scanData, 0xff, 0xd9]; // progressive: two scans
+const second = [0xff, 0xd8, ...seg(0xe1, exif), 0xff, 0xda, 0, 2, 0xff, 0xd9];
+for (const trailer of [enc('ftypmp42 GPS 51.5N'), second]) {
+  const motion = Uint8Array.from([0xff, 0xd8, ...seg(0xe2, enc('MPF\0x')), ...picture, ...trailer]);
+  assert.deepEqual([...stripJpeg(motion)], [0xff, 0xd8, ...picture], 'only the picture itself is kept');
+}
+const icc = Uint8Array.from([0xff, 0xd8, ...seg(0xe2, enc('ICC_PROFILE\0')), ...picture]);
+assert.deepEqual([...stripJpeg(icc)], [...icc], 'color profile kept');
 // A file that is not understood comes back as the same array, which tells the app not to keep it as an original.
 const heic = Uint8Array.from([0, 0, 0, 24, ...enc('ftypheic'), ...enc('GPS 51.5N 0.12W')]);
 assert.equal(stripMetadataBytes(heic), heic, 'unknown formats are reported as not stripped');
 console.log(
-  'Original photos: location/EXIF/IPTC/XMP stripped from JPEG, PNG and WebP; orientation kept; unknown or malformed files are not kept as originals.',
+  'Original photos: location/EXIF/IPTC/XMP stripped from JPEG, PNG and WebP; orientation kept; motion-photo attachments cut off; unknown or malformed files are not kept as originals.',
 );

@@ -211,7 +211,9 @@ export function CardBinders({
             ? 'No scan has arrived yet. Send one from Keepsake Scanner first.'
             : response.status === 401
               ? 'That pairing code does not match the one in the desktop terminal.'
-              : 'Could not reach the receiver. Keep it running on this desktop.',
+              : response.status === 429
+                ? 'Too many wrong pairing codes. Restart the receiver in the desktop terminal to get a new one.'
+                : 'Could not reach the receiver. Keep it running on this desktop.',
         );
       const bytes = await readCappedBody(response);
       const disposition = response.headers.get('content-disposition') ?? '';

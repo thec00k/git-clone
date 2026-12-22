@@ -28,6 +28,6 @@ On the desktop, from the `keepsake/` folder run:
 npm run scanner:receive
 ```
 
-It displays a local receiver address and fresh pairing code. In the iOS app choose **Send to desktop**, enter them, select the room palette, then transfer. In Keepsake’s Card Binders choose **Receive a scan from your phone → Import latest phone scan** to add it directly. The receiver also writes a GLB backup to `keepsake/scanner-imports/`.
+It displays a local receiver address and fresh pairing code. After 10 wrong codes it refuses everything until you restart it. In the iOS app choose **Send to desktop**, enter them, select the room palette, then transfer. In Keepsake’s Card Binders choose **Receive a scan from your phone → Import latest phone scan** to add it directly. The receiver also writes a GLB backup to `keepsake/scanner-imports/`.
 
 This is direct device-to-device traffic on the same Wi-Fi network. The pairing code prevents accidental uploads on that network, but it is not encrypted; do not use it on public Wi-Fi. The selected room palette travels as lightweight metadata so the desktop can present a consistent destination, while the GLB itself remains a portable, untextured model.
