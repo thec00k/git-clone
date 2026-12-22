@@ -711,7 +711,7 @@ function MapPinMarker({
         className="mx-auto text-[#b55245] drop-shadow"
         fill={selected ? '#d46a5c' : '#b55245'}
       />
-      <span className="mt-0.5 flex items-center justify-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[0.8rem] text-paper">
+      <span className="mt-0.5 flex items-center justify-center gap-1 rounded whitespace-nowrap bg-black/60 px-1.5 py-0.5 text-[0.8rem] text-paper">
         <Pencil size={10} />
         {pin.label}
       </span>

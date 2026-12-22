@@ -2661,6 +2661,7 @@
   @media (max-width: 860px) {
     .ks-atlas {
       flex-direction: column;
+      padding-inline: 1rem;
     }
 
     .ks-atlas-board {

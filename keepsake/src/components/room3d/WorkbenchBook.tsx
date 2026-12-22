@@ -18,7 +18,7 @@ import {BookIdentityEditor} from '../BookIdentityEditor';
 import {canSee} from '../../lib/permissions';
 import {PageTurnContext, type PhysicalTurn} from '../../store/pageTurn';
 import {pageTurnWeights, smootherstep, leftStackPose} from '../../lib/workbench';
-import {motionFactor, MOTION} from '../../lib/motion';
+import {MAX_FRAME_SECONDS, motionFactor, MOTION} from '../../lib/motion';
 let bookAsset: ReturnType<GLTFLoader['loadAsync']> | undefined;
 const loadBook = () =>
   (bookAsset ??= new GLTFLoader().loadAsync('/room/shared/scrapbook.glb').catch(error => {
@@ -276,7 +276,7 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
       if (!fade.current) leaf.visible = false;
     }
     if (turn && leaf && !turnFinished.current) {
-      turnTime.current += Math.min(delta, 0.05);
+      turnTime.current += Math.min(delta, MAX_FRAME_SECONDS);
       const progress = smootherstep(Math.min(1, turnTime.current / 0.95));
       const weights = pageTurnWeights(turn.direction === 'next' ? progress : 1 - progress, frame.weights);
       for (const o of leafMeshes)

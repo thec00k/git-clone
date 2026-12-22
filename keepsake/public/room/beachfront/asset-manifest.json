@@ -5,8 +5,8 @@
   "qualities": {
     "balanced": {
       "file": "beachfront.glb",
-      "bytes": 5289924,
-      "sha256": "137c29f0b539587285dbaaec522c43d5793e4ef060c46d550e176b3ada0b7325",
+      "bytes": 3377176,
+      "sha256": "ddd06adee352c59c2c21401b6b7a89b6d778bc32b44d03008cf675b286a69255",
       "triangles": 172932,
       "materials": 77,
       "primitives": 331,
@@ -17,8 +17,8 @@
     },
     "high": {
       "file": "beachfront.high.glb",
-      "bytes": 8904144,
-      "sha256": "df947ce61e49dacc887293b044ffc0ec6b16e503280528cb0e2afdc888ca7dff",
+      "bytes": 4250552,
+      "sha256": "d7ecdaf91af5f8887b51bb734d5eb52b4f97e5119acd445acb28923557ac7cdf",
       "triangles": 172932,
       "materials": 77,
       "primitives": 331,

@@ -17,6 +17,8 @@ The first command locates and checks Blender. The second processes both saved sc
 
 Save your edits in Blender before refreshing. Refresh processes the saved file, not unsaved changes in an open Blender window. Keep a single authoritative editing session: an older Blender window can still overwrite a source if you save from it later.
 
+**Shrink the pictures (Dec 22, 2026):** after any export, run `python3 art/pipeline/shrink-textures.py <model>.glb` (needs Pillow). It stores the pictures inside the model as WebP, which about halves the download: normal maps stay pixel for pixel identical, colour pictures use high-quality WebP, and geometry, names and materials are untouched. Then record the revision: `npm run assets:woodland`, `node scripts/publish-cyberpunk.mjs` or `node scripts/publish-sky-castle.mjs`. For Beachfront, update `bytes` and `sha256` in `public/room/beachfront/asset-manifest.json` by hand and run any of those scripts to refresh the index.
+
 For validation without replacing working files:
 
 ```sh

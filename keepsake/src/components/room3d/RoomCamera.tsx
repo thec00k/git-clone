@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type {RoomFace} from '../../lib/roomLayout';
 import {useActiveRoom} from './useActiveRoom';
 import {DISPLAY_CASE_VIEW} from './ArtifactDisplayCase';
-import {CAMERA_MOVE_SECONDS, cameraMoveEase} from '../../lib/motion';
+import {MAX_FRAME_SECONDS, CAMERA_MOVE_SECONDS, cameraMoveEase} from '../../lib/motion';
 import {CAMERA_PAUSING_DIALOG, ignorePageKey} from '../../lib/keyTargets';
 const EYE_Y = 1.32;
 const WORKBENCH_VIEW = {
@@ -328,7 +328,7 @@ export function EyeCamera({
       dragging.current = false;
       return;
     }
-    dt = Math.min(dt, 0.05);
+    dt = Math.min(dt, MAX_FRAME_SECONDS);
     const move = glide.current;
     if (move && !userMoved.current && !reduced) {
       move.elapsed += dt;

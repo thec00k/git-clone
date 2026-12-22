@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
+import {MAX_FRAME_SECONDS} from '../../lib/motion';
 import {Html, useGLTF} from '@react-three/drei';
 import {useFrame} from '@react-three/fiber';
 import type {ThreeEvent} from '@react-three/fiber';
@@ -394,7 +395,7 @@ function DisplayCaseDoors({scene, open}: {scene: THREE.Object3D; open: boolean})
         pivot.rotation.y,
         open ? sign * Math.PI * 0.56 : 0,
         6,
-        reduced ? 100 : Math.min(dt, 0.05),
+        reduced ? 100 : Math.min(dt, MAX_FRAME_SECONDS),
       );
     }),
   );

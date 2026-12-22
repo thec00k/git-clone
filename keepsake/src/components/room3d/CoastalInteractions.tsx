@@ -1,4 +1,5 @@
 import {useEffect, useMemo} from 'react';
+import {MAX_FRAME_SECONDS} from '../../lib/motion';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
@@ -42,7 +43,7 @@ export function CoastalInteractions({scene, open}: {scene: THREE.Object3D; open:
           h.rotation.y,
           (open ? (62 * Math.PI) / 180 : 0) * (i === 0 ? 1 : -1),
           5,
-          reduced ? 100 : Math.min(dt, 0.05),
+          reduced ? 100 : Math.min(dt, MAX_FRAME_SECONDS),
         );
     });
     if (reduced) return;

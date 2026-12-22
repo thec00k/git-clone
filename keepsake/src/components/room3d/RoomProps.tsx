@@ -1,6 +1,6 @@
 import {useWorkbench} from '../../store/workbench';
 import {PhotoSurface} from './MemoryObjects';
-import {motionFactor, MOTION} from '../../lib/motion';
+import {MAX_FRAME_SECONDS, motionFactor, MOTION} from '../../lib/motion';
 import {FurniturePrinter} from './FurniturePrinter';
 import {useActiveRoom} from './useActiveRoom';
 import {useApp} from '../../store/appStore';
@@ -337,7 +337,11 @@ export function OakDeskClutter({book}: {book: BookOnDesk}) {
     const target = phase === 'room' ? 0 : 1;
     travel.current = reduced
       ? target
-      : THREE.MathUtils.clamp(travel.current + ((target ? 1 : -1) * Math.min(dt, 0.05)) / 0.9, 0, 1);
+      : THREE.MathUtils.clamp(
+          travel.current + ((target ? 1 : -1) * Math.min(dt, MAX_FRAME_SECONDS)) / 0.9,
+          0,
+          1,
+        );
     const p = travel.current,
       smooth = (n: number) => {
         n = THREE.MathUtils.clamp(n, 0, 1);
