@@ -109,8 +109,9 @@ const GRASS: Record<Season, string[]> = {
   winter: SNOW,
 };
 const BLOOM: Record<Season, string[]> = {
-  spring: ['#fff6a8', '#ffc7d8', '#ffffff', '#c9a8f0'],
-  summer: ['#ffe066', '#ff8f6b', '#ffffff', '#8fb8ff'],
+  // Spring is soft (violets, bluebells, primrose); summer is stronger (lupin, cornflower, poppy).
+  spring: ['#fff6a8', '#b48cf0', '#ffc7d8', '#7fa8f5', '#ffffff', '#ffab5e'],
+  summer: ['#ffe066', '#9a5fe0', '#ff8a2e', '#4f86f0', '#ffffff', '#ff6f5e'],
   autumn: ['#e8893a', '#c9502e', '#f3c653'],
   winter: [],
 };
@@ -593,7 +594,7 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
   // Flowers in loose drifts (fallen leaves in autumn).
   const blooms = BLOOM[season];
   if (blooms.length)
-    for (let cl = 0; cl < 22; cl++) {
+    for (let cl = 0; cl < (season === 'autumn' ? 22 : 40); cl++) {
       const ck = 0.08 + hash(cl * 5.1) * 0.9;
       const ccx = hash(cl * 9.7) * W,
         ccy = HORIZON + ck * (H - HORIZON);
@@ -814,7 +815,7 @@ function paintFront(s: Scenery, season: Season, phase: Phase) {
     }
     const tipX = x0 + lean,
       tipY = y0 - len;
-    if (!winter && blooms.length && hash(i * 9.1) > 0.8) {
+    if (!winter && blooms.length && hash(i * 9.1) > (season === 'autumn' ? 0.8 : 0.66)) {
       const col = grade(hex(blooms[i % blooms.length]), phase, 0);
       for (const [dx, dy] of [
         [0, 0],
