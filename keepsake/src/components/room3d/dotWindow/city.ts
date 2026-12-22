@@ -1,6 +1,6 @@
 /**
- * Neon City scene for the dot-grid window (`?window=dots`): a hazy skyline, towers with neon signs and a
- * hologram of koi, an elevated train, and the rooftop across the street where a cat and pigeons come and go.
+ * Neon City scene for the dot-grid window (`?window=dots`): megatowers fading into smog, a canyon of towers
+ * with neon signs opening down the middle, searchlights, an elevated train, and the rooftop across the street where a cat and pigeons come and go.
  * The Neon City window is wide and low, so the picture is composed for the middle band of rows.
  */
 import type {Phase} from '../../room/RoomFurniture';
@@ -53,6 +53,15 @@ const PINK: RGB = [255, 84, 176],
   VIOLET: RGB = [184, 116, 255],
   GREEN: RGB = [124, 255, 164];
 const NEON = [PINK, CYAN, AMBER, VIOLET, GREEN];
+/** Mid towers: left edge, right edge, roof row, and whether it takes the second wall colour. */
+const BLOCKS: [number, number, number, boolean][] = [
+  [-4, 30, 96, false],
+  [34, 58, 126, true],
+  [62, 80, 152, false],
+  [164, 200, 88, false],
+  [204, 226, 124, true],
+  [228, 252, 72, false],
+];
 const CROWN: Record<Season, string[]> = {
   spring: ['#ffd6e6', '#f6a8c8', '#d87ca8', '#a85884'],
   summer: ['#a8dc7c', '#6cb858', '#448c4c', '#2c6444'],
@@ -72,7 +81,6 @@ type Scenery = {
   signs: Sign[];
   cats: Ramp[][];
   pigeon: Ramp[];
-  koi: Ramp[];
   outline: RGB;
   steam: RGB;
   wet: boolean;
@@ -171,53 +179,79 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
       phase === 'night' ? PINK : phase === 'dusk' ? [255, 140, 110] : [255, 240, 210],
       0.6,
     );
+  // Megatowers at the edge of sight: so tall their tops leave the window, nearly lost in the smog.
+  const megaBody = ramp(['#9c9cc4', '#7c7cac', '#5c5c90', '#444474'], phase, 0.78, haze);
+  const megas: [number, number, number][] = [
+    [-2, 16, 70],
+    [52, 70, 92],
+    [100, 128, 40],
+    [166, 186, 84],
+    [214, 242, 58],
+  ];
+  megas.forEach(([x0, x1, top], i) => {
+    tower(far, x0, x1, top, megaBody, i * 41 + 3, glow * 0.45, 2, light);
+    // A seam of light up each one, and a lit band near the top.
+    for (let y = top + 4; y < H; y++) if (y % 3) tint(far, (x0 + x1) >> 1, y, NEON[i % 2], 0.2 + 0.35 * glow);
+    for (let x = x0 + 1; x < x1; x++)
+      tint(far, x, top + 10 + (i % 3) * 6, NEON[(i + 1) % 2], 0.25 + 0.45 * glow);
+  });
+  // Sky-bridges strung between them.
+  for (const [x0, x1, y] of [
+    [128, 166, 112],
+    [70, 100, 140],
+    [186, 214, 150],
+  ]) {
+    rect(far, x0, y, x1, y + 1, megaBody[2]);
+    for (let x = x0 + 2; x < x1; x += 3) put(far, x, y + 1, lit(AMBER, glow, megaBody[0]));
+  }
+  // Smog between the megatowers and the nearer skyline.
+  for (let y = 96; y < H; y++) for (let x = 0; x < W; x++) tint(far, x, y, haze, clamp((y - 96) / 90) * 0.5);
   // Far skyline, pale with haze.
-  const farBody = ramp(['#9c9cc4', '#7c7cac', '#5c5c90', '#444474'], phase, 0.55, haze);
+  const farBody = ramp(['#9c9cc4', '#7c7cac', '#5c5c90', '#444474'], phase, 0.5, haze);
   for (let i = 0, x = -6; x < W; i++) {
     const w = 9 + Math.floor(hash(i * 3.1) * 14),
-      top = 118 + Math.floor(hash(i * 7.7) * 52);
+      top = 132 + Math.floor(hash(i * 7.7) * 44);
     tower(far, x, x + w, top, farBody, i * 31, glow * 0.8, 2, light);
     if (hash(i * 5.3) > 0.6) line(far, x + w / 2, top, x + w / 2, top - 6 - hash(i) * 10, farBody[2]);
     x += w + 1 + Math.floor(hash(i * 2.2) * 3);
   }
-  // The spire.
-  const spire = ramp(['#8c8cb8', '#6c6c9c', '#505080', '#383864'], phase, 0.4, haze);
-  for (let y = 62; y < H; y++) {
-    const half = 1 + (y - 62) * 0.09;
-    for (let x = Math.round(98 - half); x <= 98 + half; x++)
-      put(far, x, y, spire[x < 98 === light[0] > 0 ? 2 : 1]);
-    if ((y - 62) % 11 === 10)
-      for (let x = Math.round(98 - half); x <= 98 + half; x += 2) put(far, x, y, lit(CYAN, glow, spire[0]));
-  }
-  line(far, 98, 62, 98, 46, spire[2]);
+  // The glow of the streets far below, rising through the haze.
+  const street = phase === 'day' ? haze : mix(PINK, AMBER, phase === 'dusk' ? 0.6 : 0.25);
+  for (let y = 150; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (bayer(x, y) < clamp((y - 150) / 70) * 1.4) tint(far, x, y, street, 0.2 + 0.3 * glow);
 
   // Mid towers with signs.
   const body = ramp(['#747c9c', '#545c7c', '#3a4260', '#262c46'], phase);
   const body2 = ramp(['#84748c', '#64546c', '#463a52', '#2e263a'], phase);
   const signs: Sign[] = [];
-  const blocks: [number, number, number, Ramp][] = [
-    [-4, 30, 96, body],
-    [34, 62, 132, body2],
-    [66, 86, 152, body],
-    [140, 200, 86, body],
-    [204, 226, 124, body2],
-    [228, 252, 70, body],
-  ];
-  blocks.forEach(([x0, x1, top, b], i) => {
+  // They stand in two banks with a canyon between, so the eye runs down the middle into the distance.
+  BLOCKS.forEach(([x0, x1, top, alt], i) => {
+    const b = alt ? body2 : body;
     tower(mid, x0, x1, top, b, i * 17 + 5, glow, 3, light);
     // Roof plant: tanks, masts, a ledge.
     rect(mid, x0 - 1, top - 1, x1 + 1, top, b[1]);
     rect(mid, x0 + 3, top - 5, x0 + 8, top - 2, b[2]);
     line(mid, x1 - 4, top - 1, x1 - 4, top - 12, b[2]);
+    // A neon strip down the corner that faces the canyon.
+    const edge = x1 < 124 ? x1 : x0;
+    for (let y = top + 2; y < top + 70; y++)
+      tint(mid, edge, y, NEON[i % 5], (0.25 + 0.6 * glow) * (1 - (y - top) / 70));
   });
   signs.push(
     {x: 8, y: 112, w: 8, h: 40, c: PINK, seed: 3},
     {x: 40, y: 146, w: 18, h: 9, c: AMBER, seed: 9},
     {x: 208, y: 138, w: 8, h: 34, c: GREEN, seed: 15},
     {x: 232, y: 92, w: 16, h: 9, c: VIOLET, seed: 21},
-    {x: 70, y: 162, w: 8, h: 28, c: CYAN, seed: 27},
+    {x: 68, y: 162, w: 8, h: 28, c: CYAN, seed: 27},
+    {x: 166, y: 100, w: 9, h: 52, c: CYAN, seed: 33},
+    {x: 180, y: 112, w: 18, h: 9, c: PINK, seed: 39},
   );
   for (const sg of signs.slice(2)) sign(mid, sg, glow, 1);
+  // Street glow climbing the feet of the towers.
+  for (let y = 160; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (bayer(x, y) < clamp((y - 160) / 60)) tint(mid, x, y, street, 0.12 + 0.3 * glow);
   // Elevated rail on pylons.
   const steel = ramp(['#8c94a8', '#687088', '#4a5068', '#30364c'], phase);
   rect(mid, 0, 190, W - 1, 191, steel[1]);
@@ -354,7 +388,6 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
       ramp(['#4c4048', '#382e36', '#261e26', '#18121a'], phase),
       ramp(['#f08c8c', '#d07070', '#a85858', '#7c4040'], phase),
     ],
-    koi: [flat([255, 150, 70]), flat([255, 246, 236]), flat([40, 40, 60])],
   };
 }
 
@@ -430,18 +463,6 @@ function pigeonParts(travel: number, moving: number, peck: number, t: number): P
   return parts;
 }
 
-function koiParts(t: number, seed: number): Part[] {
-  const w = Math.sin(t * 3 + seed);
-  return [
-    cap([-5, w * 0.8], [-9, w * 2.4 + 1.6], 1, 0.4, 0),
-    cap([-5, w * 0.8], [-9, w * 2.4 - 1.6], 1, 0.4, 0),
-    cap([-5, w * 0.8], [4, -w * 0.3], 1.4, 2.6, 1),
-    cap([-1, w * 0.3], [2, 0.2], 2, 2.4, 0),
-    cap([4, -w * 0.3], [6.5, -w * 0.4], 2.4, 1.4, 0),
-    dot([6, 0.5 - w * 0.4], 2, 0, 0.5),
-  ];
-}
-
 const CAT: Visitor = {
   chance: 0.7,
   loop: 61,
@@ -495,9 +516,26 @@ export function paintCity(buffers: Buf[], t: number, season: Season, phase: Phas
 
   far.set(s.far);
   if (phase === 'night' && clear) stars(far, t, 60, 110);
-  // Beacon on the spire, and air traffic in two lanes.
-  if (Math.sin(t * 2.2) > 0.2)
-    orb(far, 98, 46, 1, 3 + Math.round(s.glow * 3), [255, 70, 70], [255, 70, 70], 0.6);
+  // Searchlights raking the smog from somewhere down in the city.
+  if (s.glow > 0.3)
+    for (const [bx, speed, c] of [
+      [36, 0.23, CYAN],
+      [150, 0.17, PINK],
+    ] as [number, number, RGB][]) {
+      const lean = 0.55 * Math.sin(t * speed + bx);
+      for (let d = 0; d < 150; d++) {
+        const x = bx + lean * d,
+          half = 1 + d * 0.035;
+        for (let j = -Math.ceil(half); j <= half; j++)
+          if (bayer(Math.round(x + j), H - d) < 0.75)
+            tint(far, x + j, 232 - d, c, 0.2 * s.glow * (1 - d / 150) * (1 - Math.abs(j) / (half + 1)));
+      }
+    }
+  // Air traffic: two near lanes, and a far one threading the canyon.
+  for (let i = 0; i < 6; i++) {
+    const u = (hash(i * 4.7 + 2) * 300 + t * (7 + hash(i) * 6)) % 300;
+    put(far, i % 2 ? u - 20 : W + 20 - u, 150 + (i % 3) * 7, lit(NEON[i % 3], s.glow, [210, 210, 230]));
+  }
   for (let i = 0; i < 7; i++) {
     const lane = i % 2,
       speed = 26 + hash(i * 3.3) * 22,
@@ -527,47 +565,11 @@ export function paintCity(buffers: Buf[], t: number, season: Season, phase: Phas
   // Two signs flicker; one changes its glyphs now and then.
   sign(mid, s.signs[0], s.glow, hash(Math.floor(t * 9) * 1.3) > 0.12 ? 1 : 0.35);
   sign(mid, s.signs[1], s.glow, 1, Math.floor(t / 4));
-  // Hologram billboard: koi circling in a glowing tank of light.
-  const bx = 146,
-    by = 98,
-    bw = 48,
-    bh = 30;
-  for (let y = by; y <= by + bh; y++)
-    for (let x = bx; x <= bx + bw; x++) {
-      const edge = x === bx || x === bx + bw || y === by || y === by + bh;
-      const wave = 0.5 + 0.5 * Math.sin(y * 0.9 - t * 2 + Math.sin(x * 0.3 + t));
-      put(
-        mid,
-        x,
-        y,
-        edge
-          ? lit(CYAN, s.glow, [120, 150, 170])
-          : mix([16, 40, 70], [30, 110, 140], wave * (0.3 + 0.5 * s.glow)),
-      );
-    }
-  for (let q = 0; q < 2; q++) {
-    const a = t * 0.5 + q * 3.1;
-    const kx = bx + bw / 2 + Math.cos(a) * 13,
-      ky = by + bh / 2 + Math.sin(a * 1.0) * 7;
-    const o: DrawOpts = {
-      x: Math.round(kx),
-      baseline: Math.round(ky),
-      scale: 0.8,
-      flip: Math.sin(a) > 0,
-      light: [0, -1],
-      mats: s.koi,
-      outline: [20, 60, 90],
-    };
-    drawAnimal(mid, koiParts(t, q * 2), o);
-  }
-  for (let y = by + 1; y < by + bh; y += 2)
-    for (let x = bx + 1; x < bx + bw; x++) tint(mid, x, y, [10, 30, 60], 0.22);
-  if (s.glow > 0.3)
-    for (let y = by - 4; y <= by + bh + 4; y++)
-      for (let x = bx - 4; x <= bx + bw + 4; x++) {
-        const d = Math.max(bx - x, x - bx - bw, by - y, y - by - bh);
-        if (d > 0 && bayer(x, y) < 0.9 - d * 0.2) tint(mid, x, y, CYAN, 0.28 * s.glow);
-      }
+  // Warning lights wink on the roof masts.
+  BLOCKS.forEach(([, x1, top], i) => {
+    if (Math.sin(t * 2.2 + i * 1.7) > 0.3)
+      orb(mid, x1 - 4, top - 12, 0, 2 + Math.round(s.glow * 2), [255, 70, 70], [255, 70, 70], 0.6);
+  });
   // The elevated train.
   const tn = Math.floor(t / 29),
     tu = (t % 29) / 7;
