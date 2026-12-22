@@ -17,6 +17,9 @@ const port = Number(process.env.KEEPSAKE_SCANNER_PORT || 4318);
 const outputDirectory = resolve(process.env.KEEPSAKE_SCANNER_OUTPUT || 'scanner-imports');
 const pairCode = randomBytes(4).toString('hex').toUpperCase();
 const maxBytes = 5 * 1024 * 1024;
+// After this many wrong codes the receiver refuses everything until it is restarted, so the code cannot be guessed.
+const maxWrongCodes = 10;
+let wrongCodes = 0;
 
 function localAddresses() {
   return Object.values(networkInterfaces())
@@ -41,6 +44,20 @@ function safeEquals(a, b) {
   const left = Buffer.from(a || '');
   const right = Buffer.from(b || '');
   return left.length === right.length && timingSafeEqual(left, right);
+}
+
+/** Answers the request itself and returns false unless it carries the right pairing code. */
+function paired(request, response) {
+  const code = request.headers['x-keepsake-pair-code'];
+  if (wrongCodes < maxWrongCodes) {
+    if (safeEquals(code, pairCode)) return true;
+    if (code && ++wrongCodes === maxWrongCodes)
+      console.log('\nToo many wrong pairing codes. Close and restart the receiver to get a new code.');
+  }
+  if (wrongCodes >= maxWrongCodes)
+    send(response, 429, {error: 'Too many wrong pairing codes. Restart the receiver on the computer.'});
+  else send(response, 401, {error: 'The pairing code does not match.'});
+  return false;
 }
 
 function isGlb(buffer) {
@@ -75,11 +92,10 @@ const server = createServer(async (request, response) => {
         'Content-Type, X-Keepsake-Pair-Code, X-Keepsake-Scan-Name, X-Keepsake-Room-Theme',
     });
   if (request.method === 'GET' && url.pathname === '/health')
-    return send(response, 200, {ready: true, maxBytes, pairCodeHint: pairCode.slice(0, 2) + '••••••'});
+    return send(response, 200, {ready: true, maxBytes});
   // Reading a scan needs the pairing code too, so others on the network cannot download it.
   if (request.method === 'GET' && (url.pathname === '/inbox' || url.pathname === '/latest'))
-    if (!safeEquals(request.headers['x-keepsake-pair-code'], pairCode))
-      return send(response, 401, {error: 'The pairing code does not match.'});
+    if (!paired(request, response)) return;
   if (request.method === 'GET' && url.pathname === '/inbox')
     return send(response, 200, {
       ready: true,
@@ -104,8 +120,7 @@ const server = createServer(async (request, response) => {
   }
   if (request.method !== 'POST' || url.pathname !== '/upload')
     return send(response, 404, {error: 'Not found'});
-  if (!safeEquals(request.headers['x-keepsake-pair-code'], pairCode))
-    return send(response, 401, {error: 'The pairing code does not match.'});
+  if (!paired(request, response)) return;
   if (request.headers['content-type'] !== 'model/gltf-binary')
     return send(response, 415, {error: 'Send a self-contained GLB file.'});
   const declared = Number(request.headers['content-length'] || 0);

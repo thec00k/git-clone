@@ -1,8 +1,10 @@
 /**
  * Removes location and other embedded metadata from an original photo before it is kept or backed up
  * (owner decision: location data is stripped). JPEG: drops APP1 (EXIF/XMP) and APP13 (IPTC) but keeps a
- * minimal EXIF orientation so the photo still displays upright. PNG: drops eXIf and text chunks. WebP: drops
- * EXIF/XMP chunks. Other formats are returned unchanged. Pure byte work, so it runs in Node tests too.
+ * minimal EXIF orientation so the photo still displays upright. The file ends where its picture ends: phones can
+ * attach a short video or a second picture after it (motion photos), with a location of its own. PNG: drops
+ * eXIf and text chunks. WebP: drops EXIF/XMP chunks. Other formats are returned unchanged. Pure byte work, so it
+ * runs in Node tests too.
  */
 function u16(b: Uint8Array, i: number, le: boolean) {
   return le ? b[i] | (b[i + 1] << 8) : (b[i] << 8) | b[i + 1];
@@ -68,35 +70,55 @@ function orientationApp1(o: number): Uint8Array {
   const len = body.length + 2;
   return Uint8Array.from([0xff, 0xe1, len >> 8, len & 255, ...body]);
 }
+/** Where the compressed picture data starting at i ends: the next real marker, or the end of the file. */
+function scanEnd(b: Uint8Array, i: number): number {
+  for (i = b.indexOf(0xff, i); i !== -1 && i + 1 < b.length; i = b.indexOf(0xff, i)) {
+    const next = b[i + 1];
+    if (next === 0xff)
+      i++; // fill byte
+    else if (next === 0 || (next >= 0xd0 && next <= 0xd7))
+      i += 2; // an escaped 0xFF or a restart marker: still picture data
+    else return i;
+  }
+  return b.length;
+}
+/** The list of attached pictures (APP2 "MPF"), which are cut off with the rest of the trailer. */
+const isMpf = (seg: Uint8Array) => String.fromCharCode(...seg.subarray(4, 8)) === 'MPF\0';
 export function stripJpeg(b: Uint8Array): Uint8Array {
   if (b[0] !== 0xff || b[1] !== 0xd8) return b;
   const out: Uint8Array[] = [b.subarray(0, 2)];
   let i = 2,
     orientation = 1,
     scan = false;
-  while (i + 4 <= b.length) {
+  while (i + 2 <= b.length) {
     if (b[i] !== 0xff) return b; // not a marker where one should be: leave the file alone
     if (b[i + 1] === 0xff) {
       i++; // fill byte before a marker (allowed by the JPEG standard)
       continue;
     }
     const marker = b[i + 1];
-    if (marker === 0xda) {
-      out.splice(1, 0, ...(orientation !== 1 ? [orientationApp1(orientation)] : []));
-      out.push(b.subarray(i));
-      scan = true;
+    if (marker === 0xd9) {
+      out.push(b.subarray(i, i + 2)); // end of the picture: anything after it is dropped
       break;
     }
+    if (i + 4 > b.length) return b;
     const len = u16(b, i + 2, false);
     if (len < 2 || i + 2 + len > b.length) return b;
     const seg = b.subarray(i, i + 2 + len);
     if (marker === 0xe1) {
       const o = exifOrientation(seg.subarray(4));
       if (o !== 1) orientation = o;
-    } else if (marker !== 0xed) out.push(seg);
+    } else if (marker !== 0xed && !(marker === 0xe2 && isMpf(seg))) out.push(seg);
     i += 2 + len;
+    if (marker === 0xda) {
+      scan = true;
+      const end = scanEnd(b, i);
+      out.push(b.subarray(i, end));
+      i = end;
+    }
   }
   if (!scan) return b;
+  if (orientation !== 1) out.splice(1, 0, orientationApp1(orientation));
   const size = out.reduce((n, p) => n + p.length, 0),
     r = new Uint8Array(size);
   let o = 0;
