@@ -105,7 +105,35 @@ function follow(route: Route, t: number): Step | null {
   return null;
 }
 
-const BUCK: {loop: number; baseline: number; route: Route} = {
+type Visitor = {loop: number; baseline: number; route: Route; chance: number};
+type Visit = {st: Step; baseline: number};
+
+/**
+ * One animal's visit at `t`. Each loop of its script is one possible visit, and a dice roll per loop decides
+ * whether it comes at all, how long it waits, which side it enters from and how near it passes. The rolls are
+ * seeded by the loop number, so the same `t` still paints the same frame. Loop 0 plays the script as written
+ * (the reduced-motion still frame relies on it).
+ */
+function visit(v: Visitor, id: number, t: number, delay = 0): Visit | null {
+  const n = Math.floor(t / v.loop),
+    start = v.route[0][0],
+    span = v.route[v.route.length - 1][0] - start;
+  if (n === 0) {
+    const st = follow(v.route, t - delay);
+    return st && {st, baseline: v.baseline};
+  }
+  if (hash(n * 7 + id * 131) > v.chance) return null;
+  const wait = hash(n * 13 + id * 57) * (v.loop - span - delay);
+  const st = follow(v.route, start + (t % v.loop) - wait - delay);
+  if (!st) return null;
+  const baseline = v.baseline + Math.round((hash(n * 29 + id * 17) - 0.5) * 6);
+  if (hash(n * 3 + id * 71) < 0.5) return {st, baseline};
+  // Mirrored: the same script entering from the other side.
+  return {st: {...st, x: W - st.x, from: W - st.from, to: W - st.to, dir: -st.dir}, baseline};
+}
+
+const BUCK: Visitor = {
+  chance: 0.75,
   loop: 64,
   baseline: 238,
   route: [
@@ -117,7 +145,8 @@ const BUCK: {loop: number; baseline: number; route: Route} = {
     [55, 284, 'walk'],
   ],
 };
-const DOE: {loop: number; baseline: number; route: Route} = {
+const DOE: Visitor = {
+  chance: 0.7,
   loop: 83,
   baseline: 217,
   route: [
@@ -129,7 +158,8 @@ const DOE: {loop: number; baseline: number; route: Route} = {
     [82, -40, 'walk'],
   ],
 };
-const FOX: {loop: number; baseline: number; route: Route} = {
+const FOX: Visitor = {
+  chance: 0.65,
   loop: 47,
   baseline: 268,
   route: [
@@ -141,7 +171,8 @@ const FOX: {loop: number; baseline: number; route: Route} = {
     [33, -40, 'walk'],
   ],
 };
-const RABBIT: {loop: number; baseline: number; route: Route} = {
+const RABBIT: Visitor = {
+  chance: 0.75,
   loop: 38,
   baseline: 283,
   route: [
@@ -417,10 +448,11 @@ function animal(
 function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
   type Job = {y: number; run: () => void};
   const jobs: Job[] = [];
-  const doe = follow(DOE.route, t % DOE.loop);
-  if (doe) {
+  const doeV = visit(DOE, 1, t);
+  if (doeV) {
+    const doe = doeV.st;
     jobs.push({
-      y: DOE.baseline,
+      y: doeV.baseline,
       run: () =>
         animal(
           out,
@@ -428,37 +460,39 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
           mats.doe,
           mats.outline,
           doe,
-          DOE.baseline,
+          doeV.baseline,
           0.95,
           tr => deerParts({travel: tr, moving: doe.moving, graze: doe.graze, t, seed: 2}, 'doe'),
           17,
         ),
     });
-    // The fawn trails a little behind and looks about while its mother grazes.
-    const fawn = follow(DOE.route, (t % DOE.loop) - 1.6);
-    if (fawn) {
-      const fx = {...fawn, x: fawn.x - fawn.dir * 4, graze: fawn.graze * 0.35};
-      jobs.push({
-        y: DOE.baseline + 5,
-        run: () =>
-          animal(
-            out,
-            s,
-            mats.doe,
-            mats.outline,
-            fx,
-            DOE.baseline + 5,
-            0.6,
-            tr => deerParts({travel: tr, moving: fx.moving, graze: fx.graze, t, seed: 9}, 'fawn'),
-            17,
-          ),
-      });
-    }
   }
-  const buck = follow(BUCK.route, t % BUCK.loop);
-  if (buck)
+  // The fawn trails a little behind and looks about while its mother grazes.
+  const fawnV = visit(DOE, 1, t, 1.6);
+  if (fawnV) {
+    const fawn = fawnV.st;
+    const fx = {...fawn, x: fawn.x - fawn.dir * 4, graze: fawn.graze * 0.35};
     jobs.push({
-      y: BUCK.baseline,
+      y: fawnV.baseline + 5,
+      run: () =>
+        animal(
+          out,
+          s,
+          mats.doe,
+          mats.outline,
+          fx,
+          fawnV.baseline + 5,
+          0.6,
+          tr => deerParts({travel: tr, moving: fx.moving, graze: fx.graze, t, seed: 9}, 'fawn'),
+          17,
+        ),
+    });
+  }
+  const buckV = visit(BUCK, 2, t);
+  if (buckV) {
+    const buck = buckV.st;
+    jobs.push({
+      y: buckV.baseline,
       run: () =>
         animal(
           out,
@@ -466,16 +500,18 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
           mats.deer,
           mats.outline,
           buck,
-          BUCK.baseline,
+          buckV.baseline,
           1,
           tr => deerParts({travel: tr, moving: buck.moving, graze: buck.graze, t, seed: 1}, 'buck'),
           18,
         ),
     });
-  const fox = follow(FOX.route, t % FOX.loop);
-  if (fox)
+  }
+  const foxV = visit(FOX, 3, t);
+  if (foxV) {
+    const fox = foxV.st;
     jobs.push({
-      y: FOX.baseline,
+      y: foxV.baseline,
       run: () =>
         animal(
           out,
@@ -483,14 +519,16 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
           mats.fox,
           mats.outline,
           fox,
-          FOX.baseline,
+          foxV.baseline,
           1,
           tr => foxParts({travel: tr, moving: fox.moving, graze: fox.alert, t, seed: 4}),
           14,
         ),
     });
-  const rab = follow(RABBIT.route, t % RABBIT.loop);
-  if (rab) {
+  }
+  const rabV = visit(RABBIT, 4, t);
+  if (rabV) {
+    const rab = rabV.st;
     // Travel in bounds: a quick arc, then a beat on the ground.
     let hop = 0,
       x = rab.x;
@@ -502,7 +540,7 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
     }
     const step: Step = {...rab, x};
     jobs.push({
-      y: RABBIT.baseline,
+      y: rabV.baseline,
       run: () =>
         animal(
           out,
@@ -510,7 +548,7 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
           mats.rabbit,
           mats.outline,
           step,
-          RABBIT.baseline,
+          rabV.baseline,
           0.92,
           () => rabbitParts(hop >= 1 ? 0 : hop, rab.alert, t),
           6,

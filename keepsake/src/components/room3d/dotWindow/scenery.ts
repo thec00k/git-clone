@@ -523,7 +523,7 @@ function paintForest(s: Scenery, season: Season, phase: Phase) {
 /** Centre line and half-width of the stream at meadow depth k (0 far .. 1 near). */
 const stream = (k: number) => ({
   x: 150 - 96 * k ** 0.92 + 13 * Math.sin(k * 6.3),
-  half: 1.3 + 10 * k ** 1.15,
+  half: 2 + 15 * k ** 1.1,
 });
 
 function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, string][]) {

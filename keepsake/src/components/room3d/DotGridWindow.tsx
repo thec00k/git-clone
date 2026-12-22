@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
@@ -125,12 +125,14 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
   );
 
   const painted = useRef('');
+  // Each visit to the room starts somewhere else in the scene's clock, so the animals differ every time.
+  const [startAt] = useState(() => 100 + Math.random() * 36000);
   const center = useMemo(
     () => new THREE.Vector2((APERTURE.minX + APERTURE.maxX) / 2, (APERTURE.minY + APERTURE.maxY) / 2),
     [],
   );
   useFrame(({camera, clock}) => {
-    const t = reduced ? STILL_T : Math.floor(clock.elapsedTime * TICK) / TICK;
+    const t = reduced ? STILL_T : Math.floor((startAt + clock.elapsedTime) * TICK) / TICK;
     const key = `${t}|${season}|${phase}`;
     if (key !== painted.current) {
       painted.current = key;

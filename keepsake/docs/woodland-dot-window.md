@@ -1,6 +1,6 @@
 # Woodland dot-grid window (prototype)
 
-Status, December 17, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
+Status, December 22, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
 
 The first version (December 10) was a rough sketch. On December 17 the owner asked for finished, video-game-quality pixel art, and the scene and animals were redrawn from scratch at nearly three times the detail. This note describes that second version.
 
@@ -9,7 +9,7 @@ Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a smal
 ## What it shows
 
 - A forest clearing: a dithered sky with sun or moon, billowing clouds, two snow-capped mountain ranges with shaded faces and valley mist, a pine forest with birches and broadleaf trees, a meadow with grass, flower drifts, rocks, a fallen log and a winding stream, and leafy branches and tall grass framing the view from the corners and the sill.
-- **Wildlife on scripted paths**, each on its own loop so the combinations keep changing:
+- **Wildlife that turns up at random**. Each animal has a scripted path, and for every pass a dice roll decides whether it comes at all, how long it waits, which side it enters from and how near it passes. The room also starts at a random point in the scene's clock, so every visit is different, and sometimes the clearing is empty:
   - a buck walks in, grazes, lifts his head to listen and walks on (64 s);
   - a doe with a fawn trailing behind crosses farther back and grazes twice (83 s);
   - a fox trots through close to the window and stops twice to listen (47 s);
@@ -28,9 +28,11 @@ Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a smal
   - `gfx.ts`: colours, 4-tone ramps, time-of-day grading, ordered dithering and noise.
   - `scenery.ts`: the still scenery for one season and time of day. It is painted once (about 0.1 s) and kept.
   - `creatures.ts`: the deer, fox and rabbit as jointed shapes with their gaits.
-  - `index.ts`: the routes and everything that moves. Every position is a function of the clock, so a given time always paints the same frame.
+  - `index.ts`: the routes and everything that moves. Every position is a function of the clock, so a given time always paints the same frame; the random visits are seeded from the clock too (`visit` in `index.ts`).
 - `src/components/room3d/DotGridWindow.tsx` repaints 12 times a second (a stepped, hand-animated feel; about 2 ms per paint in headless Chromium) and draws one card behind the window with a shader. The shader finds where each view ray crossed the window opening (the same method as the Beachfront pixel window, PR #42), so the dot grid stays locked to the window frame while the four layers shift with the viewing angle (weights 1, 0.7, 0.38, 0.06, clamped so no edge can show). Each dot is round on a dark ground; when dots get smaller than about two screen pixels (far views) the pattern fades to its average colour so it does not shimmer.
 - Window opening, from `art/woodland-study/build.py`: x -1.08 to 0.78, sill y 1.137, transom apex y 3.69, inner face z -2.125.
+
+December 22: at the owner's request the animal visits were randomized and the stream was made about half as wide again.
 
 ## Not done yet
 
