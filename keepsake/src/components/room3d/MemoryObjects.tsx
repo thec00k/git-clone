@@ -1,4 +1,5 @@
 import {useWorkbench} from '../../store/workbench';
+import {MAX_FRAME_SECONDS} from '../../lib/motion';
 import {newCardBinder} from '../../lib/cardBinders';
 import {RoomPoster} from './RoomPoster';
 import {BOOKSHELF_WINDOW_SHIFT} from './furnitureLayout';
@@ -426,7 +427,7 @@ function ShelfMemory({
   }, [hover, chosen]);
   useFrame((_, dt) => {
     if (!group.current) return;
-    const t = reduced ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 7);
+    const t = reduced ? 1 : 1 - Math.exp(-Math.min(dt, MAX_FRAME_SECONDS) * 7);
     group.current.position.x = THREE.MathUtils.lerp(group.current.position.x, selected ? -0.63 : 0, t);
     group.current.position.y = THREE.MathUtils.lerp(group.current.position.y, selected ? 0.11 : 0, t);
     group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, selected ? -Math.PI / 2 : 0, t);

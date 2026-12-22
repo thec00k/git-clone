@@ -1,6 +1,11 @@
 import {useState} from 'react';
 import {Html, useProgress} from '@react-three/drei';
 import {useWarmupProgress} from './warmupProgress';
+/** Without this the overlay follows the scene's origin, which sits below the visible part of the room. */
+const middleOfScreen = (_: unknown, __: unknown, size: {width: number; height: number}) => [
+  size.width / 2,
+  size.height / 2,
+];
 export function RoomLoading() {
   const {progress} = useProgress();
   const warmup = useWarmupProgress();
@@ -12,7 +17,7 @@ export function RoomLoading() {
   if (raw > peak) setPeak(raw);
   const value = Math.max(peak, raw);
   return (
-    <Html fullscreen>
+    <Html fullscreen calculatePosition={middleOfScreen} zIndexRange={[16777272, 16777272]}>
       <div className="ks-room-loading-screen">
         <div className="ks-room-loading" role="status">
           <span>Opening your room</span>

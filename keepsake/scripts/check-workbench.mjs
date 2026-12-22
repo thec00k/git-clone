@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import {transitionWorkbench, pageTurnWeights, leftStackPose} from '../src/lib/workbench.ts';
 import * as THREE from 'three';
 import {pointInQuad} from '../src/lib/pageCoordinates.ts';
-import {motionFactor, MOTION} from '../src/lib/motion.ts';
+import {motionFactor, MOTION, MAX_FRAME_SECONDS} from '../src/lib/motion.ts';
 assert.equal(
   motionFactor(10, MOTION.drawer),
-  motionFactor(0.05, MOTION.drawer),
+  motionFactor(MAX_FRAME_SECONDS, MOTION.drawer),
   'Returning to the tab caps furniture motion',
 );
 assert.equal(motionFactor(0.016, MOTION.drawer, true), 1, 'Reduced motion settles immediately');

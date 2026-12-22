@@ -27,6 +27,7 @@ import {nudgedPosition} from '../lib/pageCoordinates';
 import {computeLayout, type LayoutPreset} from '../lib/layout';
 import {thenNowPage} from '../lib/thenNow';
 import {useApp, useSaveStatus} from '../store/appStore';
+import {freeSpot} from '../lib/freeSpot';
 import {photoRows} from '../lib/photoRows';
 
 export interface ElementLocation {
@@ -262,7 +263,7 @@ export function useScrapbook() {
         fontSize: 7,
         color: '#2c2418',
       };
-      mutatePageElements(pageId, els => [...els, el]);
+      mutatePageElements(pageId, els => [...els, freeSpot(page, el)]);
       setSelectedId(el.id);
     },
     [pages, mutatePageElements],
@@ -282,7 +283,7 @@ export function useScrapbook() {
         rotation: (Math.random() * 20 - 10) | 0,
         z: nextZ(page.elements),
       };
-      mutatePageElements(pageId, els => [...els, el]);
+      mutatePageElements(pageId, els => [...els, freeSpot(page, el)]);
       setSelectedId(el.id);
     },
     [pages, mutatePageElements],

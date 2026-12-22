@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
+import {MAX_FRAME_SECONDS} from '../../lib/motion';
 import {Html, useGLTF} from '@react-three/drei';
 import {useFrame} from '@react-three/fiber';
 import type {ThreeEvent} from '@react-three/fiber';
@@ -204,7 +205,7 @@ export function ArtifactDisplayCase() {
                     onDragStart={() => setDragging(scan.id)}
                     onDragEnd={() => setDragging(null)}
                   />
-                ) : (
+                ) : isVisitor ? null : (
                   <Html center transform distanceFactor={3.6}>
                     <button
                       className="ks-case-add"
@@ -226,7 +227,7 @@ export function ArtifactDisplayCase() {
             );
           }),
         )}
-      <Html position={[0, -0.12, 0.04]} center transform distanceFactor={4}>
+      <Html position={[0, 0.17, 0.3]} center transform distanceFactor={4}>
         <input
           ref={input}
           type="file"
@@ -254,7 +255,9 @@ export function ArtifactDisplayCase() {
           onClick={e => {
             e.stopPropagation();
             setDoorsOpen(open => !open);
-            setMessage(doorsOpen ? 'Doors closed.' : 'Doors open — choose an empty space.');
+            setMessage(
+              doorsOpen ? 'Doors closed.' : isVisitor ? 'Doors open.' : 'Doors open — choose an empty space.',
+            );
           }}
         >
           <boxGeometry args={[0.075, 0.1, 0.06]} />
@@ -392,7 +395,7 @@ function DisplayCaseDoors({scene, open}: {scene: THREE.Object3D; open: boolean})
         pivot.rotation.y,
         open ? sign * Math.PI * 0.56 : 0,
         6,
-        reduced ? 100 : Math.min(dt, 0.05),
+        reduced ? 100 : Math.min(dt, MAX_FRAME_SECONDS),
       );
     }),
   );

@@ -113,7 +113,7 @@ export function EnvironmentPanel({
                   <MemoryAtmosphereSettings />
                   <details className="my-4">
                     <summary>Choose a room</summary>
-                    <ShopRoomVariants />
+                    <ShopRoomVariants closeHint="Close settings to look around." />
                   </details>
                 </>
               )}

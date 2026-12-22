@@ -19,3 +19,29 @@
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The rooms ask for these with ?v=<content hash>, so a changed model gets a new address.
+/room/woodland-study/woodland-study.glb
+  Cache-Control: public, max-age=31536000, immutable
+/room/beachfront/beachfront.glb
+  Cache-Control: public, max-age=31536000, immutable
+/room/beachfront/beachfront.high.glb
+  Cache-Control: public, max-age=31536000, immutable
+/room/cyberpunk/cyberpunk.glb
+  Cache-Control: public, max-age=31536000, immutable
+/room/sky-castle/sky-castle.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+# These keep the same address when they change: reuse for a day, then refresh in the background.
+/room/furniture/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/room/shared/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/room/holiday/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/textures/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/maps/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/decoders/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

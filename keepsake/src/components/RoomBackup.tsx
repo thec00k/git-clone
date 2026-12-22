@@ -1,3 +1,4 @@
+import {roomOwner} from '../lib/roomOwner';
 import {Download, FolderOpen, ArchiveRestore} from 'lucide-react';
 import {useRef, useState} from 'react';
 import {useApp} from '../store/appStore';
@@ -59,7 +60,7 @@ export function RoomBackup() {
       />
       {pending && (
         <div className="ks-restore-preview">
-          <strong>{pending.profile.displayName}’s room</strong>
+          <strong>{roomOwner(pending.profile.displayName)} room</strong>
           <p>
             {pending.books.length} books · {pending.archive.length} photographs · {pending.pins.length} pins
           </p>

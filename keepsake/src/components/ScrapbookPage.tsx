@@ -68,7 +68,7 @@ export function ScrapbookPage({
       <PaperSurface settings={page.paper} />
       <PaperDecoration style={page.backgroundStyle} />
       {page.titlePage && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-[8%] text-center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-[8%] pb-[6cqw] text-center">
           <p className="ks-caption text-ink-soft" style={{fontSize: '5cqw'}}>
             a book of
           </p>
@@ -81,10 +81,6 @@ export function ScrapbookPage({
           <p className="ks-caption text-ink-soft" style={{fontSize: '7cqw'}}>
             {bookSubtitle}
           </p>
-          <span
-            className="mt-[6cqw] inline-block"
-            style={{width: '22cqw', height: '2px', background: 'var(--color-accent)', opacity: 0.6}}
-          />
         </div>
       )}
 

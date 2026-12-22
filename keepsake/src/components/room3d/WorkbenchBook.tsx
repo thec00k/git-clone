@@ -18,7 +18,7 @@ import {BookIdentityEditor} from '../BookIdentityEditor';
 import {canSee} from '../../lib/permissions';
 import {PageTurnContext, type PhysicalTurn} from '../../store/pageTurn';
 import {pageTurnWeights, smootherstep, leftStackPose} from '../../lib/workbench';
-import {motionFactor, MOTION} from '../../lib/motion';
+import {MAX_FRAME_SECONDS, motionFactor, MOTION} from '../../lib/motion';
 let bookAsset: ReturnType<GLTFLoader['loadAsync']> | undefined;
 const loadBook = () =>
   (bookAsset ??= new GLTFLoader().loadAsync('/room/shared/scrapbook.glb').catch(error => {
@@ -226,7 +226,13 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
       m.map = map;
       m.transparent = true;
       m.opacity = 1;
-      m.color.set('#ffffff');
+      // The live pages are plain page content, untouched by the room's lights. Show the picture the same way, with
+      // a little light on top so the curl still reads; lit alone, white photo borders and paper merged into one grey.
+      m.emissiveMap = map;
+      m.emissive.set('#ffffff');
+      m.emissiveIntensity = 0.88;
+      m.toneMapped = false;
+      m.color.set('#2b2b2b');
     }
   }, [turn, leaf, leafMaterials, textureFor, reduced]);
   const opened = phase === 'opening' || phase === 'editing';
@@ -270,7 +276,7 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
       if (!fade.current) leaf.visible = false;
     }
     if (turn && leaf && !turnFinished.current) {
-      turnTime.current += Math.min(delta, 0.05);
+      turnTime.current += Math.min(delta, MAX_FRAME_SECONDS);
       const progress = smootherstep(Math.min(1, turnTime.current / 0.95));
       const weights = pageTurnWeights(turn.direction === 'next' ? progress : 1 - progress, frame.weights);
       for (const o of leafMeshes)
