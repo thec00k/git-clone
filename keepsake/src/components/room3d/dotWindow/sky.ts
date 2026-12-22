@@ -421,19 +421,30 @@ function whaleParts(t: number): Part[] {
 
 const spirit = newBuf();
 
+const KOI_LOOP = 58,
+  KOI_SPEED = 15;
+/** When in loop n the sky spirit sets out, or -1 for a loop it sits out. Its wait is different every loop. */
+const koiStart = (n: number) => (hash(n * 5.1 + 3) > 0.75 ? -1 : 1 + hash(n * 4.4) * 26);
+/** Whether the sky spirit is in view at time t. */
+function koiOut(t: number) {
+  const start = koiStart(Math.floor(t / KOI_LOOP)),
+    time = (t % KOI_LOOP) - start;
+  return start >= 0 && time >= 0 && time * KOI_SPEED <= W + 190;
+}
+
 /**
  * Sky spirit: a long, see-through fish of light that swims through the air between the islands. The body is
  * a chain of segments, each following the head along the same wavy path a moment later, with trailing fins
  * and whiskers. It is drawn on a scratch layer and blended in thinly, with lights running down its spine.
  */
 function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, number], phase: Phase) {
-  const LOOP = 58,
-    SPEED = 15,
+  const LOOP = KOI_LOOP,
+    SPEED = KOI_SPEED,
     N = 15;
   const n = Math.floor(t / LOOP);
-  if (hash(n * 5.1 + 3) > 0.8) return;
   const dir = hash(n * 2.7) < 0.5 ? 1 : -1,
-    start = 3 + hash(n * 4.4) * 6;
+    start = koiStart(n);
+  if (start < 0) return;
   {
     const id = 1,
       size = 1,
@@ -529,8 +540,12 @@ const FIRE: Ramp[] = [
 function paintPhoenix(out: Buf, t: number, light: readonly [number, number], phase: Phase) {
   const LOOP = 71,
     n = Math.floor(t / LOOP),
-    u = ((t % LOOP) - 22) / 24;
-  if (hash(n * 6.7 + 9) > 0.6 || u < 0 || u > 1) return;
+    start = 3 + hash(n * 3.7 + 1) * 41,
+    u = ((t % LOOP) - start) / 24;
+  if (hash(n * 6.7 + 9) > 0.8 || u < 0 || u > 1) return;
+  // It mostly stays away while the sky spirit is out, so the two are rarely seen together.
+  const t0 = n * LOOP + start;
+  if ((koiOut(t0 + 2) || koiOut(t0 + 12) || koiOut(t0 + 22)) && hash(n * 9.9 + 2) > 0.12) return;
   const dir = hash(n * 1.9 + 5) < 0.5 ? 1 : -1,
     high = 96 + hash(n * 8.3) * 34;
   const P = (v: number): [number, number] => [
@@ -597,9 +612,20 @@ function paintPhoenix(out: Buf, t: number, light: readonly [number, number], pha
 function paintHeron(out: Buf, s: Scenery, t: number, light: readonly [number, number]) {
   const LOOP = 96,
     n = Math.floor(t / LOOP),
-    tt = (t % LOOP) - 12;
+    tt = (t % LOOP) - 2 - hash(n * 2.3 + 6) * 38;
   if (hash(n * 4.9 + 7) > 0.65 || tt < 0 || tt > 54) return;
-  const o: DrawOpts = {x: 150, baseline: 222, scale: 1, flip: true, light, mats: s.heron, outline: s.outline};
+  // Each visit it picks a side to come from and a spot on the ledge.
+  const fromLeft = hash(n * 7.9 + 1) < 0.5,
+    spot = 128 + Math.round(hash(n * 5.3 + 8) * 44);
+  const o: DrawOpts = {
+    x: spot,
+    baseline: 222,
+    scale: 1,
+    flip: !fromLeft,
+    light,
+    mats: s.heron,
+    outline: s.outline,
+  };
   if (tt >= 8 && tt <= 46) {
     // Standing. Every so often it stoops slowly toward the grass and rises again.
     const stoop = smooth(0.55, 0.95, Math.sin(tt * 0.42 - 1)),
@@ -629,10 +655,12 @@ function paintHeron(out: Buf, s: Scenery, t: number, light: readonly [number, nu
     );
     return;
   }
-  // Flying in from the right, or away to the left: slow wingbeats, neck folded, legs trailing.
+  // Flying in from one side, or away to the other: slow wingbeats, neck folded, legs trailing.
   const arriving = tt < 8,
     v = arriving ? smooth(0, 8, tt) : smooth(46, 54, tt);
-  o.x = Math.round(arriving ? W + 30 - v * (W - 120) : 150 - v * 200);
+  const side = fromLeft ? -1 : 1,
+    edge = fromLeft ? -30 : W + 30;
+  o.x = Math.round(arriving ? edge + v * (spot - edge) : spot - side * v * 200);
   o.baseline = Math.round(arriving ? 150 + v * 60 : 210 - v * 90);
   const a = Math.sin(t * 3.4),
     b = Math.sin(t * 3.4 - 0.9);
