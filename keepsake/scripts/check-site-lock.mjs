@@ -1,6 +1,7 @@
 // The shared-password lock on the private test site (functions/_middleware.js).
 import assert from 'node:assert/strict';
 import {onRequest} from '../functions/_middleware.js';
+import {onRequest as onAssetRequest} from '../functions/assets/_middleware.js';
 
 const SITE = 'https://example.test';
 const visit = (path, {password = 'cedar lantern', cookie, attempt} = {}) =>
@@ -43,5 +44,12 @@ assert.equal(
   'a new password locks again',
 );
 assert.equal((await visit('/', {cookie: 'keepsake_pass=made-up'})).status, 401);
+
+// A file that an update removed must be a real 404, never index.html kept for a year.
+const asset = type => onAssetRequest({next: () => new Response('body', {headers: {'Content-Type': type}})});
+assert.equal((await asset('application/javascript')).status, 200);
+const gone = await asset('text/html; charset=utf-8');
+assert.equal(gone.status, 404);
+assert.equal(gone.headers.get('Cache-Control'), 'no-store');
 
 console.log('Site lock checks passed.');
