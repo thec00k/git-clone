@@ -238,18 +238,28 @@ export function EyeCamera({
   useEffect(() => {
     const el = gl.domElement;
     const blockMenu = (e: Event) => e.preventDefault();
+    // Measured from clientX/Y: iPhones before iOS 17 leave movementX/Y out of touch drags.
+    const last = {id: -1, x: 0, y: 0};
     const down = (e: PointerEvent) => {
-      if (touringRef.current || objectControls.current) return;
+      if (touringRef.current || objectControls.current || dragging.current) return;
       if ((e.target as HTMLElement | null)?.closest?.("button, a, input, textarea, [role='dialog']")) return;
       dragging.current = true;
       dragTravel.current = 0;
+      last.id = e.pointerId;
+      last.x = e.clientX;
+      last.y = e.clientY;
       el.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
       if (!dragging.current || touringRef.current || objectControls.current) return;
+      if (e.pointerId !== last.id) return;
+      const dx = e.clientX - last.x;
+      const dy = e.clientY - last.y;
+      last.x = e.clientX;
+      last.y = e.clientY;
       // A click must not freeze a turn halfway; only a real drag takes over.
       if (dragTravel.current < CLICK_SLOP) {
-        dragTravel.current += Math.abs(e.movementX) + Math.abs(e.movementY);
+        dragTravel.current += Math.abs(dx) + Math.abs(dy);
         if (dragTravel.current < CLICK_SLOP) return;
         // Begin the drag from the visible pose, including midway through a transition.
         camera.getWorldDirection(scratch.forward);
@@ -259,10 +269,11 @@ export function EyeCamera({
         glide.current = null;
       }
       // Mouse right looks right; mouse up looks up. Screen Y grows downward.
-      yaw.current += e.movementX * LOOK_YAW;
-      pitch.current = THREE.MathUtils.clamp(pitch.current - e.movementY * LOOK_PITCH, PITCH_MIN, PITCH_MAX);
+      yaw.current += dx * LOOK_YAW;
+      pitch.current = THREE.MathUtils.clamp(pitch.current - dy * LOOK_PITCH, PITCH_MIN, PITCH_MAX);
     };
     const up = (e: PointerEvent) => {
+      if (e.pointerId !== last.id) return;
       dragging.current = false;
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     };

@@ -554,6 +554,7 @@
   border-right: 0;
   border-radius: 12px 0 0 12px;
   box-shadow: 0 6px 20px #0007;
+  white-space: nowrap;
   font: 700 16px/1.2 var(--ks-ui-font);
   cursor: pointer;
 }
@@ -642,4 +643,50 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+/* On a phone, a finger on the 3D room turns the camera and never drags the page. */
+.ks-room3d canvas,
+.ks-hot3d,
+.ks-sit-prompt {
+  touch-action: none;
+}
+html:has(.ks-room--chamber) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+/* A phone held sideways: one slim row at the top, one at the bottom, and the room in between. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html {
+    /* Shows beside the page, next to the camera notch. */
+    background: #241c18;
+  }
+  .ks-room--chamber > header {
+    padding-block: 6px;
+  }
+  .ks-room--chamber .ks-room-name {
+    display: none;
+  }
+  .ks-room-controls {
+    bottom: 8px;
+    padding: 4px;
+  }
+  .ks-room-menu-panel {
+    bottom: calc(100% + 8px);
+    max-height: calc(100dvh - 132px);
+  }
+  body:has(.ks-room--chamber) .ks-spotify-dock:not(.is-on-crt) {
+    top: 6px;
+    bottom: auto;
+    left: 150px;
+    z-index: 31;
+    width: 210px;
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+  }
+  .ks-feedback-tab,
+  .ks-feedback-tab:is([data-view='room'], [data-view='book']) {
+    top: 58%;
+    padding: 12px 10px;
+    writing-mode: vertical-rl;
+  }
 }
