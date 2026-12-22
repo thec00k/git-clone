@@ -26,6 +26,7 @@ import {useRoomRenderProfile} from './useRoomRenderProfile';
 import {SkyCastleScenery} from './SkyCastleScenery';
 import {OutdoorWeather} from './OutdoorWeather';
 import {RoomControls} from './RoomControls';
+import {WalkJoystick} from './WalkJoystick';
 import {RoomShadowQuality} from './RoomShadowQuality';
 import {RoomRenderGate, ShaderWarmup} from './ShaderWarmup';
 import {useWorkbench} from '../../store/workbench';
@@ -360,6 +361,7 @@ export function RoomScene3D({
           />
         </Suspense>
       )}
+      {!touring && !atWorkbench && !seated && <WalkJoystick />}
       {!touring && !atWorkbench && (
         <RoomControls
           onSettings={onOpenWindow}
