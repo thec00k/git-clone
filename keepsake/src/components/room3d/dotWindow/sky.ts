@@ -173,163 +173,77 @@ function tree(buf: Buf, x: number, base: number, h: number, crown: Ramp, k: Tool
 }
 
 /**
- * The far castle: a dreamlike, lopsided cluster. One tall spire stands off-centre inside a gold crescent,
- * with towers of uneven height, mixed roofs, a floating turret and loose crystals around it.
+ * The far castle: one great citadel of pearl needles rising out of mist, uneven in height, with a thin halo
+ * behind the tallest. Deliberately plain: a few large shapes, slit windows and one tall gate.
  */
 function castle(buf: Buf, cx: number, base: number, k: Tools, haze: RGB, lit: boolean) {
-  const stone = ramp(['#fbf8ff', '#dedaf2', '#b6b2d8', '#8c88b8'], k.phase, 0.3, haze);
-  const back = ramp(['#fbf8ff', '#dedaf2', '#b6b2d8', '#8c88b8'], k.phase, 0.5, haze);
-  const roof = ramp(['#9cc0f8', '#6c94dc', '#4c6cb8', '#364c94'], k.phase, 0.25, haze);
-  const rose = ramp(['#f8c4e0', '#e090c4', '#b868a8', '#884c88'], k.phase, 0.25, haze);
-  const gold = ramp(['#fff0a8', '#f4cc68', '#cc9c44', '#987030'], k.phase, 0.2, haze);
-  const glow: RGB = [255, 228, 150];
+  // After dark the stone keeps a light of its own.
+  const pearl = ramp(['#ffffff', '#eef0ff', '#ccd4f8', '#a4b0e8'], k.phase, 0.25, haze).map(c =>
+    k.phase === 'night' ? mix(c, hex('#cfdcff'), 0.3) : c,
+  ) as unknown as Ramp;
+  const mist = ramp(['#ffffff', '#f0f4ff', '#d8e0f8', '#b8c4ec'], k.phase, 0.35, haze);
+  const halo = grade(hex('#fff4c4'), k.phase, 0);
+  const glow: RGB = lit ? [255, 232, 160] : pearl[3];
   const sunLeft = k.light[0] > 0; // light travelling right means the left faces are lit
-  type Cap = 'cone' | 'onion' | 'shard';
-  /** A shaft that flares toward its foot, with one of three roofs. Returns the row of its tip. */
-  const tower = (
-    dx: number,
-    w: number,
-    h: number,
-    st: Ramp,
-    cap: Cap,
-    tiles = roof,
-    flare = 0,
-    foot = base,
-  ) => {
-    const top = foot - h,
-      mx = cx + dx;
-    for (let y = top; y <= foot; y++) {
-      const hw = w / 2 + (flare * (y - top)) / h;
-      for (let x = Math.round(mx - hw); x < mx + hw; x++) {
-        const u = (x - (mx - hw)) / (2 * hw - 1),
-          v = sunLeft ? u : 1 - u;
-        put(buf, x, y, st[v < 0.35 ? 0 : v > 0.75 ? 2 : 1]);
+  const TALL = 124,
+    mainX = cx - 4;
+  // The halo first, so the spires stand in front of it: a fine ring and a fainter dotted one outside.
+  const hy = base - TALL + 34;
+  for (let y = -44; y <= 44; y++)
+    for (let x = -44; x <= 44; x++) {
+      const d = Math.hypot(x, y);
+      if (Math.abs(d - 36) < 0.75) tint(buf, mainX + x, hy + y, halo, 0.85);
+      else if (Math.abs(d - 42) < 0.6 && (x + y) & 1) tint(buf, mainX + x, hy + y, halo, 0.5);
+    }
+  /** A needle that swells smoothly from its point to its foot, fading into mist at the bottom. */
+  const needle = (dx: number, foot: number, h: number) => {
+    const mx = cx + dx,
+      top = base - h;
+    for (let y = top; y <= base; y++) {
+      const f = (y - top) / h,
+        hw = foot * (0.1 + 0.9 * f ** 1.3);
+      for (let x = Math.round(mx - hw); x <= mx + hw; x++) {
+        const u = (x - mx) / (hw + 0.5),
+          v = sunLeft ? u : -u;
+        put(buf, x, y, pearl[(v < -0.3 ? 0 : v < 0.4 ? 1 : 2) + (f > 0.55 && v >= 0.4 ? 1 : 0)]);
+        tint(buf, x, y, haze, smooth(0.7, 1, f) * 0.6);
       }
     }
-    const x0 = Math.round(mx - w / 2);
-    rect(buf, x0 - 1, top - 1, x0 + w, top, st[0]);
-    rect(buf, x0 - 1, top - 2, x0 + w, top - 2, gold[1]);
-    let tip = top - 2;
-    if (cap === 'onion') {
-      const r = w / 2 + 1.5;
-      ball(buf, mx, top - 2 - r * 0.8, r, r * 1.1, tiles, k.light, top - 3);
-      tip = Math.round(top - 2 - r * 1.9);
-    } else {
-      // A cone rises to a centred point; a shard is cut on the slant, its point over one edge.
-      const rh = Math.round(w * (cap === 'shard' ? 1.8 : 2.4));
-      const lean = cap === 'shard' ? (dx < 0 ? -1 : 1) * (w / 2) : 0;
-      for (let j = 0; j < rh; j++) {
-        const f = (j + 1) / rh,
-          mid = mx + lean * (1 - f),
-          hw = (w / 2 + 1) * f;
-        for (let x = Math.round(mid - hw); x <= mid + hw - 0.5; x++)
-          put(buf, x, top - 2 - rh + j, tiles[x < mid === sunLeft ? 0 : 2]);
+    // Slit windows in two columns, only where the needle is wide enough.
+    for (let y = top + Math.round(h * 0.35); y < base - 12; y += 11)
+      for (const u of [-0.4, 0.3]) {
+        const hw = foot * (0.1 + 0.9 * ((y - top) / h) ** 1.3);
+        if (hw >= 4) rect(buf, Math.round(mx + u * hw), y, Math.round(mx + u * hw), y + 4, glow);
       }
-      tip = top - 2 - rh;
-      dx += lean;
-    }
-    line(buf, cx + dx, tip, cx + dx, tip - 4, gold[1]);
-    put(buf, cx + dx, tip - 5, gold[0]);
-    // Arched windows scattered up the shaft.
-    for (let y = top + 5; y < foot - 5; y += 7)
-      if (hash(mx * 3.1 + y) > 0.35) {
-        const wx = Math.round(mx + (hash(mx + y) - 0.5) * (w - 4));
-        rect(buf, wx, y, wx, y + 2, lit ? glow : st[3]);
-      }
-    return tip - 5;
+    line(buf, mx, top, mx, top - 5, halo);
   };
-  const bridge = (x0: number, y0: number, x1: number, y1: number, st: Ramp) => {
-    for (let x = cx + x0; x <= cx + x1; x++) {
-      const u = (x - cx - x0) / (x1 - x0),
-        y = Math.round(y0 + (y1 - y0) * u - 6 * u * (1 - u));
-      put(buf, x, base - y, st[1]);
-      put(buf, x, base - y - 1, gold[1]);
-    }
-  };
-  const crystal = (x: number, y: number, r: number) => {
-    for (let j = -r * 2; j <= r * 2; j++) {
-      const hw = Math.round(r * (1 - Math.abs(j) / (r * 2)));
-      for (let i = -hw; i <= hw; i++)
-        put(buf, cx + x + i, base - y + j, i < 0 === sunLeft ? gold[0] : gold[2]);
-    }
-  };
-
-  // Rear towers, paler with distance.
-  tower(-36, 5, 58, back, 'cone');
-  tower(31, 6, 76, back, 'shard');
-  tower(46, 5, 34, back, 'onion', rose);
-  // A gold crescent stands behind the tall spire, open toward the upper right.
-  for (let y = -24; y <= 24; y++)
-    for (let x = -24; x <= 24; x++) {
-      const d = Math.hypot(x, y),
-        inner = Math.hypot(x - 7, y + 6);
-      if (d <= 23 && inner > 21)
-        put(buf, cx - 8 + x, base - 86 + y, gold[d > 21.5 ? 1 : x + y < 0 === sunLeft ? 0 : 2]);
-    }
-  // Terraces of uneven blocks in place of a wall.
-  for (const [dx, w, h] of [
-    [-52, 16, 9],
-    [-40, 22, 17],
-    [-14, 30, 24],
-    [16, 20, 13],
-    [32, 24, 20],
-    [50, 10, 7],
-  ]) {
-    rect(buf, cx + dx - w / 2, base - h, cx + dx + w / 2, base, stone[1]);
-    rect(buf, cx + dx - w / 2, base - h, cx + dx + w / 2, base - h, stone[0]);
-    rect(buf, cx + dx - w / 2, base - h + 3, cx + dx + w / 2, base - h + 3, gold[1]);
-    rect(buf, cx + dx - w / 2, base - 3, cx + dx + w / 2, base, stone[2]);
-    for (let x = cx + dx - w / 2 + 3; x < cx + dx + w / 2 - 1; x += 5)
-      if (h > 12) rect(buf, x, base - h + 7, x, base - h + 9, lit ? glow : stone[3]);
-  }
-  bridge(-36, 44, -8, 70, back);
-  bridge(-8, 62, 31, 52, back);
-  // The cluster: no two alike, the tall spire left of centre.
-  tower(12, 9, 60, stone, 'shard');
-  tower(-25, 8, 46, stone, 'onion', rose);
-  const tip = tower(-8, 10, 82, stone, 'cone', roof, 3);
-  tower(25, 7, 38, stone, 'cone');
-  tower(-42, 7, 28, stone, 'shard');
-  tower(39, 11, 20, stone, 'onion');
-  tower(-53, 4, 16, stone, 'cone', rose);
-  tower(52, 4, 30, stone, 'cone');
-  // A gold stair winds round the tall spire.
-  for (let y = base - 76; y < base - 30; y++) {
-    const u = ((y - base) * 0.5) % 12;
-    put(buf, Math.round(cx - 8 - 6 + (u < 0 ? u + 12 : u)), y, gold[1]);
-  }
-  // Its star, a round window and a glowing gate at its foot.
-  for (const [dx, dy] of [
-    [0, 0],
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
+  for (const [dx, foot, h] of [
+    [-46, 5, 30],
+    [42, 6, 40],
+    [-34, 8, 52],
+    [31, 9, 64],
+    [-20, 11, 80],
+    [16, 12, 100],
+    [-4, 18, TALL],
   ])
-    put(buf, cx - 8 + dx, tip - 2 + dy, lit ? [255, 250, 210] : gold[0]);
-  for (let yy = -3; yy <= 3; yy++)
-    for (let xx = -3; xx <= 3; xx++)
-      if (xx * xx + yy * yy <= 10)
-        put(
-          buf,
-          cx - 8 + xx,
-          base - 62 + yy,
-          lit ? glow : (xx + yy) & 1 ? grade(hex('#b48cf0'), k.phase) : grade(hex('#7fa8f5'), k.phase),
-        );
-  for (let y = base - 12; y <= base; y++) {
-    const half = y < base - 9 ? 2 + (y - (base - 12)) : 4;
-    rect(buf, cx - 12 - half, y, cx - 12 + half, y, lit ? glow : stone[3]);
+    needle(dx, foot, h);
+  // One tall pointed gate in the great spire.
+  for (let j = 0; j < 24; j++) {
+    const half = Math.min(4, Math.floor(j / 2));
+    rect(buf, mainX - half, base - 26 + j, mainX + half, base - 2, glow);
   }
-  for (let j = 0; j < 3; j++)
-    rect(buf, cx - 18 - j * 2, base + 1 + j, cx - 6 + j * 2, base + 1 + j, stone[j === 0 ? 0 : 1]);
-  // A turret that has drifted loose, on its own scrap of rock, and crystals hanging in the air.
-  tower(40, 6, 14, stone, 'cone', rose, 0, base - 70);
-  for (let j = 0; j < 7; j++)
-    rect(buf, cx + 36 + j / 2, base - 69 + j, cx + 44 - j / 2, base - 69 + j, k.rock[2]);
-  crystal(-30, 92, 2);
-  crystal(22, 100, 3);
-  crystal(52, 58, 2);
-  crystal(-50, 50, 1);
+  // Mist pooled round the foot.
+  for (let i = 0; i < 9; i++)
+    ball(
+      buf,
+      cx - 52 + i * 13 + hash(i * 3.3) * 6,
+      base - 1 + hash(i * 1.7) * 3,
+      9 + hash(i * 5.1) * 6,
+      5,
+      mist,
+      k.light,
+      base,
+    );
 }
 
 function build(season: Season, phase: Phase, weather: Weather): Scenery {
@@ -465,14 +379,13 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     cloudRamp,
     farCloud: cloudRamp.map(c => mix(c, haze, 0.35)) as unknown as Ramp,
     fall: ramp(['#ffffff', '#c4e4ff', '#8cc4f0', '#5c9cd8'], phase),
-    koi: (
-      [
-        ['#ffffff', '#f4f0f8', '#d8d4ec', '#b0acd0'],
-        ['#ffb060', '#f47c3c', '#d05430', '#983c2c'],
-        ['#fff4c8', '#f8dc98', '#e0b870', '#b89050'],
-        ['#3c3448', '#2c2638', '#201c2a', '#16121e'],
-      ] as const
-    ).map(c => ramp(c, phase).map(v => (phase === 'day' ? v : mix(v, hex(c[0]), 0.45))) as unknown as Ramp),
+    // The sky spirit glows with its own light, so its colours are not darkened at dusk or night.
+    koi: [
+      ['#f4fffc', '#b8f8ec', '#7ce4e0', '#58c0dc'],
+      ['#ece4ff', '#c0b0fc', '#9484f0', '#7060d8'],
+      ['#ffffff', '#d4fff6', '#a0f0e8', '#78d4e0'],
+      ['#ffffff', '#ffffff', '#f0fffc', '#d8fff8'],
+    ].map(c => c.map(hex) as unknown as Ramp),
     whale: [
       ramp(['#8ca4cc', '#6c84b4', '#506494', '#3a4a74'], phase, 0.5, haze),
       ramp(['#e8f0ff', '#c8d4ec', '#a4b4d4', '#8494b8'], phase, 0.4, haze),
@@ -496,11 +409,14 @@ function whaleParts(t: number): Part[] {
   ];
 }
 
+const spirit = newBuf();
+
 /**
- * Sky koi: a long fish that swims through the air between the islands. The body is a chain of segments, each
- * following the head along the same wavy path a moment later, with trailing fins and whiskers.
+ * Sky spirit: a long, see-through fish of light that swims through the air between the islands. The body is
+ * a chain of segments, each following the head along the same wavy path a moment later, with trailing fins
+ * and whiskers. It is drawn on a scratch layer and blended in thinly, with lights running down its spine.
  */
-function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, number]) {
+function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, number], phase: Phase) {
   const LOOP = 58,
     SPEED = 15,
     N = 15;
@@ -508,13 +424,12 @@ function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, numb
   if (hash(n * 5.1 + 3) > 0.8) return;
   const dir = hash(n * 2.7) < 0.5 ? 1 : -1,
     start = 3 + hash(n * 4.4) * 6;
-  // A large koi and a smaller one following.
-  for (const [id, size, behind] of [
-    [1, 1, 0],
-    [2, 0.62, 4.2],
-  ]) {
+  {
+    const id = 1,
+      size = 1,
+      behind = 0;
     const time = (t % LOOP) - start - behind;
-    if (time < 0 || time * SPEED > W + 190) continue;
+    if (time < 0 || time * SPEED > W + 190) return;
     const base = 132 + hash(n * 9.3) * 44 + (id - 1) * 16;
     const P = (at: number): [number, number] => [
       dir > 0 ? -60 + at * SPEED : W + 60 - at * SPEED,
@@ -570,9 +485,25 @@ function paintKoi(out: Buf, s: Scenery, t: number, light: readonly [number, numb
       flip: false,
       light,
       mats: s.koi,
-      outline: s.outline,
+      outline: [150, 236, 232],
     };
-    drawAnimal(out, parts, o);
+    spirit.fill(0);
+    drawAnimal(spirit, parts, o);
+    const alpha = phase === 'day' ? 0.5 : 0.68;
+    for (let i = 0; i < W * H; i++) {
+      if (!spirit[i * 4 + 3]) continue;
+      const c: RGB = [spirit[i * 4], spirit[i * 4 + 1], spirit[i * 4 + 2]];
+      if (out[i * 4 + 3]) tint(out, i % W, Math.floor(i / W), c, alpha);
+      else {
+        out.set(c, i * 4);
+        out[i * 4 + 3] = 255 * alpha;
+      }
+    }
+    // Lights travel from head to tail along the spine.
+    for (let i = 1; i < N; i++) {
+      const pulse = Math.sin(t * 3 - i * 0.9);
+      if (pulse > 0.2) put(out, head[0] + pts[i][0], head[1] - pts[i][1], [255, 255, 255]);
+    }
   }
 }
 
@@ -692,8 +623,8 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
   if (phase !== 'day')
     orb(
       far,
-      132,
-      71,
+      136,
+      56,
       1,
       3 + Math.round(2 * Math.abs(Math.sin(t * 1.3))),
       [255, 252, 220],
@@ -715,7 +646,7 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
       if (v < fade) put(mid, x, y, s.fall[v > 0.6 * fade ? 2 : v > 0.25 * fade ? 1 : 0]);
     }
   }
-  paintKoi(mid, s, t, light);
+  paintKoi(mid, s, t, light, phase);
   for (let i = 0; i < 3; i++) {
     const x = ((hash(i * 9.1 + 4) * (W + 140) + t * (0.9 + i * 0.3)) % (W + 140)) - 70;
     cloud(mid, x, 150 + i * 34, 44 + i * 10, s.cloudRamp, light, 50 + i * 9);
