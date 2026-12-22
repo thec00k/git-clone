@@ -535,3 +535,111 @@
   background: #ded1b9;
   color: #382f22;
 }
+/* Feedback tab: bright on purpose, on the right edge of every screen, under any open dialog. */
+.ks-feedback-tab {
+  position: fixed;
+  top: 42%;
+  right: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  padding: 16px 12px;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+  background: #f2b33d;
+  color: #2a1c14;
+  border: 2px solid #fff6e0;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: 0 6px 20px #0007;
+  font: 700 16px/1.2 var(--ks-ui-font);
+  cursor: pointer;
+}
+.ks-feedback-tab:hover {
+  background: #ffc95c;
+}
+.ks-feedback-tab:focus-visible {
+  outline: 3px solid #2a1c14;
+  outline-offset: -6px;
+}
+/* On phones it lies flat: under the header in the room and scrapbook, clear of the page-turn arrows and
+   markers, and lower down on the list pages, clear of their buttons. */
+@media (max-width: 760px) {
+  .ks-feedback-tab {
+    top: 66%;
+    min-height: 44px;
+    padding: 8px 14px;
+    writing-mode: horizontal-tb;
+  }
+  .ks-feedback-tab:is([data-view='room'], [data-view='book']) {
+    top: 164px;
+  }
+}
+.ks-feedback-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #17221bcc;
+}
+.ks-feedback {
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 24px;
+}
+.ks-feedback form {
+  display: grid;
+  gap: 8px;
+}
+.ks-feedback fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ks-feedback legend {
+  margin-bottom: 8px;
+}
+.ks-feedback fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--ks-ui-border);
+  border-radius: var(--ks-ui-radius);
+  cursor: pointer;
+}
+.ks-feedback fieldset label:has(:checked) {
+  border-color: #f2b33d;
+  box-shadow: inset 0 0 0 1px #f2b33d;
+}
+.ks-feedback input[type='radio'] {
+  accent-color: #f2b33d;
+}
+/* 16px keeps phones from zooming in when a field is tapped. */
+.ks-feedback :is(textarea, #ks-feedback-name) {
+  width: 100%;
+  font-size: 16px !important;
+}
+.ks-feedback-small {
+  color: var(--ks-ui-muted);
+  font-size: 13px;
+}
+.ks-feedback [role='alert'] {
+  font-weight: 600;
+}
+.ks-feedback [role='status'] {
+  display: grid;
+  gap: 12px;
+}
+.ks-feedback-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

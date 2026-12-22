@@ -34,6 +34,7 @@ const scripts = [
   'check-lettering.mjs',
   'check-security-headers.mjs',
   'check-site-lock.mjs',
+  'check-feedback.mjs',
   'check-asset-credits.mjs',
   'check-room-shop.mjs',
   'check-soundcloud.mjs',

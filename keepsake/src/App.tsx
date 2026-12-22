@@ -12,6 +12,7 @@ import {SpotifyDock} from './components/SpotifyDock';
 import {PhotoPrinter} from './components/PhotoPrinter';
 import {DiscoverySystem} from './components/Discoveries';
 import {CrtPlayerSlotProvider} from './store/spotifyUi';
+import {Feedback} from './components/Feedback';
 import {DoorLanding} from './components/room/DoorLanding';
 import {WorkbenchProvider} from './store/workbench';
 import {roomLayoutFromSearch} from './lib/roomLayout';
@@ -47,7 +48,13 @@ export default function App() {
     };
   }, [environment.roomTheme]);
   const {printerOpen, setPrinterOpen, isVisitor, view} = useNav();
-  if (view === 'closed' || view === 'friends') return <DoorLanding friends={view === 'friends'} />;
+  if (view === 'closed' || view === 'friends')
+    return (
+      <>
+        <DoorLanding friends={view === 'friends'} />
+        <Feedback />
+      </>
+    );
   return (
     <CrtPlayerSlotProvider>
       <AmbientAudio />
@@ -57,6 +64,7 @@ export default function App() {
         <CurrentView />
       </WorkbenchProvider>
       <DiscoverySystem />
+      <Feedback />
       {printerOpen && !isVisitor && <PhotoPrinter onClose={() => setPrinterOpen(false)} />}
     </CrtPlayerSlotProvider>
   );
