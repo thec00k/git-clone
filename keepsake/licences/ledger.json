@@ -516,6 +516,7 @@
       "id": "project-files",
       "files": [
         "public/_headers",
+        "public/privacy.html",
         "public/sw.js",
         "public/manifest.webmanifest",
         "public/room/*/asset-manifest.json",
