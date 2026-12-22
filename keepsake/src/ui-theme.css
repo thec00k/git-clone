@@ -690,3 +690,42 @@ html:has(.ks-room--chamber) {
     writing-mode: vertical-rl;
   }
 }
+/* Walking stick for thumbs: touch screens only. */
+.ks-joystick {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .ks-joystick {
+    position: absolute;
+    left: 16px;
+    bottom: 184px;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    border: 2px solid #f6ebd480;
+    border-radius: 50%;
+    background: #20362d59;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .ks-joystick span {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f6ebd499;
+    box-shadow: 0 2px 8px #0005;
+    pointer-events: none;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .ks-joystick {
+    left: 8px;
+    bottom: 8px;
+    width: 84px;
+    height: 84px;
+  }
+}

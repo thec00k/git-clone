@@ -321,10 +321,20 @@ export function EyeCamera({
       keys.current.f = 0;
       keys.current.r = 0;
     };
+    // The touch joystick sends any amount between -1 and 1 on each axis, so a small push walks slowly.
+    const stick = (e: Event) => {
+      const {f, r} = (e as CustomEvent<{f: number; r: number}>).detail;
+      if (!f && !r) return clear();
+      if (touringRef.current || objectControls.current || seated) return;
+      keys.current = {f, r};
+      userMoved.current = true;
+    };
+    window.addEventListener('ks-walk', stick);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', clear);
     return () => {
+      window.removeEventListener('ks-walk', stick);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', clear);
