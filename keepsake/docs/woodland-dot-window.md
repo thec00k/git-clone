@@ -1,4 +1,4 @@
-# Woodland dot-grid window (prototype)
+# Dot-grid window (prototype): Woodland and the other rooms
 
 Status, December 22, 2026: opt-in preview behind `?window=dots` (for example `/?window=dots` or `/?view=window&window=dots`). Without the flag the Woodland window keeps its painted layers (`WoodlandStudyExterior.tsx`), so the two can be compared side by side. Nothing is saved; the flag only changes what is drawn outside the window.
 
@@ -34,9 +34,20 @@ Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a smal
 
 December 22: at the owner's request the animal visits were randomized and the stream was made about half as wide again.
 
+## The other rooms (December 22)
+
+At the owner's request the same dot-grid view now exists for the other three rooms, behind the same `?window=dots` flag. Each has its own scene file in `dotWindow/`, shares the canvas, the drawing kit (`gfx.ts`, `kit.ts`), the animal renderer (`creatures.ts`) and the random visits (`actors.ts`), and follows the room's season, time of day and weather. `DotGridWindow.tsx` holds one table with each room's window opening and which band of the canvas it shows.
+
+- **Beachfront** (`beach.ts`, 200 x 196 dots): sea with rolling swell and glitter under the sun or moon, a wave that runs up the sand and slides back, a headland with a lighthouse that flashes after dark, rocks, driftwood and dune grass. Animals: sandpipers running the waterline and probing the sand, a crab, a pod of dolphins leaping now and then, gulls (one on a post), a seal on the rocks in autumn and winter, geese heading south in autumn, a sea turtle on summer evenings. Seasons change the sea colour, the dune grass and its flowers; winter is grey and rough. Rain or snow turns the sky overcast and roughens the sea, and the room's own rain or snow still falls.
+- **Sky Castle** (`sky.ts`, round window, 200 x 200 dots): floating islands with trees, a waterfall falling into a sea of cloud, a far castle whose windows light at dusk, vines hanging into the top of the window (wisteria in spring). Animals: a pale stag that walks out onto the near ledge to graze, doves, a line of cranes, butterflies, and rarely a whale of the upper air far off. Winter brings snow, bare trees and a faint aurora at night. This room has no rain or snow of its own outside, so the scene paints it, with lightning now and then in rain.
+- **Neon City** (`city.ts`, 200 x 151 dots): a hazy skyline with a spire and air traffic, towers with lit windows and flickering signs (made-up glyphs, no real words), a hologram billboard of koi, an elevated train, and the rooftop across the street with a water tank and a tree that follows the seasons. Animals: a cat that patrols the parapet and sits a while, pigeons that leave when the cat is about, sparrows on the wires, crows by day and bats at night. Lights are pale by day and full after dark; rain leaves neon on the wet ledge, snow caps the roofs.
+
+In Sky Castle and Neon City the card is solid, so it hides the distant castle and skyline that are built into those room models. Paint time is 1.5 to 2.8 ms per frame for the three new scenes.
+
 ## Not done yet
 
 - Only checked in headless Chromium with software rendering. Not yet watched on a real GPU or a phone.
+- The three new scenes are a first pass: checked as still frames and one screenshot each in the room, not yet as clips.
 - Holidays add nothing to the view; the room's holiday props still show indoors.
 - Phase changes switch instantly (no crossfade).
 - The painted layers remain the default; making this the default (or a setting) is the owner's call.

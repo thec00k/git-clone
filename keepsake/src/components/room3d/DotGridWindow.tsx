@@ -4,20 +4,87 @@ import * as THREE from 'three';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
 import type {Phase} from '../room/RoomFurniture';
 import {DOT_GRID, DOT_H, DOT_LAYERS, DOT_W, paintDotScene, type Season} from './dotWindow';
+import {paintBeach} from './dotWindow/beach';
+import {paintCity} from './dotWindow/city';
+import type {Weather} from './dotWindow/kit';
+import {paintSkyCastle} from './dotWindow/sky';
 
 /**
- * Prototype: the Woodland window view as a grid of glowing dots (`?window=dots`, docs/woodland-dot-window.md).
- * `dotWindow/` paints a pixel picture in four layers; this card behind the window shows each
- * pixel as one round dot. The dot grid is fixed to the window opening, while the layers behind it shift with
- * the viewing angle, the same ray-through-the-opening parallax as the Beachfront pixel window (PR #42).
+ * Prototype: the view outside a room's window as a grid of glowing dots (`?window=dots`,
+ * docs/woodland-dot-window.md). `dotWindow/` paints a pixel picture in four layers; this card behind the
+ * window shows each pixel as one round dot. The dot grid is fixed to the window opening, while the layers
+ * behind it shift with the viewing angle, the same ray-through-the-opening parallax as the Beachfront pixel
+ * window (PR #42).
  */
-const APERTURE = {minX: -1.08, maxX: 0.78, minY: 1.137, maxY: 3.69, z: -2.125}; // woodland-study build.py: jambs, sill, transom apex
+export type DotRoom = 'woodland' | 'beachfront' | 'sky-castle' | 'cyberpunk';
+type Paint = (
+  buffers: Uint8ClampedArray[],
+  t: number,
+  season: Season,
+  phase: Phase,
+  weather: Weather,
+) => void;
+/**
+ * Per room: the window opening (from each room's build.py), how many rows of dots it shows and which canvas
+ * row they start at (every scene shares one canvas; shorter windows show its middle band), where the card
+ * sits, and a moment for reduced motion to hold. `solid` cards hide the room model's own baked vista.
+ */
+const ROOMS: Record<
+  DotRoom,
+  {
+    aperture: {minX: number; maxX: number; minY: number; maxY: number; z: number};
+    rows: number;
+    top: number;
+    cardZ: number;
+    solid: boolean;
+    paint: Paint;
+    still: number;
+  }
+> = {
+  // woodland-study build.py: jambs, sill, transom apex
+  woodland: {
+    aperture: {minX: -1.08, maxX: 0.78, minY: 1.137, maxY: 3.69, z: -2.125},
+    rows: DOT_GRID.rows,
+    top: DOT_GRID.marginY,
+    cardZ: -3,
+    solid: false,
+    paint: paintDotScene,
+    still: 19.5, // the buck grazing, the fox listening, the rabbit sitting
+  },
+  beachfront: {
+    aperture: {minX: -1.1, maxX: 0.8, minY: 1.137, maxY: 3.0, z: -2.125},
+    rows: 196,
+    top: 55,
+    cardZ: -3,
+    solid: false,
+    paint: paintBeach,
+    still: 12, // sandpipers probing the sand, the crab on its way
+  },
+  // sky-castle build.py: round opening, centre (-0.15, 2.015), radius 0.9
+  'sky-castle': {
+    aperture: {minX: -1.05, maxX: 0.75, minY: 1.115, maxY: 2.915, z: -2.125},
+    rows: 200,
+    top: 53,
+    cardZ: -3,
+    solid: true,
+    paint: paintSkyCastle,
+    still: 18, // the stag grazing on the ledge
+  },
+  // cyberpunk window.py: rounded opening, centre (-0.15, 1.85), half size 0.94 x 0.71
+  cyberpunk: {
+    aperture: {minX: -1.09, maxX: 0.79, minY: 1.14, maxY: 2.56, z: -2.075},
+    rows: 151,
+    top: 78,
+    cardZ: -3,
+    solid: true,
+    paint: paintCity,
+    still: 35, // the cat sitting on the parapet
+  },
+};
 const LOOK_REF = [0, -0.25],
   LOOK_MAX = [0.6, 0.35];
 /** Scene ticks per second: a stepped, hand-animated feel and little CPU work. */
 const TICK = 12;
-/** Reduced motion holds this moment: the buck grazing, the fox listening, the rabbit sitting. */
-const STILL_T = 19.5;
 
 const vertexShader = /* glsl */ `
 varying vec3 vWorld;
@@ -35,7 +102,8 @@ uniform sampler2D uFront;
 uniform vec4 uParallax;
 uniform vec2 uShift;
 uniform vec2 uGrid;     // dots across and up the opening
-uniform vec2 uMargin;   // overscan in dots
+uniform vec2 uMargin;   // overscan the parallax may use, in dots
+uniform vec2 uOrigin;   // canvas column and row of the opening's top-left dot
 uniform vec2 uCanvas;   // layer size in dots
 uniform vec4 uAperture; // minX, minY, width, height
 uniform float uWindowZ;
@@ -43,8 +111,8 @@ varying vec3 vWorld;
 
 vec4 layer(sampler2D tex, vec2 cell, float weight) {
   // Canvas rows run top to bottom; each dot samples one pixel at its centre.
-  vec2 p = vec2(cell.x + uMargin.x - weight * uShift.x * uMargin.x,
-                (uGrid.y - 1.0 - cell.y) + uMargin.y + weight * uShift.y * uMargin.y);
+  vec2 p = vec2(cell.x + uOrigin.x - weight * uShift.x * uMargin.x,
+                (uGrid.y - 1.0 - cell.y) + uOrigin.y + weight * uShift.y * uMargin.y);
   return texture2D(tex, (floor(p) + 0.5) / uCanvas);
 }
 
@@ -72,7 +140,18 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
+export function DotGridWindow({
+  room,
+  season,
+  phase,
+  weather,
+}: {
+  room: DotRoom;
+  season: Season;
+  phase: Phase;
+  weather: Weather;
+}) {
+  const {aperture: APERTURE, rows, top, cardZ, solid, paint, still} = ROOMS[room];
   const reduced = useReducedMotion();
   const buffers = useMemo(() => DOT_LAYERS.map(() => new Uint8ClampedArray(DOT_W * DOT_H * 4)), []);
   const textures = useMemo(
@@ -92,7 +171,7 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
         vertexShader,
         fragmentShader,
         toneMapped: false,
-        depthWrite: false, // weather particles beyond the card stay visible
+        depthWrite: solid, // when not solid, weather particles beyond the card stay visible
         uniforms: {
           uFar: {value: textures[0]},
           uTrees: {value: textures[1]},
@@ -100,7 +179,8 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
           uFront: {value: textures[3]},
           uParallax: {value: new THREE.Vector4(...DOT_LAYERS.map(l => l.parallax))},
           uShift: {value: new THREE.Vector2()},
-          uGrid: {value: new THREE.Vector2(DOT_GRID.cols, DOT_GRID.rows)},
+          uGrid: {value: new THREE.Vector2(DOT_GRID.cols, rows)},
+          uOrigin: {value: new THREE.Vector2(DOT_GRID.marginX, top)},
           uMargin: {value: new THREE.Vector2(DOT_GRID.marginX, DOT_GRID.marginY)},
           uCanvas: {value: new THREE.Vector2(DOT_W, DOT_H)},
           uAperture: {
@@ -114,7 +194,7 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
           uWindowZ: {value: APERTURE.z},
         },
       }),
-    [textures],
+    [textures, APERTURE, rows, top, solid],
   );
   useEffect(
     () => () => {
@@ -129,14 +209,14 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
   const [startAt] = useState(() => 100 + Math.random() * 36000);
   const center = useMemo(
     () => new THREE.Vector2((APERTURE.minX + APERTURE.maxX) / 2, (APERTURE.minY + APERTURE.maxY) / 2),
-    [],
+    [APERTURE],
   );
   useFrame(({camera, clock}) => {
-    const t = reduced ? STILL_T : Math.floor((startAt + clock.elapsedTime) * TICK) / TICK;
-    const key = `${t}|${season}|${phase}`;
+    const t = reduced ? still : Math.floor((startAt + clock.elapsedTime) * TICK) / TICK;
+    const key = `${t}|${season}|${phase}|${weather}`;
     if (key !== painted.current) {
       painted.current = key;
-      paintDotScene(buffers, t, season, phase);
+      paint(buffers, t, season, phase, weather);
       textures.forEach(tex => (tex.needsUpdate = true));
     }
     const shift = material.uniforms.uShift.value as THREE.Vector2;
@@ -151,7 +231,7 @@ export function DotGridWindow({season, phase}: {season: Season; phase: Phase}) {
 
   // A card behind the window, large enough to catch every ray through the opening from anywhere in the room.
   return (
-    <mesh name="woodland-dot-window" position={[center.x, 3, -3.0]} renderOrder={-10} material={material}>
+    <mesh name="dot-window" position={[center.x, 3, cardZ]} renderOrder={-10} material={material}>
       <planeGeometry args={[10, 10]} />
     </mesh>
   );

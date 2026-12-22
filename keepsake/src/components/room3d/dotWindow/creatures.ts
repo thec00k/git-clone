@@ -5,7 +5,7 @@
 import {bayer, clamp, put, tint, type Buf, type Ramp, type RGB} from './gfx';
 
 /** Body part in the animal's own space: x forward, y up from the ground, in dots at scale 1. */
-type Part = {
+export type Part = {
   ellipse?: boolean;
   /** Capsule from a to b with radii ra, rb. For an ellipse: centre a, radii ra, rb, and b[0] is its tilt. */
   a: [number, number];
@@ -18,7 +18,7 @@ type Part = {
   /** Fixed tone, ignoring the light (eyes, hooves, noses). */
   flat?: number;
 };
-const cap = (
+export const cap = (
   a: [number, number],
   b: [number, number],
   ra: number,
@@ -27,7 +27,7 @@ const cap = (
   shift = 0,
   flat?: number,
 ): Part => ({a, b, ra, rb, mat, shift, flat});
-const ell = (
+export const ell = (
   c: [number, number],
   rx: number,
   ry: number,
@@ -36,7 +36,8 @@ const ell = (
   shift = 0,
   flat?: number,
 ): Part => ({ellipse: true, a: c, b: [tilt, 0], ra: rx, rb: ry, mat, shift, flat});
-const dot = (p: [number, number], mat: number, tone: number, r = 0.55): Part => cap(p, p, r, r, mat, 0, tone);
+export const dot = (p: [number, number], mat: number, tone: number, r = 0.55): Part =>
+  cap(p, p, r, r, mat, 0, tone);
 
 export type DrawOpts = {
   x: number;
@@ -163,7 +164,7 @@ export function groundShadow(
 }
 
 /** Two-bone leg: the joint between hip and foot, bending toward `bend` (+1 forward, -1 back). */
-function knee(
+export function knee(
   hip: [number, number],
   foot: [number, number],
   l1: number,
@@ -188,7 +189,7 @@ function knee(
 }
 
 /** Foot position through one stride: planted and sliding back, then lifted and swung forward. */
-function footfall(
+export function footfall(
   phase: number,
   hipX: number,
   stride: number,
