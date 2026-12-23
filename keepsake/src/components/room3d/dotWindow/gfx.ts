@@ -62,6 +62,20 @@ export const VISTAS: Partial<Record<DotRoom, Vista>> = {
     front: {rate: 34, cap: 56},
     actorsTop: 170,
   },
+  // Neon City: `horizon` is the parapet of the roof across the street, a little below eye level. That roof
+  // and its wall slide as one sheet, and the cat is painted on it, so the animals' layer is one unused row.
+  cyberpunk: {
+    w: 520,
+    h: 340,
+    horizon: 224,
+    k: 260,
+    lift: -0.054,
+    down: [90, 115],
+    trees: {rate: 6, cap: 12},
+    ground: {far: 22, near: 22, rows: 1, cap: 40},
+    front: {rate: 40, cap: 64},
+    actorsTop: 339,
+  },
 };
 /** The canvas the painters are working on. The worker sets it before a scene is painted. */
 export let W: number = PANEL.w; // 248
