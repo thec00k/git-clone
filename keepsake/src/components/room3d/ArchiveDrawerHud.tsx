@@ -22,8 +22,8 @@ export function ArchiveDrawerHud({
   useEffect(() => pull.current?.focus({preventScroll: true}), []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      // A dialog on top, or the framed photo on the cabinet while it is being looked at, has the keys.
-      if (keyOwnedElsewhere(e) || document.querySelector('.ks-frame-actions')) return;
+      // A dialog on top, or the framed or hung photos while they are being looked at, has the keys.
+      if (keyOwnedElsewhere(e) || document.querySelector('.ks-frame-actions, .ks-hang-tray')) return;
       const step =
         e.key === 'ArrowUp' || e.key === 'ArrowRight'
           ? 1

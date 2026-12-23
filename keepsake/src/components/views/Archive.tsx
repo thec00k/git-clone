@@ -8,6 +8,7 @@ import {uid} from '../../lib/id';
 import {bookPhotoCount, LIMITS} from '../../lib/limits';
 import {queuePhotos} from '../../lib/photoInbox';
 import {freeSpot} from '../../lib/freeSpot';
+import {hangPhoto, hungAt} from '../../lib/hungPhotos';
 import {MAX_PHOTOS_PER_PAGE, type PhotoElement} from '../../types/scrapbook';
 import {ViewShell} from './ViewShell';
 import {FoundPhotos} from '../FoundPhotos';
@@ -20,6 +21,7 @@ type TabKey = 'all' | 'favorites' | string;
 export function Archive() {
   const {
     state,
+    update,
     activeBook,
     addArchivePhoto,
     toggleFavorite,
@@ -105,6 +107,16 @@ export function Archive() {
     });
     setUpload({step: 'finished', result});
     if (result.ids.length) setReviewIds(result.ids);
+  }
+
+  function hangInRoom(photoId: string) {
+    const hung = hangPhoto(state, photoId);
+    if (hung) update(s => hangPhoto(s, photoId) ?? s);
+    setPlaced(
+      hung
+        ? 'Hung in your room.'
+        : 'Every peg and windowsill spot is taken. Take a photo down in the room first.',
+    );
   }
 
   function placeInBook(src: string, photoId: string) {
@@ -265,6 +277,13 @@ export function Archive() {
                   <button className="ks-tool" onClick={() => placeInBook(a.src, a.id)}>
                     <BookPlus size={14} /> Place in current book
                   </button>
+                  {[...hungAt(state, 'line'), ...hungAt(state, 'sill')].includes(a.id) ? (
+                    <span>Hanging in your room</span>
+                  ) : (
+                    <button className="ks-tool" onClick={() => hangInRoom(a.id)}>
+                      Hang in the room
+                    </button>
+                  )}
                   {a.original ? (
                     <button
                       className="ks-tool"
