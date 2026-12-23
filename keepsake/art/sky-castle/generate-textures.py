@@ -143,7 +143,7 @@ def glow(art, x, y, r, colour=ROYAL, power=1.6):
     art.d = ImageDraw.Draw(art.im)
 
 
-# --- The carpet: 2.7 m across in the room, a chart of the heavens ---------------------------------------------
+# --- The carpet: 3 m across in the room, a chart of the heavens ---------------------------------------------
 def rug(n=1536):
     a = Art(n, n, DEEP)
     c = R = n / 2

@@ -13,7 +13,7 @@ what an earlier run added. It saves the .blend and exports the room. All coordin
 metres (x, y up, z). Everything hangs under one root, 'Dressing', as one mesh per material.
 
   window wall   repainted dusk blue; one midnight drape on the left, hung from the room's gold rail
-  floor         a round star-chart carpet under the chair; the cloud floor tinted and smoothed beneath it
+  floor         a round 3 m star-chart carpet under the chair; the cloud floor tinted and smoothed beneath it
   ceiling       a painted chart of the heavens inside the existing gold ring
   left          an armillary sphere on a marble stand by the drape; floor cushions under the map
   door wall     a tapestry left of the door, hung from the rail
@@ -81,7 +81,7 @@ parts = {}
 
 # The window wall: a dusk blue behind the white columns, the round window and the marble cabinet.
 wall = M['Sky • mist blue'].copy(); wall.name = 'Sky • dusk wall'
-principled(wall).inputs['Base Color'].default_value = (*lin('#5a6798'), 1)
+principled(wall).inputs['Base Color'].default_value = (*lin('#5b6690'), 1)
 principled(wall).inputs['Roughness'].default_value = .86
 bpy.data.objects['Sky_Window_Masonry'].data.materials[0] = wall
 # The cloud floor: a soft periwinkle, so the pale furniture stands on something.
@@ -120,7 +120,7 @@ def plain(a, b):
 
 
 def part(mat, bm, tone=WHITE, uv=None, angle=75):
-    """File a finished bmesh under its material. `tone` and `uv` are constants or functions of the vertex position.
+    """File a finished bmesh under its material. `tone` and `uv` are constants or functions of the vertex position ('keep' leaves what the bmesh has).
     Edges under `angle` shade smooth."""
     lo = [min(v.co[i] for v in bm.verts) for i in range(3)]; hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
     uvl = bm.loops.layers.uv.get('MaterialUV')
@@ -130,7 +130,7 @@ def part(mat, bm, tone=WHITE, uv=None, angle=75):
         uv = 'keep'
     elif not uvl:
         uvl = bm.loops.layers.uv.new('MaterialUV')
-    col = bm.loops.layers.float_color.new('Tone') if mat == 'cloth' else None
+    col = (bm.loops.layers.float_color.get('Tone') or bm.loops.layers.float_color.new('Tone')) if mat == 'cloth' else None
     bm.normal_update()
     for f in bm.faces:
         f.smooth = True
@@ -144,7 +144,7 @@ def part(mat, bm, tone=WHITE, uv=None, angle=75):
                 loop[uvl].uv = uv(co)
             else:  # box projection
                 loop[uvl].uv = plain(co[a], co[b]) if mat == 'cloth' else (co[a] / .6, co[b] / .6)
-            if col:
+            if col and tone != 'keep':
                 loop[col] = (*(tone(co) if callable(tone) else tone), 1)
     for v in bm.verts:
         v.co = xyz(v.co)
@@ -273,8 +273,8 @@ def cords(rod_a, rod_b, rail, inset=.12):
         part('gold', sweep(circle(rail(p), .017, d, 10), .004, 4, closed=True))
 
 
-# --- 1. The carpet: 2.7 m round, under the chair and across the middle of the room ---------------
-RUG, RUG_R = (-.2, .05), 1.35
+# --- 1. The carpet: 3 m round, under the chair and across the middle of the room ---------------
+RUG, RUG_R = (-.15, 0), 1.5
 bm = lathe([(0, .014), (RUG_R * .55, .014), (RUG_R * .93, .014), (RUG_R * .986, .012), (RUG_R, .004)], (RUG[0], 0, RUG[1]), 72)
 part('rug', bm, uv=lambda co: (.5 + .4975 * (co[0] - RUG[0]) / RUG_R, .5 - .4975 * (co[2] - RUG[1]) / RUG_R))
 LEVEL.append((*RUG, RUG_R + .05, .32, .003))
@@ -310,7 +310,7 @@ for k in range(8):
     part('gold', sweep(circle((x, RAIL_Y - .014, RAIL_Z), .027, (1, 0, 0), 12), .0045, 5, closed=True))
 # Tie-back: a gold rope round the gathered cloth, with a tassel.
 tie_c = ((OUTER + TIE) / 2, TIE_Y, DRAPE_Z + .012)
-part('gold', sweep([Vector(tie_c) + Vector((.128 * math.cos(t), .018 * math.cos(t), .062 * math.sin(t))) for t in [k * TAU / 20 for k in range(20)]], .011, 6, closed=True))
+part('gold', sweep([Vector(tie_c) + Vector((.119 * math.cos(t), .018 * math.cos(t), .06 * math.sin(t))) for t in [k * TAU / 20 for k in range(20)]], .011, 6, closed=True))
 tassel = (TIE + .015, TIE_Y - .02, DRAPE_Z + .07)
 part('gold', lathe([(0, .012), (.014, .006), (.02, -.008), (.013, -.022), (.014, -.03), (.022, -.05), (.03, -.135), (0, -.135)], tassel, 12))
 part('gold', sweep([tassel, (tassel[0] - .03, TIE_Y + .012, DRAPE_Z + .068)], .004, 5))
@@ -386,22 +386,31 @@ for size, roty, colour, dz in [((.21, .042, .29), .06, MIDNIGHT, 0), ((.19, .034
 
 # --- 8. Floor cushions under the map --------------------------------------------------------------
 def cushion(c, a, t, colour, roty=0, lean=0):
-    """A square pillow of side 2a and thickness t with braid round its seam; `lean` stands it up against the left wall."""
+    """A plump square pillow of side 2a and thickness t, buttoned in the middle, with braid round its seam.
+    `lean` stands it up against the left wall. Its shading is painted in: the room's light is too even to model it."""
     def side(sign):
         def fn(u, v):
             s, w = 2 * u - 1, 2 * v - 1
-            return (a * s * (1 - .07 * (1 - w * w)), sign * t / 2 * ((1 - s ** 4) * (1 - w ** 4)) ** .5, a * w * (1 - .07 * (1 - s * s)))
+            puff = ((1 - s ** 6) * (1 - w ** 6)) ** .5 * (1 - .42 * math.exp(-(s * s + w * w) / .035))
+            return (a * s * (1 - .08 * (1 - w * w)), sign * t / 2 * puff, a * w * (1 - .08 * (1 - s * s)))
         return fn
-    rim = [(a * s * (1 - .07 * (1 - w * w)), 0, a * w * (1 - .07 * (1 - s * s))) for s, w in
+    rim = [(a * s * (1 - .08 * (1 - w * w)), 0, a * w * (1 - .08 * (1 - s * s))) for s, w in
            [(-1 + 2 * k / 8, -1) for k in range(8)] + [(1, -1 + 2 * k / 8) for k in range(8)] + [(1 - 2 * k / 8, 1) for k in range(8)] + [(-1, 1 - 2 * k / 8) for k in range(8)]]
-    for bm, tone in [(grid(10, 10, side(1)), colour), (grid(10, 10, side(-1)), colour), (sweep(rim, .0075, 5, closed=True), BRAID)]:
+    pieces = [(grid(12, 12, side(1)), colour, 1), (grid(12, 12, side(-1)), colour, .72), (sweep(rim, .008, 5, closed=True), BRAID, 1)]
+    for bm, tone, lit in pieces:
+        col = bm.loops.layers.float_color.new('Tone')
+        for f in bm.faces:
+            for loop in f.loops:
+                loop[col] = (*(v * lit * (.5 + .5 * min(1, abs(loop.vert.co.y) / (t * .42)) ** .7) for v in tone), 1) if tone is colour else (*tone, 1)
         turn(bm, roty, lean); move(bm, c)
-        shade = lambda co, tone=tone: tuple(v * (.62 + .38 * min(1, max(0, (co[1] - c[1]) / t + .75))) for v in tone)
-        part('cloth', bm, tone=shade)
-cushion((-2.13, .118, .30), .33, .20, MIDNIGHT, .1)
-cushion((-2.16, .29, .34), .28, .17, VIOLET, -.42)
-cushion((-2.32, .236, -.32), .25, .15, PEARL, .2, math.radians(-62))
-LEVEL.append((-2.2, .15, .5, .25, .012))
+        part('cloth', bm, tone='keep')
+    button = ball((0, t / 2 * .58 + .003, 0), .024, (1, .45, 1))
+    turn(button, roty, lean); move(button, c)
+    part('gold', button)
+cushion((-2.13, .132, .30), .34, .24, MIDNIGHT, .1)
+cushion((-2.16, .33, .34), .29, .20, VIOLET, -.42)
+cushion((-2.31, .25, -.36), .27, .18, PEARL, .2, math.radians(-62))
+LEVEL.append((-2.2, .0, .62, .25, .012))
 level_floor()
 
 # --- Join: one mesh per material under one root ---------------------------------------------------
