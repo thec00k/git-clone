@@ -48,7 +48,7 @@ export function ScrapbookPage({
   const sorted = [...page.elements].filter(e => e.type !== 'stroke').sort((a, b) => a.z - b.z);
 
   // Selecting an element also makes its page the active one, so "Add photo",
-  // "Add caption", and "Arrange" all target the page the user is working on.
+  // and "Add caption" target the page the user is working on.
   const handleSelect = (id: string) => {
     onActivate(page.id);
     onSelect(id);

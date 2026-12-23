@@ -26,11 +26,8 @@ import {LIMITS, bookPhotoCount, canAddPage} from '../lib/limits';
 import {uid} from '../lib/id';
 import {clamp} from '../lib/clamp';
 import {nudgedPosition} from '../lib/pageCoordinates';
-import {computeLayout, type LayoutPreset} from '../lib/layout';
-import {thenNowPage} from '../lib/thenNow';
 import {useApp, useSaveStatus} from '../store/appStore';
 import {freeSpot} from '../lib/freeSpot';
-import {photoRows} from '../lib/photoRows';
 
 export interface ElementLocation {
   pageId: string;
@@ -408,36 +405,6 @@ export function useScrapbook() {
     [locate, setFrame],
   );
 
-  const arrangePage = useCallback(
-    (pageId: string, preset: LayoutPreset) => {
-      const page = pages.find(p => p.id === pageId);
-      if (!page) return;
-      if (preset === 'then-now') {
-        const comparison = thenNowPage(page);
-        if (!comparison) return false;
-        mutatePageElements(pageId, () => comparison.elements);
-        return true;
-      }
-      const photoCount = page.elements.filter(e => e.type === 'photo').length;
-      const placements = computeLayout(preset, photoCount);
-      if (preset === 'grid') {
-        const arranged = photoRows(page, state.archive);
-        if (!arranged) return false;
-        mutatePageElements(pageId, () => arranged.elements);
-        return true;
-      }
-      mutatePageElements(pageId, els => {
-        let i = 0;
-        return els.map(e => {
-          if (e.type !== 'photo') return e;
-          const p = placements[i++];
-          return p ? {...e, x: p.x, y: p.y, w: p.w, rotation: p.rot} : e;
-        });
-      });
-    },
-    [pages, mutatePageElements, state.archive],
-  );
-
   const addSpread = useCallback(() => {
     remember(true);
     updateActiveBook(b => ({
@@ -557,7 +524,6 @@ export function useScrapbook() {
     scaleBy,
     cycleFrame,
     setFrame,
-    arrangePage,
     addSpread,
     addPage,
     addPhotoBatch,

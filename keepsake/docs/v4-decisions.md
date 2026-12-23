@@ -15,7 +15,7 @@ Memory lighting, room sound geography, Found Photos, offline support, Memory Tra
 
 Original preservation and backup migrations; photo backs/artifact foundation; Then & Now; shared event controls and Lights Out; cloud saving and privacy; further memory/social systems. Backend deployment needs a selected service configuration; local demonstrations must not claim server-enforced protection.
 
-Then & Now has an initial editor preset: exactly two photographs on a non-title page, square side-by-side representations, editable Then/Now captions, existing undo support. It refuses unrelated writing/decorations rather than overwriting them. Dedicated date metadata and pair selection remain later refinements.
+Removed December 23, 2026 with the Arrange button (owner's decision); pages already arranged keep their photos and captions. Before that, Then & Now had an initial editor preset: exactly two photographs on a non-title page, square side-by-side representations, editable Then/Now captions, existing undo support. It refuses unrelated writing/decorations rather than overwriting them. Dedicated date metadata and pair selection remain later refinements.
 
 ## Original preservation checkpoint
 

@@ -16,7 +16,6 @@ import {
   Ellipsis,
   ImagePlus,
   Keyboard,
-  LayoutGrid,
   Lock,
   Plus,
   Printer,
@@ -26,7 +25,6 @@ import {
   Trash2,
   Type,
   Undo2,
-  Wand2,
 } from 'lucide-react';
 import {playPageTurn} from '../lib/audio';
 import {useScrapbook} from '../hooks/useScrapbook';
@@ -34,7 +32,6 @@ import {useApp} from '../store/appStore';
 import {useNav} from '../store/nav';
 import {loadImageFile} from '../lib/image';
 import {canSee, VIEW_AS_LABEL} from '../lib/permissions';
-import type {LayoutPreset} from '../lib/layout';
 import {MemoryTrails} from './MemoryTrails';
 import {StickerTray} from './StickerTray';
 import {RoomFrame} from './RoomFrame';
@@ -96,15 +93,14 @@ export function BookView({
   }, [bookPageId, sb.pages, sb.setSpread, sb.setActivePageId, setBookPageId]);
   const [turn, setTurn] = useState<{dir: 'next' | 'prev'} | null>(null);
   // One toolbar tray and one dialog at a time. Sticky notes and the drawing ink are separate toggles.
-  const [tray, setTray] = useState<'none' | 'cover' | 'presets' | 'stickers'>(
+  const [tray, setTray] = useState<'none' | 'cover' | 'stickers'>(
     sb.book?.title === 'New book' ? 'cover' : 'none',
   );
-  const toggleTray = (next: 'cover' | 'presets' | 'stickers') => setTray(t => (t === next ? 'none' : next));
+  const toggleTray = (next: 'cover' | 'stickers') => setTray(t => (t === next ? 'none' : next));
   const [dialog, setDialog] = useState<'keys' | 'print' | 'photos' | null>(addPhotoNext ? 'photos' : null);
   useEffect(() => setAddPhotoNext(false), [setAddPhotoNext]);
   const [moreOpen, setMoreOpen] = useState(false);
   const closeDialog = () => setDialog(null);
-  const [arrangeNote, setArrangeNote] = useState('');
   const [showNotes, setShowNotes] = useState(false);
   const [drawInk, setDrawInk] = useState<string | null>(null);
   const [drawWidth, setDrawWidth] = useState(1.7);
@@ -127,26 +123,6 @@ export function BookView({
       /* ignore */
     }
   }
-
-  const applyPreset = (preset: LayoutPreset) => {
-    const hasPhotos = (id: string | null | undefined) =>
-      !!id && !!sb.pages.find(p => p.id === id)?.elements.some(e => e.type === 'photo');
-    let pid = targetPageId;
-    if (!hasPhotos(pid)) pid = [sb.leftPage, sb.rightPage].find(p => hasPhotos(p?.id))?.id ?? pid;
-    if (pid) {
-      const ok = sb.arrangePage(pid, preset);
-      setArrangeNote(
-        preset === 'then-now'
-          ? ok === false
-            ? 'Then & Now needs a non-title page with exactly two photos and no other decorations or writing.'
-            : 'Then & Now arranged. Edit the captions to add dates or context. Undo restores the previous layout.'
-          : ok === false
-            ? 'Not enough clear space. Move writing or use a fresh page, then try again.'
-            : 'Photos aligned in two columns. Undo restores your previous arrangement.',
-      );
-    }
-    setTray('none');
-  };
 
   const requestTurn = (dir: 'next' | 'prev') => {
     if (turningRef.current) return;
@@ -376,17 +352,6 @@ export function BookView({
                 />
               </div>
             )}
-            {tray === 'presets' && (
-              <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[rgb(28_22_16/0.92)] px-2 py-1.5 shadow-lg">
-                <span className="px-1 text-sm text-paper/60">Two columns · room for 4–6 photos</span>
-                <button className="ks-tool" onClick={() => applyPreset('grid')}>
-                  <LayoutGrid size={16} /> Align side by side
-                </button>
-                <button className="ks-tool" onClick={() => applyPreset('then-now')}>
-                  Then &amp; Now · 2 photos
-                </button>
-              </div>
-            )}
             {tray === 'stickers' && (
               <StickerTray
                 extras={extraStickers}
@@ -397,11 +362,6 @@ export function BookView({
                 }}
                 onClose={() => setTray('none')}
               />
-            )}
-            {arrangeNote && (
-              <p className="ks-arrange-note" role="status">
-                {arrangeNote}
-              </p>
             )}
             <div className="ks-page-target" role="group" aria-label="Page to edit" data-drawing={!!drawInk}>
               <span>{drawInk ? 'Drawing on' : 'Adding to'}</span>
@@ -462,13 +422,6 @@ export function BookView({
                 onClick={() => toggleTray('stickers')}
               >
                 <Smile size={18} /> <span>Stickers</span>
-              </button>
-              <button
-                className="ks-tool"
-                aria-expanded={tray === 'presets'}
-                onClick={() => toggleTray('presets')}
-              >
-                <Wand2 size={18} /> <span>Arrange</span>
               </button>
               <button className="ks-tool ks-wide-tool" onClick={() => setPrinterOpen(true)}>
                 <Printer size={17} /> <span>Print photo</span>

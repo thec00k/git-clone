@@ -4,7 +4,6 @@ import {fileURLToPath} from 'node:url';
 const scripts = [
   'check-card-binders.mjs',
   'check-neon-assets.mjs',
-  'check-then-now.mjs',
   'check-memory-expansion.mjs',
   'check-workbench.mjs',
   'check-furniture.mjs',

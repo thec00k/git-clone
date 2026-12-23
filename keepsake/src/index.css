@@ -3651,11 +3651,6 @@
   text-decoration: underline;
   margin-left: 8px;
 }
-.ks-arrange-note {
-  font-size: 12px;
-  color: #394e3a;
-  text-align: center;
-}
 @keyframes ks-print-reveal {
   from {
     opacity: 0;
