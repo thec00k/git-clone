@@ -187,17 +187,31 @@ const props = [
   'Mount_Bear',
   'Hide_Rug',
 ];
+// Packing can squash a tiny triangle to a single point. It draws nothing, but the overlap test reports it as a hit.
+const solid = geometry => {
+  const {position} = geometry.attributes;
+  const index = geometry.index.array;
+  const kept = [];
+  const t = new THREE.Triangle();
+  for (let i = 0; i < index.length; i += 3) {
+    t.setFromAttributeAndIndices(position, index[i], index[i + 1], index[i + 2]);
+    if (t.getArea() > 0) kept.push(index[i], index[i + 1], index[i + 2]);
+  }
+  return new THREE.BufferGeometry().setAttribute('position', position).setIndex(kept);
+};
 const pieces = [];
 for (const child of scene.children) {
   const parts = [];
   child.traverse(o => o.isMesh && parts.push(o));
-  for (const mesh of parts)
-    // Indirect trees leave the shared glTF index buffers untouched.
+  for (const mesh of parts) {
+    const geometry = solid(mesh.geometry);
     pieces.push({
       group: props.includes(child.name) ? child.name : 'shell',
       mesh,
-      bvh: new MeshBVH(mesh.geometry, {indirect: true}),
+      geometry,
+      bvh: new MeshBVH(geometry),
     });
+  }
 }
 // Floor contact is checked below as "stands on the floor". The woven rug is a floor covering: the chair stands on it.
 const framed = (p, q) =>
@@ -212,7 +226,7 @@ const clashes = () => {
       const [p, q] = [pieces[i], pieces[j]];
       if (p.group === q.group || framed(p, q) || framed(q, p) || !p.box.intersectsBox(q.box)) continue;
       const toP = p.mesh.matrixWorld.clone().invert().multiply(q.mesh.matrixWorld);
-      if (p.bvh.intersectsGeometry(q.mesh.geometry, toP)) found.push(p.mesh.name + ' / ' + q.mesh.name);
+      if (p.bvh.intersectsGeometry(q.geometry, toP)) found.push(p.mesh.name + ' / ' + q.mesh.name);
     }
   return found;
 };
