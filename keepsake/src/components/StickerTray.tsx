@@ -1,7 +1,8 @@
 import {useRef, useState, type PointerEvent as ReactPointerEvent} from 'react';
 import './StickerTray.css';
 import {KeepsakeGlyph} from './KeepsakeGlyph';
-import {STICKER_PACKS} from '../lib/stickerPacks';
+import {ROOM_STICKERS} from '../lib/stickerPacks';
+import {useApp} from '../store/appStore';
 import {stickerLabel} from '../lib/stationery';
 import {pageMapper} from '../lib/pageCoordinates';
 import {REWARDS} from '../lib/discoveries';
@@ -15,7 +16,7 @@ const labelOf = (glyph: string) =>
 /** Pointer travel (px) below which a press is a tap. */
 const TAP_SLOP = 6;
 
-/** Every sticker, one pack at a time. Tap one to add it to the page, or drag it to the exact spot. It stays open. */
+/** The stickers of the room you are in, then any you found. Tap one to add it to the page, or drag it to the exact spot. It stays open. */
 export function StickerTray({
   extras,
   onAdd,
@@ -26,11 +27,8 @@ export function StickerTray({
   onAdd: (glyph: string, spot?: {pageId: string; x: number; y: number}) => void;
   onClose: () => void;
 }) {
-  const packs = extras.length
-    ? [...STICKER_PACKS, {id: 'extras', title: 'Found', glyphs: extras}]
-    : STICKER_PACKS;
-  const [packId, setPackId] = useState(packs[0].id);
-  const glyphs = (packs.find(p => p.id === packId) ?? packs[0]).glyphs;
+  const {state} = useApp();
+  const glyphs = [...ROOM_STICKERS[state.environment.roomTheme ?? 'woodland'], ...extras];
   const [dragged, setDragged] = useState<string | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const press = useRef<{id: number; x: number; y: number; moved: boolean} | null>(null);
@@ -53,13 +51,6 @@ export function StickerTray({
   return (
     <div className="ks-sticker-tray" role="group" aria-label="Stickers">
       <div className="ks-sticker-tray-head">
-        <select aria-label="Sticker pack" value={packId} onChange={e => setPackId(e.target.value)}>
-          {packs.map(p => (
-            <option key={p.id} value={p.id}>
-              {p.title}
-            </option>
-          ))}
-        </select>
         <span>Tap to add, or drag onto the page</span>
         <button className="ks-tool" onClick={onClose}>
           Done

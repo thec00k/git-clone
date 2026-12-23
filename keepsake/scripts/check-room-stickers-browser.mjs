@@ -22,7 +22,7 @@ try {
     const rootModule = await import('/node_modules/.vite/deps/react-dom_client.js');
     const createRoot = rootModule.createRoot ?? rootModule.default.createRoot;
     const {IllustratedSticker} = await import('/src/components/StationeryArt.tsx');
-    const {STICKER_PACKS} = await import('/src/lib/stickerPacks.ts');
+    const {ROOM_STICKERS} = await import('/src/lib/stickerPacks.ts');
     const {stickerLabel} = await import('/src/lib/stationery.ts');
     const h = React.createElement ?? React.default.createElement;
     document.body.style.cssText =
@@ -32,32 +32,34 @@ try {
         'main',
         null,
         h('h1', null, 'Keepsake · Room sticker collection'),
-        ...STICKER_PACKS.filter(p => p.id.startsWith('keepsake-')).map(pack =>
-          h(
-            'section',
-            {key: pack.id, style: {marginBottom: 18, padding: 16, background: '#fffcf4', borderRadius: 16}},
-            h('h2', {style: {fontSize: 20, margin: '0 0 8px'}}, pack.title),
+        ...Object.entries(ROOM_STICKERS)
+          .map(([id, glyphs]) => ({id, title: id, glyphs}))
+          .map(pack =>
             h(
-              'div',
-              {style: {display: 'flex', justifyContent: 'space-around'}},
-              ...pack.glyphs.map(g =>
-                h(
-                  'figure',
-                  {key: g, style: {margin: 0, textAlign: 'center', width: 150}},
-                  h('div', {style: {fontSize: 100}}, h(IllustratedSticker, {glyph: g})),
-                  h('figcaption', {style: {fontSize: 14}}, stickerLabel(g)),
+              'section',
+              {key: pack.id, style: {marginBottom: 18, padding: 16, background: '#fffcf4', borderRadius: 16}},
+              h('h2', {style: {fontSize: 20, margin: '0 0 8px'}}, pack.title),
+              h(
+                'div',
+                {style: {display: 'flex', justifyContent: 'space-around'}},
+                ...pack.glyphs.map(g =>
+                  h(
+                    'figure',
+                    {key: g, style: {margin: 0, textAlign: 'center', width: 150}},
+                    h('div', {style: {fontSize: 100}}, h(IllustratedSticker, {glyph: g})),
+                    h('figcaption', {style: {fontSize: 14}}, stickerLabel(g)),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ),
     );
   });
   await p.waitForSelector('svg');
-  assert.equal(await p.locator('svg').count(), 25);
+  assert.equal(await p.locator('svg').count(), 28);
   await p.screenshot({path: 'art/demo-work/room-stickers-review.png', fullPage: true});
-  console.log('PASS 25 illustrated stickers rendered across five packs');
+  console.log('PASS 28 illustrated stickers rendered across four rooms');
 } finally {
   await b.close();
 }

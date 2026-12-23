@@ -101,3 +101,7 @@ The handoff update only adds documentation, copies the approved PDF into the rep
 4. Real holiday art to replace the paper-craft placeholders, following the "Holiday decor remodel plan" doc: upgrade the code pieces, then a Christmas tree, carved jack-o'-lantern and mantel centerpiece in Blender. Placement in all four rooms is done (the Neon City furniture remodel was done on Oct 25, branch `claude/neon-city-remodel`).
 5. Launch preparation when the owner wants a private beta: hosting and a preview link, custom email sender, moderation vendor, CSP switched to enforcing, the 5-photo share rule in the database, and the owner decisions listed in start-here.md.
 6. Do not merge room branches blindly, preserve photo and scrapbook data, and update this file and the READMEs when status changes.
+
+## Room stickers (December 23)
+
+The scrapbook sticker tray now shows only the drawn stickers of the room you are in (`ROOM_STICKERS` in `src/lib/stickerPacks.ts`), plus any found rewards. Eighteen new die-cut drawings live in `src/components/DieCutSticker.tsx`: six each for Sky Castle and Neon City, three more each for Beachfront and Woodland. The emoji packs and the snow and lighthouse sets are no longer offered, but pages that already use them still draw them, so do not remove those renderers or rename sticker ids. `scripts/check-room-sticker-tray-browser.mjs` checks the tray and older stickers in all four rooms. Open: the older Beachfront and Woodland drawings still have the cream paper edge, not the white cut edge of the new ones.

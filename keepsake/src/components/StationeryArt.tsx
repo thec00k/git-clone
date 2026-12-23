@@ -1,9 +1,11 @@
 import {RoomThemeSticker} from './RoomThemeSticker';
+import {DieCutSticker, isDieCutSticker} from './DieCutSticker';
 import {ROOM_STICKER_LABELS} from '../lib/roomStickerLabels';
 import {isPaperStyle} from '../lib/stationery';
 
 /** Original vector illustrations: cream cut edges, muted pigment and ink contours. */
 export function IllustratedSticker({glyph}: {glyph: string}) {
+  if (isDieCutSticker(glyph)) return <DieCutSticker glyph={glyph} />;
   if (Object.hasOwn(ROOM_STICKER_LABELS, glyph)) return <RoomThemeSticker glyph={glyph} />;
   const ink = '#75694e',
     paper = '#f5ecd7',
