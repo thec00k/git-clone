@@ -1,6 +1,7 @@
-import {useEffect, useMemo, useRef} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {useFrame, useThree} from '@react-three/fiber';
 import * as THREE from 'three';
+import {HOLD_ROOM_EVENT} from '../../lib/holdRoom';
 import {RoomLoading} from './RoomLoading';
 import {setWarmupProgress} from './warmupProgress';
 
@@ -275,9 +276,26 @@ function HoldFrames() {
   return null;
 }
 
+/** Keeps the last picture of the room on screen while a photo or sticker is moved, so the page has the computer to itself. */
+function HoldWhileMoving() {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const change = (e: Event) => setHeld((e as CustomEvent<boolean>).detail);
+    window.addEventListener(HOLD_ROOM_EVENT, change);
+    return () => window.removeEventListener(HOLD_ROOM_EVENT, change);
+  }, []);
+  return held ? <HoldFrames /> : null;
+}
+
 /** Shows the loading screen and withholds frames until the room's shaders are compiled. */
 export function RoomRenderGate({ready}: {ready: boolean}) {
-  if (ready) return <LateShaderGuard />;
+  if (ready)
+    return (
+      <>
+        <LateShaderGuard />
+        <HoldWhileMoving />
+      </>
+    );
   return (
     <>
       <HoldFrames />

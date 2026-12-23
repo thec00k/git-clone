@@ -1,25 +1,12 @@
 import {useRef} from 'react';
 import {StickerFinishControls} from './MaterialControls';
 import type {StickerFinish} from '../lib/materials';
-import {
-  ArrowDownToLine,
-  ArrowUpToLine,
-  Frame,
-  Minus,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  RotateCw,
-  Trash2,
-} from 'lucide-react';
+import {ArrowDownToLine, ArrowUpToLine, Frame, RefreshCw, Trash2} from 'lucide-react';
 import type {ElementLocation} from '../hooks/useScrapbook';
 import {SHARPIE_COLORS, CAPTION_LOOKS, type CaptionLook} from '../types/scrapbook';
 
 interface Props {
   selected: ElementLocation;
-  onRotate: (id: string, deg: number) => void;
-  onScale: (id: string, factor: number) => void;
-  onReset: (id: string) => void;
   onForward: (id: string) => void;
   onBackward: (id: string) => void;
   onCycleFrame: (id: string) => void;
@@ -32,9 +19,6 @@ interface Props {
 
 export function SelectionToolbar({
   selected,
-  onRotate,
-  onScale,
-  onReset,
   onForward,
   onBackward,
   onCycleFrame,
@@ -55,51 +39,18 @@ export function SelectionToolbar({
       className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[rgb(28_22_16/0.92)] px-2 py-1.5 shadow-lg"
       onPointerDown={e => e.stopPropagation()}
     >
-      <button
-        className="ks-chip"
-        aria-label="Rotate left"
-        title="Rotate left"
-        onClick={() => onRotate(id, -5)}
-      >
-        <RotateCcw size={16} />
-      </button>
-      <button
-        className="ks-chip"
-        aria-label="Rotate right"
-        title="Rotate right"
-        onClick={() => onRotate(id, 5)}
-      >
-        <RotateCw size={16} />
-      </button>
-      <button
-        className="ks-chip"
-        aria-label={element.type !== 'caption' ? 'Smaller' : 'Narrower text box'}
-        title={element.type !== 'caption' ? 'Smaller' : 'Narrower text box'}
-        onClick={() => onScale(id, 1 / 1.12)}
-      >
-        <Minus size={16} />
-      </button>
-      <button
-        className="ks-chip"
-        aria-label={element.type !== 'caption' ? 'Bigger' : 'Wider text box'}
-        title={element.type !== 'caption' ? 'Bigger' : 'Wider text box'}
-        onClick={() => onScale(id, 1.12)}
-      >
-        <Plus size={16} />
-      </button>
-      <button className="ks-chip" aria-label="Straighten" title="Straighten" onClick={() => onReset(id)}>
-        <RefreshCw size={16} />
-      </button>
-
-      <span className="mx-0.5 h-6 w-px bg-paper/15" />
-
       {element.type === 'sticker' && (
-        <StickerFinishControls
-          glyph={element.glyph}
-          finish={element.finish}
-          strength={element.finishStrength}
-          onChange={patch => onFinish(id, patch)}
-        />
+        <details key={id} className="ks-finish-menu">
+          <summary className="ks-tool">Finish</summary>
+          <div>
+            <StickerFinishControls
+              glyph={element.glyph}
+              finish={element.finish}
+              strength={element.finishStrength}
+              onChange={patch => onFinish(id, patch)}
+            />
+          </div>
+        </details>
       )}
 
       <button

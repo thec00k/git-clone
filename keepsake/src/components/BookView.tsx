@@ -2,16 +2,17 @@ import {WaitingPhotos} from './WaitingPhotos';
 import {PhotoImportDialog} from './PhotoImportDialog';
 import '../photoStacks.css';
 import {PaperControls} from './MaterialControls';
-import {PAPER_STYLES, stickerLabel, type PaperStyle} from '../lib/stationery';
+import {PAPER_STYLES, type PaperStyle} from '../lib/stationery';
 import {MAX_PHOTOS_PER_PAGE} from '../types/scrapbook';
-import {StickerStore} from './StickerStore';
 import {SpreadOverview} from './SpreadOverview';
 import {useEffect, useRef, useState} from 'react';
 import {useFocusTrap} from '../hooks/useFocusTrap';
 import {
   BookMarked,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
   ImagePlus,
   Keyboard,
   LayoutGrid,
@@ -34,7 +35,7 @@ import {loadImageFile} from '../lib/image';
 import {canSee, VIEW_AS_LABEL} from '../lib/permissions';
 import type {LayoutPreset} from '../lib/layout';
 import {MemoryTrails} from './MemoryTrails';
-import {ownedStickerGlyphs} from '../lib/stickerPacks';
+import {StickerTray} from './StickerTray';
 import {RoomFrame} from './RoomFrame';
 import {Spread} from './Spread';
 import {PageFlip, SnapshotPrefetch} from './PageFlip';
@@ -53,17 +54,19 @@ import {nudgeDelta} from '../lib/pageCoordinates';
 export function BookView({
   frame: Frame = RoomFrame,
   onClose,
+  onCover,
   portalTarget,
 }: {
   frame?: ComponentType<{header?: ReactNode; footer?: ReactNode; children: ReactNode; className?: string}>;
   onClose?: () => void;
+  /** Closes the book to its cover, where the title and leather are changed. Without it they open in a tray. */
+  onCover?: () => void;
   portalTarget?: HTMLElement | null;
 } = {}) {
   const overlay = (content: ReactNode) => (portalTarget ? createPortal(content, portalTarget) : content);
   const sb = useScrapbook();
   const {addArchivePhoto, renameBook, setBookCover, state} = useApp();
-  const stickerGlyphs = [
-    ...ownedStickerGlyphs(state.ownedStickerPacks),
+  const extraStickers = [
     ...(state.roomDecor?.owned.includes('fern-stamp') ? ['keepsake:fern-stamp'] : []),
     ...new Set(
       discoveryState(state)
@@ -71,7 +74,16 @@ export function BookView({
         .map(e => REWARDS[e.reward!].glyph),
     ),
   ];
-  const {viewAs, isVisitor, setPrinterOpen, printerOpen, bookPageId, setBookPageId} = useNav();
+  const {
+    viewAs,
+    isVisitor,
+    setPrinterOpen,
+    printerOpen,
+    bookPageId,
+    setBookPageId,
+    addPhotoNext,
+    setAddPhotoNext,
+  } = useNav();
   useEffect(() => {
     if (!bookPageId) return;
     const index = sb.pages.findIndex(p => p.id === bookPageId);
@@ -87,7 +99,9 @@ export function BookView({
     sb.book?.title === 'New book' ? 'cover' : 'none',
   );
   const toggleTray = (next: 'cover' | 'presets' | 'stickers') => setTray(t => (t === next ? 'none' : next));
-  const [dialog, setDialog] = useState<'shop' | 'keys' | 'print' | 'photos' | null>(null);
+  const [dialog, setDialog] = useState<'keys' | 'print' | 'photos' | null>(addPhotoNext ? 'photos' : null);
+  useEffect(() => setAddPhotoNext(false), [setAddPhotoNext]);
+  const [moreOpen, setMoreOpen] = useState(false);
   const closeDialog = () => setDialog(null);
   const [arrangeNote, setArrangeNote] = useState('');
   const [showNotes, setShowNotes] = useState(false);
@@ -184,6 +198,13 @@ export function BookView({
         sb.nudgeElement(sb.selectedId, nudge);
         return;
       }
+      // The same moves as the handles on the selected piece, for the keyboard.
+      if (!mod && !isVisitor && !turn && sb.selectedId && '[]+=-'.includes(e.key)) {
+        e.preventDefault();
+        if (e.key === '[' || e.key === ']') sb.rotateBy(sb.selectedId, e.key === '[' ? -5 : 5);
+        else sb.scaleBy(sb.selectedId, e.key === '-' ? 1 / 1.12 : 1.12);
+        return;
+      }
       if (e.key === 'ArrowLeft') requestTurn('prev');
       else if (e.key === 'ArrowRight') requestTurn('next');
       else if (!isVisitor && (e.key === 'Delete' || e.key === 'Backspace') && sb.selectedId) {
@@ -230,13 +251,13 @@ export function BookView({
         <>
           <div className="flex items-center gap-3">
             {onClose ? (
-              <button className="ks-chip" onClick={onClose}>
-                <BookMarked size={16} /> Close book
+              <button className="ks-chip" aria-label="Close book" onClick={onClose}>
+                <BookMarked size={16} /> <span className="ks-wide-word">Close book</span>
               </button>
             ) : (
               <HomeChip />
             )}
-            <div className="leading-tight">
+            <div className="ks-editor-title leading-tight">
               <p className="font-display font-semibold text-ink">{sb.book.title}</p>
               <p className="ks-caption text-ink/70" style={{fontSize: '1.1rem'}}>
                 {sb.book.subtitle}
@@ -246,20 +267,19 @@ export function BookView({
 
           <div className="ks-book-progress">
             <span className="min-w-14 text-center text-sm text-ink/70" aria-live="polite">
-              Spread {sb.spread + 1} of {sb.spreadCount}
+              <span className="ks-wide-word">Spread</span> {sb.spread + 1} of {sb.spreadCount}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {!isVisitor && (
-              <button
-                className="ks-chip"
-                style={{width: 'auto', paddingInline: 12}}
-                onClick={() => setDialog('shop')}
-              >
-                Drawer shop
-              </button>
-            )}
+          <button
+            className="ks-chip ks-editor-more-toggle"
+            aria-label="More book options"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen(!moreOpen)}
+          >
+            <Ellipsis size={18} />
+          </button>
+          <div className="ks-editor-more" data-open={moreOpen}>
             {!isVisitor && (
               <button
                 className="ks-chip"
@@ -267,17 +287,16 @@ export function BookView({
                 title="Cover & title page"
                 aria-expanded={tray === 'cover'}
                 onClick={() => {
-                  if (onClose) {
-                    onClose();
-                    setTray(t => (t === 'cover' ? t : 'none'));
-                  } else toggleTray('cover');
+                  setMoreOpen(false);
+                  if (onCover) onCover();
+                  else toggleTray('cover');
                 }}
               >
                 <BookMarked size={16} /> Cover & title
               </button>
             )}
             <button
-              className="ks-chip"
+              className="ks-chip ks-keys-button"
               aria-label="Keyboard shortcuts"
               title="Keyboard shortcuts (?)"
               onClick={() => setDialog('keys')}
@@ -290,7 +309,10 @@ export function BookView({
               aria-pressed={showNotes}
               aria-controls={showNotes ? 'ks-spread-notes' : undefined}
               title={showNotes ? 'Hide sticky notes' : 'Show sticky notes'}
-              onClick={() => setShowNotes(v => !v)}
+              onClick={() => {
+                setMoreOpen(false);
+                setShowNotes(v => !v);
+              }}
             >
               <StickyNote size={16} /> <span>Notes {showNotes ? 'on' : 'off'}</span>
             </button>
@@ -298,9 +320,12 @@ export function BookView({
               className="ks-chip"
               aria-label="Export or print this book"
               title="Export / print book"
-              onClick={() => setDialog('print')}
+              onClick={() => {
+                setMoreOpen(false);
+                setDialog('print');
+              }}
             >
-              <Printer size={16} />
+              <Printer size={16} /> <span className="ks-narrow-word">Print or export</span>
             </button>
             <div className="hidden items-center gap-3 sm:flex">
               {isVisitor ? (
@@ -339,9 +364,6 @@ export function BookView({
               <div className="ks-selection-bar">
                 <SelectionToolbar
                   selected={sb.selected}
-                  onRotate={sb.rotateBy}
-                  onScale={sb.scaleBy}
-                  onReset={sb.resetTransform}
                   onForward={sb.bringForward}
                   onBackward={sb.sendBackward}
                   onCycleFrame={sb.cycleFrame}
@@ -365,24 +387,15 @@ export function BookView({
               </div>
             )}
             {tray === 'stickers' && (
-              <div className="flex max-w-xl flex-col items-center gap-1.5 rounded-2xl bg-[rgb(28_22_16/0.92)] px-3 py-2 shadow-lg">
-                <div className="flex flex-wrap items-center justify-center gap-1">
-                  {stickerGlyphs.map(g => (
-                    <button
-                      key={g}
-                      className="ks-chip text-lg"
-                      aria-label={`Add sticker ${stickerLabel(g) ?? (g === 'keepsake:fern-stamp' ? 'Woodland fern stamp' : (Object.values(REWARDS).find(r => r.glyph === g)?.title ?? g))}`}
-                      onClick={() => {
-                        if (targetPageId) sb.addSticker(targetPageId, g);
-                        setTray('none');
-                      }}
-                    >
-                      <KeepsakeGlyph glyph={g} />
-                    </button>
-                  ))}
-                </div>
-                <p className="text-center text-sm text-paper/50">More packs live in the desk drawer.</p>
-              </div>
+              <StickerTray
+                extras={extraStickers}
+                onAdd={(glyph, spot) => {
+                  if (spot) sb.setActivePageId(spot.pageId);
+                  const pageId = spot?.pageId ?? targetPageId;
+                  if (pageId) sb.addSticker(pageId, glyph, spot);
+                }}
+                onClose={() => setTray('none')}
+              />
             )}
             {arrangeNote && (
               <p className="ks-arrange-note" role="status">
@@ -422,7 +435,7 @@ export function BookView({
                   onClick={sb.undo}
                   disabled={!sb.canUndo}
                 >
-                  <Undo2 size={17} /> Undo
+                  <Undo2 size={17} /> <span>Undo</span>
                 </button>
                 <button
                   className="ks-tool"
@@ -431,31 +444,40 @@ export function BookView({
                   onClick={sb.redo}
                   disabled={!sb.canRedo}
                 >
-                  <Redo2 size={17} /> Redo
+                  <Redo2 size={17} /> <span>Redo</span>
                 </button>
               </div>
               <button className="ks-tool ks-tool--accent" onClick={() => setDialog('photos')}>
-                <ImagePlus size={18} /> Add photo
+                <ImagePlus size={18} />{' '}
+                <span>
+                  <span className="ks-wide-word">Add </span>photo
+                </span>
               </button>
               <button className="ks-tool" onClick={() => targetPageId && sb.addCaption(targetPageId)}>
-                <Type size={18} /> Add caption
+                <Type size={18} />{' '}
+                <span>
+                  <span className="ks-wide-word">Add </span>caption
+                </span>
               </button>
               <button
                 className="ks-tool"
                 aria-expanded={tray === 'stickers'}
                 onClick={() => toggleTray('stickers')}
               >
-                <Smile size={18} /> Stickers
+                <Smile size={18} /> <span>Stickers</span>
               </button>
               <button
                 className="ks-tool"
                 aria-expanded={tray === 'presets'}
                 onClick={() => toggleTray('presets')}
               >
-                <Wand2 size={18} /> Arrange
+                <Wand2 size={18} /> <span>Arrange</span>
               </button>
               <button className="ks-tool" onClick={() => setPrinterOpen(true)}>
-                <Printer size={17} /> Print photo
+                <Printer size={17} />{' '}
+                <span>
+                  Print<span className="ks-wide-word"> photo</span>
+                </span>
               </button>
               <details
                 className="ks-book-pages-menu"
@@ -467,7 +489,8 @@ export function BookView({
                 }}
               >
                 <summary>
-                  Pages <ChevronRight size={14} />
+                  <BookOpen size={18} className="ks-narrow-word" /> <span>Pages</span>{' '}
+                  <ChevronRight size={14} className="ks-wide-word" />
                 </summary>
                 <div>
                   <label className="ks-paper-picker">
@@ -521,7 +544,6 @@ export function BookView({
         )
       }
     >
-      {dialog === 'shop' && !isVisitor && overlay(<StickerStore onClose={closeDialog} />)}
       <div
         className={`ks-desk-top${showNotes ? ' ks-desk-top--notes' : ''}`}
         data-desk-top
@@ -651,7 +673,9 @@ export function BookView({
             />,
           )}
       </div>
-      {dialog === 'photos' && !isVisitor && overlay(<PhotoImportDialog onClose={closeDialog} />)}
+      {dialog === 'photos' &&
+        !isVisitor &&
+        overlay(<PhotoImportDialog onPlace={sb.placePhotoNow} onClose={closeDialog} />)}
       {dialog === 'keys' && overlay(<ShortcutsHelp onClose={closeDialog} />)}
       {dialog === 'print' && sb.book && overlay(<PrintView book={sb.book} onClose={closeDialog} />)}
     </Frame>
@@ -675,6 +699,8 @@ function ShortcutsHelp({onClose}: {onClose: () => void}) {
         <dl className="space-y-1.5 text-sm text-paper/80">
           <Row k="← →" v="Turn the page" />
           <Row k="Arrows" v="Move the selected piece (Shift: further)" />
+          <Row k="+ −" v="Resize the selected piece" />
+          <Row k="[ ]" v="Turn the selected piece" />
           <Row k="⌘Z / Ctrl Z" v="Undo" />
           <Row k="⌘⇧Z / Ctrl Y" v="Redo" />
           <Row k="Delete" v="Remove the selected piece" />
@@ -697,5 +723,4 @@ function Row({k, v}: {k: string; v: string}) {
     </div>
   );
 }
-import {KeepsakeGlyph} from './KeepsakeGlyph';
 import {discoveryState, REWARDS} from '../lib/discoveries';

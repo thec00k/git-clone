@@ -38,7 +38,8 @@ export function fitPhotoRows(ratios: number[], obstacles: Rect[] = []): Rect[] |
   return null;
 }
 /** Roughly the part of the page an element covers, in page percent, with a little air around it. */
-export const elementRect = (e: PageElement): Rect => ({
+/** `aspect` is a photo's width over height; without it a photo is taken to be square. */
+export const elementRect = (e: PageElement, aspect?: number): Rect => ({
   x: e.x,
   y: e.y,
   w: e.w + 4,
@@ -47,7 +48,9 @@ export const elementRect = (e: PageElement): Rect => ({
       ? Math.max(10, Math.ceil((e.text.length * e.fontSize * 0.5) / e.w) * e.fontSize * 0.84) + 4
       : e.type === 'stroke'
         ? Math.max(4, ...e.points.map(p => p.y)) - Math.min(...e.points.map(p => p.y)) + 4
-        : e.w * 0.75 + 4,
+        : e.type === 'photo' && aspect
+          ? e.w * (0.75 / aspect + (e.frame === 'polaroid' ? 0.22 : 0.06)) + 4
+          : e.w * 0.75 + 4,
 });
 export function photoRows(page: Page, archive: ArchivePhoto[]): Page | null {
   const photos = page.elements.filter((e): e is PhotoElement => e.type === 'photo');

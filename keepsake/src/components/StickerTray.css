@@ -1,0 +1,89 @@
+.ks-sticker-tray {
+  margin-top: 0.6rem;
+  padding: 0.6rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+}
+.ks-sticker-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+}
+.ks-sticker-tray-head > span {
+  flex: 1;
+  color: var(--color-ink-muted);
+}
+.ks-sticker-tray-head select {
+  max-width: 11rem;
+  min-height: 2.2rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: transparent;
+}
+/* Swiping along the row scrolls it; pulling a sticker up lifts it out of the tray. */
+.ks-sticker-tray-grid {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+.ks-sticker-tray-grid button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.5rem;
+  font-size: 3.2rem;
+  line-height: 1;
+  cursor: grab;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ks-sticker-tray-grid button:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.ks-sticker-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  font-size: 5rem;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+.ks-sticker-ghost > span {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-3deg);
+  filter: drop-shadow(2px 8px 5px #201b1845);
+}
+
+.ks-finish-menu {
+  position: relative;
+}
+.ks-finish-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.ks-finish-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.ks-finish-menu > div {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  min-width: 12rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+}

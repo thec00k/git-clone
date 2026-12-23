@@ -1,13 +1,15 @@
-import {useId} from 'react';
+import {memo, useId} from 'react';
 import {KeepsakeGlyph} from './KeepsakeGlyph';
 import {isStickerFinish, unitAmount, type StickerFinish} from '../lib/materials';
 
+const RESTING_LIGHT = {x: 0.35, y: 0.25};
+
 /** Self-contained SVG materials survive print and the page-turn image capture. */
-export function StickerSurface({
+export const StickerSurface = memo(function StickerSurface({
   glyph,
   finish = 'matte',
   strength = 0.65,
-  light = {x: 0.35, y: 0.25},
+  light = RESTING_LIGHT,
 }: {
   glyph: string;
   finish?: StickerFinish;
@@ -132,4 +134,4 @@ export function StickerSurface({
       </g>
     </svg>
   );
-}
+});

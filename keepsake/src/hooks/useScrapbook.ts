@@ -1,5 +1,6 @@
 import {movePageSpread} from '../lib/spreads';
 import {placeWaitingPhoto} from '../lib/photoInbox';
+import {placePhoto} from '../lib/placePhoto';
 import {
   paperSettings,
   unitAmount,
@@ -10,6 +11,7 @@ import {
 import {isPaperStyle, type PaperStyle} from '../lib/stationery';
 import {insertPhotoBatch, type ImportPhoto} from '../lib/photoBatch';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import type {ArchivePhoto} from '../types/app';
 import type {
   CaptionElement,
   PageElement,
@@ -229,8 +231,25 @@ export function useScrapbook() {
     [pages, mutatePageElements],
   );
 
+  /** Puts a photo in a clear space, on the open pages if there is one, and turns to it. False when the book is full. */
+  const placePhotoNow = useCallback(
+    (photo: Pick<ArchivePhoto, 'id' | 'src' | 'aspect'>) => {
+      if (!bookRef.current) return false;
+      const open = [leftPage?.id, rightPage?.id].filter(id => id !== undefined);
+      const lookingAt = open.sort((a, b) => Number(b === activePageId) - Number(a === activePageId));
+      const placed = placePhoto(bookRef.current, lookingAt, photo, state.archive);
+      if (!placed) return false;
+      remember(true);
+      updateActiveBook(() => placed.book);
+      setSpread(Math.floor(placed.index / 2));
+      setActivePageId(placed.book.pages[placed.index].id);
+      setSelectedId(placed.elementId);
+      return true;
+    },
+    [remember, updateActiveBook, leftPage?.id, rightPage?.id, activePageId, state.archive],
+  );
   const placePendingPhoto = useCallback(
-    (pageId: string, photo: import('../types/app').ArchivePhoto) => {
+    (pageId: string, photo: ArchivePhoto) => {
       if (!bookRef.current) return;
       const next = placeWaitingPhoto(bookRef.current, pageId, photo);
       if (next === bookRef.current) return;
@@ -270,7 +289,7 @@ export function useScrapbook() {
   );
 
   const addSticker = useCallback(
-    (pageId: string, glyph: string) => {
+    (pageId: string, glyph: string, at?: {x: number; y: number}) => {
       const page = pages.find(p => p.id === pageId);
       if (!page) return;
       const el: StickerElement = {
@@ -280,10 +299,13 @@ export function useScrapbook() {
         x: 50,
         y: 50,
         w: 22,
-        rotation: (Math.random() * 20 - 10) | 0,
+        rotation: 0,
         z: nextZ(page.elements),
       };
-      mutatePageElements(pageId, els => [...els, freeSpot(page, el)]);
+      mutatePageElements(pageId, els => [
+        ...els,
+        at ? {...el, x: clamp(at.x, 2, 98), y: clamp(at.y, 2, 98)} : freeSpot(page, el),
+      ]);
       setSelectedId(el.id);
     },
     [pages, mutatePageElements],
@@ -368,11 +390,6 @@ export function useScrapbook() {
       if (loc) updateElement(elementId, {w: clamp(loc.element.w * factor, 6, 96)});
     },
     [locate, updateElement],
-  );
-
-  const resetTransform = useCallback(
-    (elementId: string) => updateElement(elementId, {rotation: 0}),
-    [updateElement],
   );
 
   const setFrame = useCallback(
@@ -526,6 +543,7 @@ export function useScrapbook() {
     setPaperMaterial,
     setStickerFinish,
     addPhoto,
+    placePhotoNow,
     placePendingPhoto,
     returnPendingPhoto,
     addCaption,
@@ -537,7 +555,6 @@ export function useScrapbook() {
     rotateBy,
     nudgeElement,
     scaleBy,
-    resetTransform,
     cycleFrame,
     setFrame,
     arrangePage,

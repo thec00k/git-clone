@@ -26,7 +26,12 @@ export function pointInQuad(point: Point, corners: [Point, Point, Point, Point])
     y = point.y - p0.y;
   return {x: ((x * E - B * y) / determinant) * 100, y: ((A * y - x * D) / determinant) * 100};
 }
-export function pagePoint(node: HTMLElement, x: number, y: number): Point {
+/**
+ * Measures the page once and returns its screen -> page percentage mapping. A gesture keeps one mapping from press to
+ * release (the page does not move meanwhile): measuring on every pointer event made the browser lay the page out
+ * again each time, which is what made fast drags fall behind.
+ */
+export function pageMapper(node: HTMLElement): (x: number, y: number) => Point {
   const page = (node.closest('.ks-page') ?? node) as HTMLElement;
   const probes = Array.from(page.querySelectorAll<HTMLElement>(':scope > [data-page-corner]'));
   if (probes.length === 4) {
@@ -34,16 +39,21 @@ export function pagePoint(node: HTMLElement, x: number, y: number): Point {
       const r = probe.getBoundingClientRect();
       return {x: r.x, y: r.y};
     }) as [Point, Point, Point, Point];
-    const point = pointInQuad({x, y}, corners);
-    if (point) return point;
+    if (pointInQuad(corners[0], corners)) return (x, y) => pointInQuad({x, y}, corners) ?? {x: 50, y: 50};
   }
   const r = page.getBoundingClientRect();
-  return {x: ((x - r.left) / r.width) * 100, y: ((y - r.top) / r.height) * 100};
+  return (x, y) => ({x: ((x - r.left) / r.width) * 100, y: ((y - r.top) / r.height) * 100});
 }
-export function pagePixelPoint(node: HTMLElement, x: number, y: number): Point {
+/** Like pageMapper, in the page's own layout pixels. */
+export function pagePixelMapper(node: HTMLElement): (x: number, y: number) => Point {
   const page = (node.closest('.ks-page') ?? node) as HTMLElement;
-  const p = pagePoint(page, x, y);
-  return {x: (p.x / 100) * page.offsetWidth, y: (p.y / 100) * page.offsetHeight};
+  const map = pageMapper(page),
+    width = page.offsetWidth,
+    height = page.offsetHeight;
+  return (x, y) => {
+    const p = map(x, y);
+    return {x: (p.x / 100) * width, y: (p.y / 100) * height};
+  };
 }
 
 /** Owner decision: arrow keys nudge a selected piece 1% of the page, 5% with Shift. */

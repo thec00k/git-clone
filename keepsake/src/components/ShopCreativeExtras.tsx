@@ -35,7 +35,7 @@ export function ShopCreativeExtras() {
               ? wall
                 ? `Hang ${item.title}`
                 : `${item.title} is owned`
-              : `Buy ${item.title} for ${item.price} stamps`;
+              : `Add ${item.title}`;
           return (
             <li className="ks-sticker-pack" key={item.id}>
               <span className="text-3xl" aria-hidden="true">
@@ -47,7 +47,7 @@ export function ShopCreativeExtras() {
               </div>
               <button
                 className="ks-tool"
-                disabled={!!placed || (owned && !wall) || (!owned && state.stamps < item.price)}
+                disabled={!!placed || (owned && !wall)}
                 aria-label={label}
                 onClick={() =>
                   update(s =>
@@ -61,15 +61,7 @@ export function ShopCreativeExtras() {
                   )
                 }
               >
-                {placed
-                  ? 'On the wall'
-                  : owned
-                    ? wall
-                      ? 'Hang'
-                      : 'Owned'
-                    : item.price === 0
-                      ? 'Add · included'
-                      : `${item.price} stamps`}
+                {placed ? 'On the wall' : owned ? (wall ? 'Hang' : 'Owned') : 'Add'}
               </button>
             </li>
           );

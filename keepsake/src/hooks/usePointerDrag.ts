@@ -1,4 +1,4 @@
-import {pagePixelPoint} from '../lib/pageCoordinates';
+import {pageMapper} from '../lib/pageCoordinates';
 import {useRef} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import {clamp} from '../lib/clamp';
@@ -14,7 +14,7 @@ export function usePointerDrag(getPos: () => {x: number; y: number}, onMove: (x:
     startY: number;
     ox: number;
     oy: number;
-    rect: DOMRect;
+    toPage: ReturnType<typeof pageMapper>;
   } | null>(null);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
@@ -24,21 +24,22 @@ export function usePointerDrag(getPos: () => {x: number; y: number}, onMove: (x:
     if (!page) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const pos = getPos();
+    const toPage = pageMapper(page);
+    const start = toPage(e.clientX, e.clientY);
     drag.current = {
-      startX: pagePixelPoint(page, e.clientX, e.clientY).x,
-      startY: pagePixelPoint(page, e.clientX, e.clientY).y,
+      startX: start.x,
+      startY: start.y,
       ox: pos.x,
       oy: pos.y,
-      rect: new DOMRect(0, 0, page.offsetWidth, page.offsetHeight),
+      toPage,
     };
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     const s = drag.current;
     if (!s) return;
-    const dx = ((pagePixelPoint(e.currentTarget, e.clientX, e.clientY).x - s.startX) / s.rect.width) * 100;
-    const dy = ((pagePixelPoint(e.currentTarget, e.clientX, e.clientY).y - s.startY) / s.rect.height) * 100;
-    onMove(clamp(s.ox + dx, 2, 98), clamp(s.oy + dy, 2, 98));
+    const at = s.toPage(e.clientX, e.clientY);
+    onMove(clamp(s.ox + at.x - s.startX, 2, 98), clamp(s.oy + at.y - s.startY, 2, 98));
   };
 
   const endDrag = (e: ReactPointerEvent<HTMLElement>) => {

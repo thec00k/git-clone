@@ -22,6 +22,9 @@ interface NavContextValue {
   setPendingPrint: (photo: {src: string; photoId?: string} | null) => void;
   bookPageId: string | null;
   setBookPageId: (id: string | null) => void;
+  /** Set when the next book to open should start with choosing a photo (the end of the welcome). */
+  addPhotoNext: boolean;
+  setAddPhotoNext: (next: boolean) => void;
   view: View;
   go: (v: View) => void;
   back: () => void;
@@ -50,6 +53,7 @@ export function NavProvider({children}: {children: ReactNode}) {
   const [printerOpen, setPrinterOpen] = useState(false);
   const [pendingPrint, setPendingPrint] = useState<{src: string; photoId?: string} | null>(null);
   const [bookPageId, setBookPageId] = useState<string | null>(null);
+  const [addPhotoNext, setAddPhotoNext] = useState(false);
   const [stack, setStack] = useState<View[]>(() => {
     try {
       return [sessionStorage.getItem('keepsake-room-closed') === '1' ? 'closed' : 'room'];
@@ -127,6 +131,8 @@ export function NavProvider({children}: {children: ReactNode}) {
       setPendingPrint,
       bookPageId,
       setBookPageId,
+      addPhotoNext,
+      setAddPhotoNext,
       view,
       go,
       back,
@@ -164,6 +170,7 @@ export function NavProvider({children}: {children: ReactNode}) {
       printerOpen,
       pendingPrint,
       bookPageId,
+      addPhotoNext,
       discoveryOpen,
       closeRoom,
       enterRoom,
