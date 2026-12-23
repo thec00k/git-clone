@@ -16,6 +16,7 @@ const scripts = [
   'check-free-spot.mjs',
   'check-import-limits.mjs',
   'check-photo-import.mjs',
+  'check-framed-photo.mjs',
   'check-friend-notes.mjs',
   'check-memory-features.mjs',
   'check-discoveries.mjs',
