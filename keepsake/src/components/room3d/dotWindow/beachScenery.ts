@@ -27,7 +27,7 @@ import {
   type RGB,
   type Season,
 } from './gfx';
-import {at, ball, gradient, LIGHTS, orb, pick, rect, type Stops, type Weather} from './kit';
+import {at, ball, gradient, LIGHTS, orb, pick, rect, type Light, type Stops, type Weather} from './kit';
 
 export const VISTA = VISTAS.beachfront!;
 export const HZ = VISTA.horizon; // the sea horizon: it never moves
@@ -56,9 +56,11 @@ const dune = (x: number) =>
   22 * smooth(420, 540, x) +
   3 * noise1(x * 0.05) -
   5 * noise1(x * 0.017);
+/** At dusk the sun goes down behind the low end of the lighthouse rock, so the light comes from the right all day. */
+export const LIT: Record<Phase, Light> = {...LIGHTS, dusk: [0.75, -0.4]};
 export const SUN: Record<Phase, [number, number, number, number]> = {
   day: [388, HZ - 104, 7, 34],
-  dusk: [214, HZ - 9, 11, 66],
+  dusk: [281, HZ - 10, 11, 66],
   night: [380, HZ - 92, 6, 30],
 };
 
@@ -197,7 +199,7 @@ export function buildBeach(season: Season, phase: Phase, weather: Weather): Scen
     reef = newBuf(),
     rowboat = newBuf(),
     frontSway = new Uint8Array(W * H);
-  const light = LIGHTS[phase];
+  const light = LIT[phase];
   const grey = weather !== 'clear',
     winter = season === 'winter';
   const dull = (c: RGB, k = 0.5): RGB =>
@@ -566,8 +568,8 @@ export function buildBeach(season: Season, phase: Phase, weather: Weather): Scen
         frontSway,
         x0,
         dune(x0) + 7,
-        // No blade stands much above the horizon, where it would cross the lighthouse.
-        Math.min((20 + 52 * h2 ** 1.3) * size, dune(x0) - HZ + 12),
+        // No blade reaches the horizon, where its seed head would hang in the sky like a stray mark.
+        Math.min((20 + 52 * h2 ** 1.3) * size, dune(x0) - HZ - 3),
         (h - 0.5) * 1.2,
         (h - 0.5) * 2.4 + 0.3 + (hash(i * 5.9 + cx) - 0.5) * 0.8,
         g[tone],

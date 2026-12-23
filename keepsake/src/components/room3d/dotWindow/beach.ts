@@ -10,6 +10,7 @@ import {bird, swayCopy, visit, type Visitor} from './actors';
 import {
   buildBeach,
   HZ,
+  LIT,
   LAMP,
   POST,
   ROWBOAT,
@@ -40,7 +41,7 @@ import {
   type RGB,
   type Season,
 } from './gfx';
-import {cloud, LIGHTS, rot, stars, type Weather} from './kit';
+import {cloud, rot, stars, type Weather} from './kit';
 
 /** Per actor on the animals' layer: left, top, right, bottom (right and bottom exclusive), row it stands on. */
 const BOX = 5;
@@ -323,7 +324,7 @@ function actor(
     baseline,
     scale,
     flip,
-    light: LIGHTS[phase],
+    light: LIT[phase],
     mats,
     outline: s.mats.outline,
   };
@@ -450,7 +451,7 @@ function paintActors(
   phase: Phase,
   weather: Weather,
 ) {
-  const light = LIGHTS[phase];
+  const light = LIT[phase];
   let id = 0,
     moving = false;
   const animal = (feet: number, box: [number, number, number, number], draw: () => void, burrow = H) => {
@@ -465,10 +466,11 @@ function paintActors(
   if (!s.rough) {
     const tick = Math.floor(t * 4),
       sunX = SUN[phase][0],
+      first = phase === 'dusk' ? 7 : 1, // at dusk it starts in front of the lighthouse rock
       spark = mix(s.sea[0], phase === 'dusk' ? [255, 226, 160] : [255, 255, 255], 0.75);
     animal(HZ, [sunX - 13, HZ + 1, sunX + 14, HZ + 29], () => {
       for (let i = 0; i < 90; i++) {
-        const y = HZ + 1 + Math.floor(hash(i * 3.3 + tick * 0.37) ** 1.8 * 27);
+        const y = HZ + first + Math.floor(hash(i * 3.3 + tick * 0.37) ** 1.8 * (28 - first));
         const x = Math.round(sunX + (hash(i * 9.1 + tick * 1.3) - 0.5) * 2 * (3 + (y - HZ) * 0.3));
         if (y < lim[x]) put(stage, x, y, spark);
       }
@@ -616,8 +618,7 @@ function paintFar(far: Buf, s: Scenery, t: number, phase: Phase, weather: Weathe
       (grey ? 1.6 : 1) *
       smooth(0, 110, x) *
       smooth(W, W - 110, x);
-    if (w > 12)
-      cloud(far, x, base + (grey ? -6 : 0), w, low ? s.hazeRamp : s.cloudRamp, LIGHTS[phase], i * 13);
+    if (w > 12) cloud(far, x, base + (grey ? -6 : 0), w, low ? s.hazeRamp : s.cloudRamp, LIT[phase], i * 13);
   }
 }
 
