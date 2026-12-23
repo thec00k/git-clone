@@ -736,3 +736,81 @@ html:has(.ks-room--chamber) {
     height: 84px;
   }
 }
+/* Photos hung in the room (clothesline and windowsill): the + / × beside each spot and the tray of photos to pick. */
+.ks-hang-peg {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font: 16px/1 var(--ks-ui-font);
+  background: var(--ks-ui-panel);
+  color: var(--ks-ui-paper);
+  border: 1px solid var(--ks-ui-border);
+}
+.ks-hang-peg:hover,
+.ks-hang-peg[aria-pressed='true'] {
+  background: var(--ks-ui-hover);
+}
+.ks-hang-peg:focus-visible,
+.ks-hang-tray button:focus-visible {
+  outline: 2px solid var(--ks-ui-metal);
+}
+.ks-hang-tray {
+  /* Its bottom centre rests on the point in the room it is tied to. */
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(92vw, 520px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--ks-ui-panel);
+  color: var(--ks-ui-paper);
+  border: 1px solid var(--ks-ui-border);
+  border-radius: 10px;
+}
+.ks-hang-tray p {
+  margin: 0;
+  font: 14px var(--ks-ui-font);
+}
+.ks-hang-tray > button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font: 14px var(--ks-ui-font);
+}
+.ks-hang-tray > button:hover {
+  background: var(--ks-ui-hover);
+}
+.ks-hang-strip {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.ks-hang-strip button {
+  flex: none;
+  padding: 4px 4px 12px;
+  background: #f4eedf;
+  border-radius: 2px;
+}
+.ks-hang-strip img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+}
+.ks-hang-strip .ks-hang-new {
+  width: 72px;
+  padding: 4px;
+  color: #3b2a1c;
+  font: 13px var(--ks-ui-font);
+}
+@media (max-height: 480px) {
+  .ks-hang-strip img {
+    width: 44px;
+    height: 44px;
+  }
+}
