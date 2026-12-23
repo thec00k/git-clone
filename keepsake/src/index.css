@@ -5373,3 +5373,267 @@
 .ks-guestbook-sign input::placeholder {
   color: var(--color-muted);
 }
+
+/* The archive drawer is looked through inside the 3D room (ArchiveFolders); these are only its words and buttons. */
+.ks-room:has(.ks-room3d[data-archive-open='1']) > header,
+.ks-room:has(.ks-room3d[data-archive-open='1']) .ks-room-listen,
+.ks-room:has(.ks-room3d[data-archive-open='1']) [aria-label^='Time of day'],
+.ks-room3d[data-archive-open='1'] [data-open-archive] {
+  display: none;
+}
+.ks-drawer-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.ks-drawer-hud > * {
+  pointer-events: auto;
+}
+.ks-drawer-hud-close {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+}
+.ks-drawer-hud-slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1px solid #ab9770;
+  border-radius: 6px;
+  padding: 0.6rem 0.9rem;
+  background: #efe5cf;
+  box-shadow: 0 10px 28px rgb(20 12 6 / 0.45);
+  color: #3a2a1c;
+  rotate: -0.6deg;
+}
+.ks-drawer-hud-prints {
+  display: flex;
+  min-width: 2.6rem;
+  justify-content: center;
+}
+.ks-drawer-hud-prints img {
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 3px solid #fffaf0;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 2px 5px rgb(20 12 6 / 0.4);
+}
+.ks-drawer-hud-prints img + img {
+  margin-left: -1.1rem;
+}
+.ks-drawer-hud-prints img:nth-child(1) {
+  rotate: -6deg;
+}
+.ks-drawer-hud-prints img:nth-child(2) {
+  rotate: 4deg;
+}
+.ks-drawer-hud-prints img:nth-child(3) {
+  rotate: -2deg;
+}
+.ks-drawer-hud-slip p {
+  display: flex;
+  min-width: 11rem;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+.ks-drawer-hud-slip strong {
+  max-width: 16rem;
+  overflow: hidden;
+  font: 600 1.35rem var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ks-drawer-hud-slip span {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.ks-drawer-hud-slip .ks-chip:disabled {
+  opacity: 0.35;
+}
+.ks-drawer-hud-hint {
+  border-radius: 999px;
+  padding: 0.15rem 0.8rem;
+  background: rgb(20 12 6 / 0.55);
+  color: var(--color-paper);
+  font-size: 0.85rem;
+}
+
+/* A folder pulled from the drawer lies open, and its photographs come out as strips of film. */
+.ks-folder-open {
+  position: relative;
+  margin-top: 2.6rem;
+  border: 1px solid #b9a57d;
+  border-radius: 4px 10px 10px 10px;
+  padding: 0.9rem 0 1.4rem;
+  background: linear-gradient(#e9dcbd, #dfd0ab);
+  box-shadow:
+    inset 0 2px 0 #fff6,
+    0 18px 40px rgb(12 7 4 / 0.5);
+  color: #3a2a1c;
+}
+.ks-folder-open-tab {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  max-width: 70%;
+  overflow: hidden;
+  border: 1px solid #b9a57d;
+  border-bottom: 0;
+  border-radius: 8px 12px 0 0;
+  padding: 0.3rem 1.2rem 0.2rem;
+  background: #e9dcbd;
+  box-shadow: inset 0 2px 0 #fff6;
+  font: 600 1.15rem var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ks-folder-open-count {
+  padding: 0 1rem 0.3rem;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.ks-film-roll {
+  margin-top: 0.9rem;
+}
+.ks-film-roll:nth-child(odd) .ks-film-strip {
+  rotate: -0.5deg;
+}
+.ks-film-roll:nth-child(even) .ks-film-strip {
+  rotate: 0.4deg;
+}
+.ks-film-strip {
+  --hole: rgb(233 220 189 / 0.92);
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 1.25rem 1rem;
+  /* The sprocket holes are painted on the film, so they travel with it as it is pulled sideways. */
+  background:
+    repeating-linear-gradient(90deg, var(--hole) 0 0.5rem, transparent 0 1.15rem) local 0.4rem 0.36rem / 100%
+      0.5rem no-repeat,
+    repeating-linear-gradient(90deg, var(--hole) 0 0.5rem, transparent 0 1.15rem) local 0.4rem
+      calc(100% - 0.36rem) / 100% 0.5rem no-repeat,
+    linear-gradient(#241a13, #15100c) local;
+  box-shadow: 0 6px 14px rgb(20 12 6 / 0.45);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #7a6a4c transparent;
+  animation: ks-film-out 420ms var(--ease-out) both;
+  animation-delay: calc(var(--ks-roll, 0) * 70ms);
+}
+@keyframes ks-film-out {
+  from {
+    opacity: 0;
+    translate: 18% 0;
+  }
+}
+.ks-film-leader {
+  flex: none;
+  align-self: center;
+  padding: 0 0.5rem 0 0.2rem;
+  color: #e0a84e;
+  font:
+    600 0.7rem/1.2 ui-monospace,
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+.ks-film-frame {
+  position: relative;
+  flex: none;
+  height: clamp(6.5rem, 22vh, 10rem);
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0d0906;
+  scroll-snap-align: center;
+  transition:
+    translate 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+.ks-film-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ks-film-frame i {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.1rem;
+  color: #e0a84e;
+  font:
+    600 0.6rem ui-monospace,
+    monospace;
+  text-shadow: 0 1px 2px #000;
+}
+.ks-film-frame svg {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  color: #e9836f;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.ks-film-frame:hover,
+.ks-film-frame:focus-visible {
+  translate: 0 -3px;
+}
+.ks-film-frame:focus-visible {
+  outline: 3px solid #e8c46d;
+  outline-offset: 2px;
+}
+.ks-film-frame[aria-pressed='true'] {
+  translate: 0 -5px;
+  box-shadow:
+    0 0 0 3px #e8c46d,
+    0 8px 16px rgb(0 0 0 / 0.6);
+}
+.ks-film-slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem 1rem 0;
+  border: 1px solid #c9b88f;
+  border-radius: 4px;
+  padding: 0.55rem 0.7rem;
+  background: #f4ecd9;
+  font-size: 0.85rem;
+}
+.ks-film-slip-tabs {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.ks-film-slip-tabs button {
+  border: 1px solid #b9a57d;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.78rem;
+}
+.ks-film-slip-tabs button[aria-pressed='true'] {
+  border-color: #65715d;
+  background: #87917b;
+  color: #17271f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks-film-strip {
+    animation: none;
+  }
+  .ks-film-frame {
+    transition: none;
+  }
+}

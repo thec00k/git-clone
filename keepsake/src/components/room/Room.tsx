@@ -298,7 +298,8 @@ export function Room() {
               return;
             }
             if (id === 'archive') {
-              go('archive');
+              if (scene) scene.openArchive();
+              else go('archive');
               return;
             }
             if (id === 'map') {

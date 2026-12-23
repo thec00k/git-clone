@@ -35,7 +35,7 @@ import {
 } from './sceneGeometry';
 const DRAWER_OPEN_Z = 0.26;
 /** Local +Z of `ks_archive_drawer` — toward the chair, into the room. */
-const ARCHIVE_DRAWER_OPEN_Z = 0.34;
+export const ARCHIVE_DRAWER_OPEN_Z = 0.34;
 const ARCHIVE_FALLBACK = new THREE.Vector3(1.22, 0, -1.805);
 
 import {useReducedMotion} from '../../hooks/useReducedMotion';
