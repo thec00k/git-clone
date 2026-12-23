@@ -5,8 +5,8 @@ export const roomAssets = {
     "high": "/room/woodland-study/woodland-study.glb?v=635683d0d617"
   },
   "beachfront": {
-    "balanced": "/room/beachfront/beachfront.glb?v=ddd06adee352",
-    "high": "/room/beachfront/beachfront.high.glb?v=d7ecdaf91af5"
+    "balanced": "/room/beachfront/beachfront.glb?v=a9ae19589ad6",
+    "high": "/room/beachfront/beachfront.high.glb?v=cf05e05a45e5"
   },
   "cyberpunk": {
     "balanced": "/room/cyberpunk/cyberpunk.glb?v=e8c08c06b53e",
