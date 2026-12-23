@@ -9,8 +9,8 @@ export const roomAssets = {
     "high": "/room/beachfront/beachfront.high.glb?v=d7ecdaf91af5"
   },
   "cyberpunk": {
-    "balanced": "/room/cyberpunk/cyberpunk.glb?v=e8c08c06b53e",
-    "high": "/room/cyberpunk/cyberpunk.glb?v=e8c08c06b53e"
+    "balanced": "/room/cyberpunk/cyberpunk.glb?v=787db700196d",
+    "high": "/room/cyberpunk/cyberpunk.glb?v=787db700196d"
   },
   "sky-castle": {
     "balanced": "/room/sky-castle/sky-castle.glb?v=37a767383f22",

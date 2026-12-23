@@ -354,7 +354,8 @@
       "id": "neon-city-room",
       "files": [
         "public/room/cyberpunk/*.glb",
-        "art/cyberpunk/cyberpunk.blend"
+        "art/cyberpunk/cyberpunk.blend",
+        "art/cyberpunk/textures/*"
       ],
       "kind": "model",
       "status": "documented",
@@ -380,7 +381,7 @@
         "licences/proof/polyhaven-textures/polyhaven-pages-2026-10-11.md"
       ],
       "source": "https://polyhaven.com/license",
-      "notes": "Owner confirmed on 2026-10-11 that the shared furniture was built in the owner's own Blender sessions with the Blender MCP assistant (docs/provenance-trace-2026-10-11.md)."
+      "notes": "Owner confirmed on 2026-10-11 that the shared furniture was built in the owner's own Blender sessions with the Blender MCP assistant (docs/provenance-trace-2026-10-11.md). On 2026-12-23 art/cyberpunk/dressing.py added the room dressing (rug, duct, glyph sign, posters, equipment cases, plant, jacket); every shape is built in that script and its pictures (art/cyberpunk/textures/) are drawn by art/cyberpunk/generate-textures.py. Its lettering is made-up glyphs. No downloaded or generated-by-service assets."
     },
     {
       "id": "hide-rug-fur-ai",
