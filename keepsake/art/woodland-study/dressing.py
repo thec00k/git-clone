@@ -341,12 +341,13 @@ for i, (w, t, d, cloth, roty) in enumerate([(.16, .034, .225, '#7a3b30', .06), (
 crock('Dressing', (WALL_L + .105, 1.603, -1.13), .058, .13)
 stems('Dressing', (WALL_L + .105, 1.70, -1.13), 11, .30, .07, lin('#b89a58'), 2.6)
 
-# --- 3b. Prints: three of different sizes off-centre on the left wall by the hearth, and the largest
-# on the window wall over the archive cabinet, below where the optional bear mount hangs (y 1.91 up).
+# --- 3b. Prints: three of different sizes off-centre on the left wall by the hearth, and a wide one
+# on the window wall left of the window, below where the optional deer mount hangs (y 1.91 up). The wall
+# right of the window is left for the photo clothesline (HungPhotos.tsx).
 frame('Dressing', (WALL_L, 1.93, 1.36), .28, .56, sheet(768, 512, 256, 512))
 frame('Dressing', (WALL_L, 2.06, 1.80), .2, .32, sheet(0, 512, 320, 512), wood='oak', bar=.02)
 frame('Dressing', (WALL_L, 1.68, 1.78), .2, .2, sheet(320, 512, 256, 256), bar=.022)
-frame('Dressing', (1.52, 1.585, -2.07), .6, .45, sheet(512, 0, 512, 384), heading=-math.pi / 2)
+frame('Dressing', (-1.92, 1.64, -2.07), .48, .36, sheet(512, 0, 512, 384), heading=-math.pi / 2)
 
 # --- 3c. Right wall: a canoe paddle toward the door end, crossed snowshoes below it ---------------
 # The grip points at the window; the back-right corner by the window is left clear for the photo clothesline.
