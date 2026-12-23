@@ -62,6 +62,18 @@ export const VISTAS: Partial<Record<DotRoom, Vista>> = {
     front: {rate: 34, cap: 56},
     actorsTop: 170,
   },
+  beachfront: {
+    w: 640,
+    h: 260,
+    horizon: 160,
+    k: 260,
+    lift: 0.2,
+    down: [84, 100],
+    trees: {rate: 3, cap: 56},
+    ground: {far: 2, near: 52, rows: 100, cap: 56},
+    front: {rate: 34, cap: 56},
+    actorsTop: 138,
+  },
 };
 /** The canvas the painters are working on. The worker sets it before a scene is painted. */
 export let W: number = PANEL.w; // 248

@@ -59,7 +59,7 @@ const ROOMS: Record<
     top: 55,
     cardZ: -3,
     solid: false,
-    still: 12, // sandpipers probing the sand, the crab on its way
+    still: 12.5, // sandpipers probing the sand, the crab on its way, the sloop off the lighthouse
   },
   // sky-castle build.py: round opening, centre (-0.15, 2.015), radius 0.9
   'sky-castle': {
