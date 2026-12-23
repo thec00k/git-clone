@@ -170,11 +170,6 @@ try {
         await p.mouse.move(10, 300);
         await p.waitForTimeout(800);
       }
-      await menu();
-      await button('Reading corner').click();
-      await menu();
-      await p.waitForTimeout(1600);
-      await shot('beanbag');
       await button('Open scrapbook').click();
       await p.waitForTimeout(300);
       await shot('opening');

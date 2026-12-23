@@ -15,10 +15,6 @@ const WORKBENCH_VIEW = {
   target: new THREE.Vector3(-0.15, 0.78, -1.72),
 };
 
-const READING_VIEW = {
-  position: new THREE.Vector3(0.25, 1.32, 0.45),
-  target: new THREE.Vector3(-1.9, 0.45, 1.35),
-};
 /** Straight down on the oak. Open `?look=desk` to check contact. */
 const DESK_OVERHEAD_VIEW = {
   position: new THREE.Vector3(-0.15, 2.05, -1.72),
@@ -86,7 +82,6 @@ export function EyeCamera({
   seated,
   touring,
   viewRevision,
-  reading = false,
   workbench = false,
   displayCase = false,
   studyView = null,
@@ -97,7 +92,6 @@ export function EyeCamera({
   seated: boolean;
   touring: boolean;
   viewRevision: number;
-  reading?: boolean;
   workbench?: boolean;
   displayCase?: boolean;
   /** Standing over the open archive drawer. The framed photo on the cabinet can still be looked at from here. */
@@ -147,8 +141,7 @@ export function EyeCamera({
         : null,
     [studyPose],
   );
-  const authored =
-    !!studyCamera && !workbench && !photoView && !displayCase && !reading && !touring && !seated;
+  const authored = !!studyCamera && !workbench && !photoView && !displayCase && !touring && !seated;
   const aim = useMemo(() => ({matrix: new THREE.Matrix4(), quaternion: new THREE.Quaternion()}), []);
   const scratch = useMemo(
     () => ({forward: new THREE.Vector3(), right: new THREE.Vector3(), target: new THREE.Vector3()}),
@@ -184,13 +177,7 @@ export function EyeCamera({
   // Desk, corkboard and bookshelf are the three walking-eye faces. Only moves between them get the timed
   // glide, including the welcome tour turning to the place each step names.
   const faceMode =
-    !photoView &&
-    !workbench &&
-    !(displayCase && !touring) &&
-    !(reading && !touring) &&
-    !overhead &&
-    !seated &&
-    !authored;
+    !photoView && !workbench && !(displayCase && !touring) && !overhead && !seated && !authored;
   const previousFace = useRef<{face: RoomFace; faceMode: boolean} | null>(null);
   const glide = useRef<{
     elapsed: number;
@@ -204,15 +191,13 @@ export function EyeCamera({
       ? WORKBENCH_VIEW
       : displayCase && !touring
         ? DISPLAY_CASE_VIEW
-        : reading && !touring
-          ? READING_VIEW
-          : overhead
-            ? DESK_OVERHEAD_VIEW
-            : seated && face === 'front'
-              ? SEATED_VIEW
-              : authored
-                ? studyCamera!
-                : FACE_VIEW[face]);
+        : overhead
+          ? DESK_OVERHEAD_VIEW
+          : seated && face === 'front'
+            ? SEATED_VIEW
+            : authored
+              ? studyCamera!
+              : FACE_VIEW[face]);
   // The display-case pose is authored above eye height to frame all four shelves.
   const framed = view === DISPLAY_CASE_VIEW;
 

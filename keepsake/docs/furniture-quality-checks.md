@@ -5,7 +5,7 @@ The September 8 review exposed gaps in the earlier load-and-toggle checks. A thu
 1. Inspect the editable Blender source and exported model. Check the underside, joints, open tube ends, normals, UVs, real thickness and contact with supporting surfaces. Reopen the saved source.
 2. Equip the item in Woodland and Beachfront, both alone and with the other alternatives. Preserve the original room choice and personal data; use isolated browser profiles for automated checks.
 3. Check occupied bounds, not parent bounds containing unrelated children. Rugs must exclude trim and retain plausible thickness. Tabletop contact must use the top surface, not a raised tray rim. Knobs and handles must physically meet the case.
-4. Inspect the whole room, desk, shelf and reading corner. Verify floor/wall clearance, drawer closure, camera/printer/book separation, and seat direction. Check the fully opened book and seated chair as well as their resting positions.
+4. Inspect the whole room, desk, shelf and beanbag. Verify floor/wall clearance, drawer closure, camera/printer/book separation, and seat direction. Check the fully opened book and seated chair as well as their resting positions.
 5. Review day and night with the ceiling light on and off. Lamps should glow at the shade/diffuser and illuminate their surroundings. Concealed shelf lights should illuminate spines without a bright exposed line.
 6. Test mouse selection on the visible object, including every neighboring spine, the blank book, hover, pull-out, Put back and keyboard activation. Highlighted objects must stay readable. Check points again after animation.
 7. Capture opening and closing mid-motion, and test reduced motion. Check page/cover separation in the cover's own coordinates throughout the motion.

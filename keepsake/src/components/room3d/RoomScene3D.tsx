@@ -99,16 +99,11 @@ export function RoomScene3D({
     return () => document.removeEventListener('visibilitychange', change);
   }, []);
   const [viewRevision, setViewRevision] = useState(0);
-  const [reading, setReading] = useState(false);
   const [displayCase, setDisplayCase] = useState(false);
   const [binderOpen, setBinderOpen] = useState(false);
-  useEffect(() => {
-    if (roomFace !== 'front' || touring) setReading(false);
-  }, [roomFace, touring]);
   const lookAt = (face: RoomFace) => {
     setStudyView(null);
     setDisplayCase(false);
-    setReading(false);
     setSeated(false);
     setShopOpen(false);
     setRoomFace(face);
@@ -172,7 +167,6 @@ export function RoomScene3D({
 
   const sit = useCallback(() => {
     setRoomFace('front');
-    setReading(false);
     setSeated(true);
     onGo('book');
   }, [setRoomFace, onGo]);
@@ -387,7 +381,6 @@ export function RoomScene3D({
             displayCase={displayCase}
             drawerView={drawerView}
             workbench={atWorkbench}
-            reading={reading}
             face={roomFace}
             seated={seated}
             touring={touring}
@@ -401,7 +394,6 @@ export function RoomScene3D({
           onView={v => {
             setStudyView(v);
             setDisplayCase(false);
-            setReading(false);
             setSeated(false);
             setShopOpen(false);
             setRoomFace('front');
@@ -443,18 +435,10 @@ export function RoomScene3D({
           onDisplayCase={() => {
             setRoomFace('right');
             setSeated(false);
-            setReading(false);
             setDisplayCase(true);
             setViewRevision(v => v + 1);
           }}
           onLibrary={() => onGo('shelf')}
-          onReading={() => {
-            setDisplayCase(false);
-            setRoomFace('front');
-            setSeated(false);
-            setReading(true);
-            setViewRevision(v => v + 1);
-          }}
           seated={seated}
           environment={environment}
           onBook={() => onGo('book')}

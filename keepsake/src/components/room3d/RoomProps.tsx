@@ -1,6 +1,7 @@
 import {useWorkbench} from '../../store/workbench';
 import {PhotoSurface} from './MemoryObjects';
 import {MAX_FRAME_SECONDS, motionFactor, MOTION} from '../../lib/motion';
+import {useRoomLetter} from './DiscoveryObject';
 import {FurniturePrinter} from './FurniturePrinter';
 import {useActiveRoom} from './useActiveRoom';
 import {useApp} from '../../store/appStore';
@@ -718,6 +719,8 @@ export function ChairSit({
 }) {
   const chair = useMemo(() => scene.getObjectByName(CHAIR_OBJECT), [scene]);
   const center = useMemo(() => (chair ? objectAnchor(chair, 0.48) : null), [chair]);
+  // The sit dot would lie right over a letter on the cushion. The chair itself can still be clicked.
+  const letterOnSeat = useRoomLetter()?.place.id === 'chair';
 
   if (!chair || !center) return null;
 
@@ -738,7 +741,7 @@ export function ChairSit({
         <boxGeometry args={[0.5, 0.72, 0.5]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {!seated && (
+      {!seated && !letterOnSeat && (
         <FacedHtml point={center} position={[0, 0.04, 0]}>
           <button
             type="button"

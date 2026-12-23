@@ -1,7 +1,7 @@
 import {BOOKSHELF_WINDOW_SHIFT} from './furnitureLayout';
 import {Html} from '@react-three/drei';
-import {useFrame} from '@react-three/fiber';
-import {useMemo, useRef} from 'react';
+import {useFrame, useThree, type RootState} from '@react-three/fiber';
+import {useEffect, useMemo, useRef} from 'react';
 import * as THREE from 'three';
 import {renderedMesh, visibleBounds} from './furnitureContact';
 import {useApp} from '../../store/appStore';
@@ -23,6 +23,27 @@ const scratch = {
   meshes: [] as THREE.Mesh[],
   hits: [] as THREE.Intersection[],
 };
+const NOTE = 'Keepsake_DiscoveryNote';
+/** Above every other room label (drei's default range tops out at 16777271). */
+const NOTE_Z_RANGE = [33554542, 0];
+const isNote = (o: THREE.Object3D | null): boolean => !!o && (o.name === NOTE || isNote(o.parent));
+/** The chair, guestbook and others have invisible click areas larger than themselves. A note inside or behind one wins. */
+const noteFirst: RootState['events']['filter'] = hits =>
+  hits.some(h => isNote(h.object))
+    ? hits.filter(h => ((h.object as THREE.Mesh).material as THREE.Material | undefined)?.opacity !== 0)
+    : hits;
+
+/** The letter lying in the room right now and where, or null when there is none to pick up. */
+export function useRoomLetter() {
+  const {state} = useApp();
+  const {isVisitor, touring} = useNav();
+  const letter = activeDiscovery(state);
+  if (!letter || isVisitor || touring || discoveryState(state).frequency === 'off') return null;
+  const inBook =
+    !!letter.guestEntryId && (letter.delivery === 'book' || discoveryState(state).guestNotesOnDesk === false);
+  return {letter, inBook, place: PLACES.find(p => p.id === (inBook ? 'guestbook' : letter.location))!};
+}
+
 export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
   const note = useRef<THREE.Group>(null);
   const ray = useMemo(() => new THREE.Raycaster(), []);
@@ -51,13 +72,18 @@ export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
     note.current.position.set(p.x, y + 0.002, p.z);
     note.current.rotation.set(-Math.PI / 2, 0, 0.18);
   });
-  const {state, update} = useApp();
-  const {isVisitor, touring, setDiscoveryOpen} = useNav();
-  const letter = activeDiscovery(state);
-  if (!letter || isVisitor || touring || discoveryState(state).frequency === 'off') return null;
-  const inBook =
-    !!letter.guestEntryId && (letter.delivery === 'book' || discoveryState(state).guestNotesOnDesk === false);
-  const place = PLACES.find(p => p.id === (inBook ? 'guestbook' : letter.location))!;
+  const setEvents = useThree(s => s.setEvents);
+  useEffect(() => {
+    setEvents({filter: noteFirst});
+    return () => setEvents({filter: undefined});
+  }, [setEvents]);
+  // Only the room itself can hide a note, not the invisible click areas around the furniture.
+  const occluders = useMemo(() => [{current: scene}], [scene]);
+  const {update} = useApp();
+  const {setDiscoveryOpen} = useNav();
+  const found = useRoomLetter();
+  if (!found) return null;
+  const {letter, inBook, place} = found;
   const open = () => {
     update(s => discover(s, letter.id, Date.now()));
     setDiscoveryOpen(letter.id);
@@ -65,6 +91,7 @@ export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
   if (inBook)
     return (
       <group
+        name={NOTE}
         position={[...GUESTBOOK_BOOK_NOTE]}
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={e => {
@@ -86,7 +113,7 @@ export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
             ))}
           </group>
         ))}
-        <Html center position={[0, 0, 0.04]}>
+        <Html center zIndexRange={NOTE_Z_RANGE} position={[0, 0, 0.04]}>
           <button
             className="ks-discovery-hit"
             aria-label={`Read guestbook message from ${letter.author}`}
@@ -99,7 +126,7 @@ export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
     );
   return (
     <group
-      name="Keepsake_DiscoveryNote"
+      name={NOTE}
       ref={note}
       position={[
         place.position[0],
@@ -110,6 +137,12 @@ export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
       onClick={e => {
         e.stopPropagation();
         if (e.delta < 4) open();
+      }}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = '';
       }}
     >
       <mesh>
@@ -153,7 +186,7 @@ export function DiscoveryObject({scene}: {scene: THREE.Object3D}) {
           <meshStandardMaterial color="#ac8c49" roughness={0.75} metalness={0.15} />
         </mesh>
       )}
-      <Html center occlude position={[0, 0, 0.015]}>
+      <Html center occlude={occluders} zIndexRange={NOTE_Z_RANGE} position={[0, 0, 0.015]}>
         <button
           className="ks-discovery-hit"
           aria-label={`${letter.author ? `Postcard from ${letter.author}` : letter.reward ? REWARDS[letter.reward]?.title : 'Folded letter'} · ${place.label}`}

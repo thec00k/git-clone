@@ -56,7 +56,6 @@ export function RoomControls({
   onLook,
   onDrawer,
   onMusic,
-  onReading,
   onLibrary,
   onDoor,
   onDisplayCase,
@@ -74,7 +73,6 @@ export function RoomControls({
   onLook: (face: RoomFace) => void;
   onDrawer: () => void;
   onMusic: () => void;
-  onReading: () => void;
   onLibrary: () => void;
   onDoor: () => void;
   onDisplayCase: () => void;
@@ -197,10 +195,6 @@ export function RoomControls({
                   <button onClick={action(() => onLook('left'))}>
                     <MapPinned size={16} />
                     Memory wall
-                  </button>
-                  <button onClick={action(onReading)}>
-                    <Armchair size={16} />
-                    Reading corner
                   </button>
                   <button onClick={action(onDisplayCase)}>
                     <Archive size={16} />
