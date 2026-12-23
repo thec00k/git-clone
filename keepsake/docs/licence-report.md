@@ -134,7 +134,7 @@ Status meanings: **unverified**: Origin or licence unknown, or contains such par
 
 ### neon-city-room
 
-- **Files:** 6 (1 shipped, 3.9 MB shipped)
+- **Files:** 6 (1 shipped, 2.8 MB shipped)
 - **Author / origin:** Keepsake project (art/cyberpunk/build.py, built in Blender for Keepsake; furniture remodel and room materials by art/cyberpunk/blade-remodel.py, procedural textures made by that script); textures by Poly Haven (mixed)
 - **Licence:** Original geometry; textures CC0 from Poly Haven
 - **Next action:** Save dated copies of the Poly Haven pages listed in licences/proof/polyhaven-textures/ to move this to verified.

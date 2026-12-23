@@ -2,7 +2,9 @@
 A few large moves that carry their own value contrast in a dark room (a patterned rug, a hung duct, a
 glyph sign, posters), then a small number of hero pieces. One more pass on cyberpunk.blend; safe to re-run:
 
-    /tmp/bl/bin/python art/cyberpunk/dressing.py      (or blender -b --factory-startup -P ...)
+    python3 art/cyberpunk/generate-textures.py        (only when the pictures change)
+    blender -b --factory-startup -P art/cyberpunk/dressing.py
+    python3 art/pipeline/shrink-textures.py public/room/cyberpunk/cyberpunk.glb
     node scripts/publish-cyberpunk.mjs
 
 All coordinates are Three.js metres (x, y up, z); everything is static and nothing here is interactive.
@@ -270,26 +272,42 @@ for x0, out in [(RUG[0], -1), (RUG[1], 1)]:
         z += random.uniform(.013, .017)
 part('Rug', 'rug', bm)
 
-# --- 2. Hung duct along the right wall, above the bookshelf (overhead) ------------------------------
-# It hangs 18 cm off the wall on drop rods from the two ceiling beams, so the corner neon runs up behind it.
-DX, DY, DW, DH = 2.17, 2.70, .30, .26
+# --- 2. Hung duct: along the right wall above the bookshelf, round the corner and over the door ----
+# It hangs 18 cm off the walls on drop rods, so the corner neon and the ceiling ring run behind and above it.
+# It stops short of the left wall, where the corner neon stands.
+DX, DY, DZ, DW, DH = 2.17, 2.70, 1.87, .30, .26
 STEEL, STEEL_LIGHT, SHADOW = lin('#7b8399'), lin('#9aa1b6'), lin('#0c0d16')
-joints = [-2.125, -1.62, -.55, .52, 1.59, 2.125]
-for i, (a, b) in enumerate(zip(joints, joints[1:])):
-    k = (.94, 1.04, .98, 1.06, .92)[i]
-    part('Neon_Dressing', 'gloss', box((DX, DY, (a + b) / 2), (DW, DH, b - a - .004), .012), tone=tuple(c * k for c in STEEL))
-for z in joints:
-    part('Neon_Dressing', 'gloss', box((DX, DY, z), (DW + .05, DH + .05, .026), .005, seg=1), tone=STEEL_LIGHT)
-for z in (-1.42, 1.42):
-    part('Neon_Dressing', 'gloss', box((DX, DY - DH / 2 - .008, z), (DW + .1, .012, .04), .003, seg=1), tone=STEEL_LIGHT)
+def duct(a, b, along, shade):
+    """One length between two joints, with a flange at `a`. `along` is 'z' (right wall) or 'x' (door wall)."""
+    mid, run = (a + b) / 2, abs(b - a) - .004
+    if along == 'z':
+        part('Neon_Dressing', 'gloss', box((DX, DY, mid), (DW, DH, run), .012), tone=tuple(c * shade for c in STEEL))
+        part('Neon_Dressing', 'gloss', box((DX, DY, a), (DW + .05, DH + .05, .026), .005, seg=1), tone=STEEL_LIGHT)
+    else:
+        part('Neon_Dressing', 'gloss', box((mid, DY, DZ), (run, DH, DW), .012), tone=tuple(c * shade for c in STEEL))
+        part('Neon_Dressing', 'gloss', box((a, DY, DZ), (.026, DH + .05, DW + .05), .005, seg=1), tone=STEEL_LIGHT)
+def hanger(x, z, along, top):
+    sx, sz = (DW + .1, .04) if along == 'z' else (.04, DW + .1)
+    part('Neon_Dressing', 'gloss', box((x, DY - DH / 2 - .008, z), (sx, .012, sz), .003, seg=1), tone=STEEL_LIGHT)
     for s in (-1, 1):
-        part('Neon_Dressing', 'gloss', sweep([(DX + s * (DW / 2 + .035), DY - DH / 2 - .012, z), (DX + s * (DW / 2 + .035), 3.04, z)], .005, 6), tone=STEEL, angle=80)
-# Louvred grille on the room side.
-GZ = (-.34, .28)
-part('Neon_Dressing', 'gloss', box((DX - DW / 2 - .004, DY, sum(GZ) / 2), (.012, .19, GZ[1] - GZ[0]), .004, seg=1), tone=STEEL_LIGHT)
-part('Neon_Dressing', 'matte', box((DX - DW / 2 - .0105, DY, sum(GZ) / 2), (.002, .15, GZ[1] - GZ[0] - .04)), tone=SHADOW)
-for k in range(6):
-    part('Neon_Dressing', 'gloss', box((DX - DW / 2 - .016, DY - .0625 + k * .025, sum(GZ) / 2), (.022, .004, GZ[1] - GZ[0] - .04), rotz=-.6), tone=STEEL_LIGHT)
+        px, pz = (x + s * (DW / 2 + .035), z) if along == 'z' else (x, z + s * (DW / 2 + .035))
+        part('Neon_Dressing', 'gloss', sweep([(px, DY - DH / 2 - .012, pz), (px, top, pz)], .005, 6), tone=STEEL, angle=80)
+def grille(c, along, length):
+    """Louvred grille on the room side of a run, centred at `c` along it."""
+    def place(bm):  # built for the right-wall run, whose room side faces -x
+        return move(bm, (DX, DY, c)) if along == 'z' else move(turn(bm, roty=-math.pi / 2), (c, DY, DZ))
+    part('Neon_Dressing', 'gloss', place(box((-DW / 2 - .004, 0, 0), (.012, .19, length), .004, seg=1)), tone=STEEL_LIGHT)
+    part('Neon_Dressing', 'matte', place(box((-DW / 2 - .0105, 0, 0), (.002, .15, length - .04))), tone=SHADOW)
+    for k in range(6):
+        part('Neon_Dressing', 'gloss', place(box((-DW / 2 - .016, -.0625 + k * .025, 0), (.022, .004, length - .04), rotz=-.6)), tone=STEEL_LIGHT)
+for (a, b), shade in zip([(-2.125, -1.62), (-1.62, -.55), (-.55, .52), (.52, DZ - .19)], (.94, 1.04, .98, 1.06)):
+    duct(a, b, 'z', shade)
+part('Neon_Dressing', 'gloss', box((DX, DY, DZ), (DW + .04, DH + .04, DW + .04), .014), tone=tuple(c * .9 for c in STEEL))  # the corner box
+for (a, b), shade in zip([(DX - DW / 2 - .02, .93), (.93, -.3), (-.3, -1.02)], (1.0, .93, 1.05)):
+    duct(a, b, 'x', shade)
+part('Neon_Dressing', 'gloss', box((-1.02, DY, DZ), (.026, DH + .05, DW + .05), .005, seg=1), tone=STEEL_LIGHT)  # end cap
+hanger(DX, -1.42, 'z', 3.04); hanger(DX, 1.2, 'z', 3.15); hanger(1.3, DZ, 'x', 3.15); hanger(-.66, DZ, 'x', 3.15)
+grille(-.03, 'z', .62); grille(.32, 'x', .5)
 
 # --- 3. Glyph sign on the window wall, between the window and the honeycomb lights -----------------
 SX, SY, SW, SH, WALL_W = 1.29, 1.98, .27, 1.06, -2.13
