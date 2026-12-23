@@ -918,7 +918,7 @@ const lightning = (t: number, weather: Weather) =>
   weather === 'rain' && hash(Math.floor(t * 6) * 1.7) > 0.985;
 
 /** The middle air and the cloud sea: drifting clouds, birds, and the weather. */
-function paintSea(sea: Buf, s: Scenery, t: number, season: Season, phase: Phase, weather: Weather) {
+function paintSea(sea: Buf, s: Scenery, t: number, phase: Phase, weather: Weather) {
   const light = LIGHT[phase];
   sea.set(s.sea);
   for (let i = 0; i < 4; i++) {
@@ -973,8 +973,8 @@ function paintSea(sea: Buf, s: Scenery, t: number, season: Season, phase: Phase,
         y = (hash(i * 7.7) * H + t * (150 + hash(i) * 60)) % H;
       for (let j = 0; j < 5; j++) tint(sea, x + j * 0.3, y + j, [214, 230, 244], 0.6, true);
     }
-  if (weather === 'snow' || (season === 'winter' && weather === 'clear'))
-    for (let i = 0; i < (weather === 'snow' ? 280 : 100); i++)
+  if (weather === 'snow')
+    for (let i = 0; i < 280; i++)
       put(
         sea,
         (hash(i * 1.3) * W + 7 * Math.sin(t * 0.5 + i)) % W,
@@ -1057,7 +1057,7 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
   }
   keepKey = keepNow;
 
-  paintSea(sea, s, t, season, phase, weather);
+  paintSea(sea, s, t, phase, weather);
   paintFront(front, s, t, season, phase, clear);
 
   actors.set(s.actors);

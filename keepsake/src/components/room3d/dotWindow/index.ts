@@ -5,6 +5,7 @@
  * The still scenery is painted once per season and time of day (scenery.ts); each tick copies it and adds
  * everything that moves. All motion is scripted from the clock, so a given `t` always paints the same frame.
  */
+import type {Weather} from './kit';
 import type {Phase} from '../../room/RoomFurniture';
 import {deerParts, drawAnimal, foxParts, groundShadow, rabbitParts, type DrawOpts} from './creatures';
 import {
@@ -498,9 +499,10 @@ function paintAnimals(near: Buf, actors: Buf, boxes: Float32Array, s: Scenery, m
   jobs.forEach((j, id) => j.run(id));
 }
 
-function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase) {
+function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase, weather: Weather) {
   const night = phase === 'night';
   if (season === 'winter') {
+    if (weather !== 'snow') return;
     const far = grade(hex('#e8f0fa'), phase, 0),
       close = night ? ([214, 226, 246] as RGB) : grade(hex('#ffffff'), phase, 0);
     for (let i = 0; i < 330; i++) {
@@ -595,7 +597,7 @@ let actorsBefore = true;
  * (canvas width, rows from VISTA.actorsTop down). Returns where the animals are, and whether the far layer
  * was repainted: it only holds sky, slow clouds and the mountains, so it is redone three times a second.
  */
-export function paintDotScene(buffers: Buf[], t: number, season: Season, phase: Phase) {
+export function paintDotScene(buffers: Buf[], t: number, season: Season, phase: Phase, weather: Weather) {
   const key = season + phase;
   if (cache?.key !== key) cache = {key, scenery: buildScenery(season, phase), mats: materials(season, phase)};
   const {scenery: s, mats} = cache;
@@ -613,7 +615,7 @@ export function paintDotScene(buffers: Buf[], t: number, season: Season, phase: 
   paintWater(near, s, t);
   paintAnimals(near, actors, boxes, s, mats, t);
   swayCopy(front, s.front, s.frontSway, t, 3.2);
-  paintAir(near, front, t, season, phase);
+  paintAir(near, front, t, season, phase, weather);
   // With no animal about, now or last tick, the animals' layer is still empty and need not be sent again.
   const actorsNow = boxes.some(v => v > 0);
   const skip = [...(farChanged ? [] : [0]), ...(actorsNow || actorsBefore ? [] : [4])];
