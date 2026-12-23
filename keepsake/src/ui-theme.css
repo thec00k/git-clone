@@ -55,8 +55,7 @@
   border-radius: 12px;
 }
 :is(.ks-panel, .ks-room-menu-panel, .ks-binder-controls) :is(h1, h2, h3),
-.ks-room-menu-organized header strong,
-.ks-room-name h2 {
+.ks-room-menu-organized header strong {
   font-family: var(--ks-ui-heading);
   font-weight: var(--ks-ui-heading-weight);
   line-height: 1.25;
@@ -216,9 +215,14 @@
   color: var(--ks-ui-paper);
 }
 :is(.ks-workbench-cover-panel, .ks-shelf-preview, .ks-workbench-cover-actions) .ks-tool,
-.ks-photo-printer-dialog .is-primary {
+.ks-photo-printer-dialog .is-primary,
+.ks-import-dialog button.is-primary {
   background: var(--ks-ui-panel);
   color: var(--ks-ui-paper);
+}
+.ks-workbench-cover-actions .ks-tool:not(.ks-tool--accent) {
+  background: transparent;
+  color: var(--ks-ui-ink);
 }
 .ks-editor-toolbar .ks-tool {
   min-height: 44px;
@@ -252,7 +256,7 @@
   margin: 0 8px 0 0;
   vertical-align: middle;
 }
-.ks-spotify-dock:not(.is-on-crt),
+.ks-spotify-dock,
 .ks-archive-bar {
   font-family: var(--ks-ui-font);
   background: var(--ks-ui-panel);
@@ -345,11 +349,11 @@
   background: var(--ks-ui-paper);
   color: var(--ks-ui-panel);
 }
-.ks-settings section {
+.ks-settings > section {
   border-color: var(--ks-ui-border);
   padding-top: 16px;
 }
-.ks-settings section > p {
+.ks-settings > section > p {
   font-size: 13px;
   color: var(--ks-ui-muted);
   line-height: 1.6;
@@ -359,7 +363,7 @@
   color: var(--ks-ui-paper);
   padding: 10px 0;
 }
-.ks-settings details {
+.ks-settings details:not(.ks-learn-more) {
   border-top: 1px solid var(--ks-ui-border);
   margin-top: 16px;
 }
@@ -467,7 +471,7 @@
 @media (max-width: 600px) {
   .ks-settings {
     padding: 16px;
-    max-height: calc(100dvh - 24px);
+    height: calc(100dvh - 32px);
   }
   .ks-settings nav .ks-tool {
     font-size: 12px;
@@ -565,6 +569,14 @@
   outline: 3px solid #2a1c14;
   outline-offset: -6px;
 }
+/* The scrapbook keeps its cover form and waiting photos on the right. */
+.ks-feedback-tab[data-view='book'] {
+  right: auto;
+  left: 0;
+  border: 2px solid #fff6e0;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
 /* On phones it lies flat: under the header in the room and scrapbook, clear of the page-turn arrows and
    markers, and lower down on the list pages, clear of their buttons. */
 @media (max-width: 760px) {
@@ -574,8 +586,11 @@
     padding: 8px 14px;
     writing-mode: horizontal-tb;
   }
-  .ks-feedback-tab:is([data-view='room'], [data-view='book']) {
+  .ks-feedback-tab[data-view='room'] {
     top: 164px;
+  }
+  .ks-feedback-tab[data-view='book'] {
+    top: 84px;
   }
   /* The map's form fills the width, so the tab sits above the header there. */
   .ks-feedback-tab[data-view='atlas'] {
@@ -667,9 +682,6 @@ html:has(.ks-room--chamber) {
   .ks-room--chamber > header {
     padding-block: 6px;
   }
-  .ks-room--chamber .ks-room-name {
-    display: none;
-  }
   .ks-room-controls {
     bottom: 8px;
     padding: 4px;
@@ -677,15 +689,6 @@ html:has(.ks-room--chamber) {
   .ks-room-menu-panel {
     bottom: calc(100% + 8px);
     max-height: calc(100dvh - 132px);
-  }
-  body:has(.ks-room--chamber) .ks-spotify-dock:not(.is-on-crt) {
-    top: 6px;
-    bottom: auto;
-    left: 150px;
-    z-index: 31;
-    width: 210px;
-    max-height: calc(100dvh - 76px);
-    overflow-y: auto;
   }
   .ks-feedback-tab,
   .ks-feedback-tab:is([data-view='room'], [data-view='book']) {

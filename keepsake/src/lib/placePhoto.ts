@@ -10,7 +10,7 @@ const WIDTHS = [42, 34, 27];
 
 /**
  * Puts a photo straight onto a page, in a clear space. Tries the pages the person is looking at (in the order given),
- * then the rest of the book, then a new page at the end. Never covers what is already there. Null when the book is full.
+ * then the rest of the book, then a new page at the end. The title page is left alone. Never covers what is already there. Null when the book is full.
  */
 export function placePhoto(
   book: Scrapbook,
@@ -46,7 +46,8 @@ export function placePhoto(
   const first = lookingAt.map(id => book.pages.findIndex(p => p.id === id)).filter(i => i >= 0);
   for (const index of new Set([...first, ...book.pages.keys()])) {
     const page = book.pages[index];
-    if (page.elements.filter(e => e.type === 'photo').length >= MAX_PHOTOS_PER_PAGE) continue;
+    if (page.titlePage || page.elements.filter(e => e.type === 'photo').length >= MAX_PHOTOS_PER_PAGE)
+      continue;
     for (const w of WIDTHS) {
       const el = element(page, w);
       const spot = findSpot(page, el, aspectOf);

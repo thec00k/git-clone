@@ -51,8 +51,14 @@ export function MusicSettings() {
   }
   return (
     <>
-      <RoomMusicPreferences />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Music">
+        <button
+          className="ks-tool"
+          aria-pressed={environment.musicProvider === 'lofi'}
+          onClick={() => setEnvironment({musicProvider: 'lofi', musicOn: true})}
+        >
+          Mellow Skies
+        </button>
         <button
           className="ks-tool"
           aria-pressed={environment.musicProvider === 'ambient'}
@@ -76,12 +82,12 @@ export function MusicSettings() {
         </button>
       </div>
       {environment.musicProvider === 'lofi' ? (
-        <p className="my-3 text-sm">
-          Mellow Skies by Purrple Cat · the full album plays in order. Use the player below to pause or skip a
-          song.
-        </p>
+        <div ref={attach} className="ks-crt-player-slot" />
       ) : environment.musicProvider === 'soundcloud' ? (
-        <SoundCloudSetup />
+        <>
+          <SoundCloudSetup />
+          {environment.soundCloudUrl && <div ref={attach} className="ks-crt-player-slot mt-3" />}
+        </>
       ) : environment.musicProvider !== 'spotify' ? (
         <>
           <button className="ks-tool" onClick={() => setEnvironment({musicOn: !environment.musicOn})}>
@@ -93,7 +99,6 @@ export function MusicSettings() {
             value={environment.volume}
             onChange={v => setEnvironment({volume: v})}
           />
-          <p className="mt-3 text-sm text-paper/60">A soft pad for quiet afternoons. Works offline.</p>
         </>
       ) : (
         <>
@@ -114,10 +119,6 @@ export function MusicSettings() {
           </div>
           {error && <p role="alert">{error}</p>}
           {id && <div ref={attach} className="ks-crt-player-slot mt-3" data-crt-player />}
-          <p className="mt-3 text-xs text-paper/60">
-            Playback and availability are handled by Spotify. Use the player’s own controls; if it cannot
-            load, open the playlist in Spotify or reload it.
-          </p>
           <details className="mt-4">
             <summary className="cursor-pointer text-sm text-paper/70">
               Choose from your Spotify account
@@ -154,6 +155,7 @@ export function MusicSettings() {
           </details>
         </>
       )}
+      <RoomMusicPreferences />
     </>
   );
 }

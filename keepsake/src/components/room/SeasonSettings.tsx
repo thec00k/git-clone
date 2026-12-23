@@ -1,6 +1,7 @@
 import {useApp} from '../../store/appStore';
 import {useSeasonal} from '../../hooks/useSeasonal';
 import {HOLIDAY_IDS, HOLIDAY_TITLE, SEASONS} from '../../lib/seasons';
+import {LearnMore} from '../LearnMore';
 import type {Hemisphere, HolidayId, Season} from '../../types/app';
 
 const label = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -37,7 +38,7 @@ export function SeasonSettings() {
       </div>
       <p className="text-sm my-2" role="status">
         {fixed
-          ? `Your room stays in ${environment.season}, whatever the date. Holidays are paused.`
+          ? `Always ${environment.season}. Holidays are paused.`
           : `Following the calendar: ${today.season}${today.holiday ? ` · ${HOLIDAY_TITLE[today.holiday]}` : ''}.`}
       </p>
       {!fixed && (
@@ -57,9 +58,9 @@ export function SeasonSettings() {
               </button>
             ))}
           </div>
-          <p className="text-sm my-2">
-            Auto uses your device's time zone. Keepsake never asks for your location.
-          </p>
+          <LearnMore>
+            <p>Auto uses your device's time zone. Keepsake never asks for your location.</p>
+          </LearnMore>
           <details className="my-2">
             <summary>Holidays</summary>
             {HOLIDAY_IDS.map(id => (

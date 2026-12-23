@@ -50,13 +50,10 @@ export function OfflineRoom() {
   }
   return (
     <details className="my-4">
-      <summary>Offline access on this device</summary>
-      <p>
-        This prepares the current room and local books. It is not cloud backup or cross-device
-        synchronization.
-      </p>
+      <summary>Use offline</summary>
+      <p>Saves this room and its books for when you have no connection. It is not a backup.</p>
       <button className="ks-tool" disabled={busy} onClick={() => void prepare()}>
-        Prepare current room offline
+        Make this room work offline
       </button>
       <button
         className="ks-tool"
@@ -70,7 +67,7 @@ export function OfflineRoom() {
             .catch(() => setStatus('Could not remove offline assets.'))
         }
       >
-        Remove prepared assets
+        Remove offline copy
       </button>
       <p role="status">{status}</p>
     </details>

@@ -37,8 +37,8 @@ export function fitPhotoRows(ratios: number[], obstacles: Rect[] = []): Rect[] |
   }
   return null;
 }
-/** Roughly the part of the page an element covers, in page percent, with a little air around it. */
-/** `aspect` is a photo's width over height; without it a photo is taken to be square. */
+/** Roughly the part of the page an element covers, in page percent, with a little air around it.
+    `aspect` is a photo's width over height; without it a photo is taken to be square. */
 export const elementRect = (e: PageElement, aspect?: number): Rect => ({
   x: e.x,
   y: e.y,
@@ -59,7 +59,7 @@ export function photoRows(page: Page, archive: ArchivePhoto[]): Page | null {
     // Page aspect is 3:4; allow for frame padding, including its deeper lower border.
     return 0.75 / Math.max(0.1, aspect) + (p.frame === 'polaroid' ? 0.22 : 0.06);
   });
-  const obstacles: Rect[] = page.elements.filter(e => e.type !== 'photo').map(elementRect);
+  const obstacles: Rect[] = page.elements.filter(e => e.type !== 'photo').map(e => elementRect(e));
   if (page.titlePage) obstacles.push({x: 50, y: 50, w: 86, h: 42});
   const positions = fitPhotoRows(ratios, obstacles);
   if (!positions) return null;

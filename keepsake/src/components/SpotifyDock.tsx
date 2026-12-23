@@ -1,53 +1,31 @@
 import {SpotifyVolume} from './SpotifyVolume';
 import {SpotifyEmbed} from './SpotifyEmbed';
-import {useLayoutEffect, useState} from 'react';
-import {ChevronDown, ChevronUp, ExternalLink, Music, Square, Play, Pause} from 'lucide-react';
+import {useState} from 'react';
+import {ExternalLink, Music, Square, Play, Pause} from 'lucide-react';
 import {useApp} from '../store/appStore';
 import {useCrtPlayerSlot} from '../store/spotifyUi';
+import {usePlayerPlace} from '../hooks/usePlayerPlace';
 import {playlistEmbedId} from '../lib/spotify';
+/** Keeps playing while hidden. It shows only in the sound settings, which open from the CRT or the Room menu. */
 export function SpotifyDock() {
   const {environment, activeBook, setEnvironment} = useApp();
   const {slot, controls, nowPlaying} = useCrtPlayerSlot();
-  const [box, setBox] = useState<{top: number; left: number; width: number} | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const place = usePlayerPlace(slot);
   const [reload, setReload] = useState(0);
   const embedId = activeBook?.playlistUri ? playlistEmbedId(activeBook.playlistUri) : null;
-  const onCrt = !!slot && !!embedId;
-  useLayoutEffect(() => {
-    if (!slot) return;
-    const measure = () => {
-      const r = slot.getBoundingClientRect();
-      setBox({top: r.top, left: r.left, width: r.width});
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(slot);
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
-    };
-  }, [slot]);
   if (environment.musicProvider !== 'spotify' || !embedId) return null;
-  const visible = onCrt || expanded;
   return (
     <section
       data-music-controls
-      className={`ks-spotify-dock${onCrt ? ' is-on-crt' : ''}${visible ? ' is-expanded' : ''}`}
+      className="ks-spotify-dock"
+      hidden={!slot}
       aria-label="Spotify music player"
-      style={onCrt && box ? {top: box.top, left: box.left, width: box.width, bottom: 'auto'} : undefined}
-      data-player-home={onCrt ? 'crt' : 'dock'}
+      style={place}
     >
       <div className="ks-music-dock-bar">
-        <button
-          aria-label={expanded ? 'Collapse Spotify player' : 'Expand Spotify player'}
-          aria-expanded={visible}
-          onClick={() => setExpanded(v => !v)}
-        >
-          <Music size={15} /> Spotify {visible ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-        </button>
+        <span>
+          <Music size={15} /> Spotify
+        </span>
         {controls && environment.musicOn && (
           <button aria-label="Toggle Spotify playback" title="Play or pause" onClick={controls.toggle}>
             {nowPlaying && !nowPlaying.paused ? <Pause size={14} /> : <Play size={14} />}
@@ -72,9 +50,9 @@ export function SpotifyDock() {
           <ExternalLink size={15} />
         </a>
       </div>
-      <div className="ks-music-player-body" hidden={!visible}>
+      <div className="ks-music-player-body">
         {environment.musicOn ? (
-          <SpotifyEmbed key={`${embedId}-${reload}`} id={embedId} height={onCrt ? 352 : 152} />
+          <SpotifyEmbed key={`${embedId}-${reload}`} id={embedId} height={352} />
         ) : (
           <button className="ks-music-start" onClick={() => setEnvironment({musicOn: true})}>
             Open player

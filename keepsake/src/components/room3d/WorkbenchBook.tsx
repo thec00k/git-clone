@@ -378,15 +378,15 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
                       <p>{visible && activeBook ? activeBook.title : 'This scrapbook is private.'}</p>
                     )}
                     <div className="ks-workbench-cover-actions">
-                      <button className="ks-tool" onClick={() => send('leave')}>
-                        Return to room
-                      </button>
                       <button
                         className="ks-tool ks-tool--accent"
                         disabled={!visible}
                         onClick={() => send('open')}
                       >
                         {binder ? 'Open binder' : 'Open scrapbook'}
+                      </button>
+                      <button className="ks-tool" onClick={() => send('leave')}>
+                        Return to room
                       </button>
                     </div>
                   </>

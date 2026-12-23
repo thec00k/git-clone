@@ -402,7 +402,7 @@ export function BookView({
                 {arrangeNote}
               </p>
             )}
-            <div className="ks-page-target" role="group" aria-label="Page to edit">
+            <div className="ks-page-target" role="group" aria-label="Page to edit" data-drawing={!!drawInk}>
               <span>{drawInk ? 'Drawing on' : 'Adding to'}</span>
               <button
                 type="button"
@@ -473,7 +473,7 @@ export function BookView({
               >
                 <Wand2 size={18} /> <span>Arrange</span>
               </button>
-              <button className="ks-tool" onClick={() => setPrinterOpen(true)}>
+              <button className="ks-tool ks-wide-tool" onClick={() => setPrinterOpen(true)}>
                 <Printer size={17} />{' '}
                 <span>
                   Print<span className="ks-wide-word"> photo</span>

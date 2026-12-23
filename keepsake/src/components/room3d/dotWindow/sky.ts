@@ -891,8 +891,8 @@ export function paintSkyCastle(buffers: Buf[], t: number, season: Season, phase:
         y = (hash(i * 7.7) * H + t * (150 + hash(i) * 60)) % H;
       for (let j = 0; j < 5; j++) tint(front, x + j * 0.3, y + j, [214, 230, 244], 0.6, true);
     }
-  if (weather === 'snow' || (season === 'winter' && clear))
-    for (let i = 0; i < (weather === 'snow' ? 110 : 40); i++) {
+  if (weather === 'snow')
+    for (let i = 0; i < 110; i++) {
       const y = (hash(i * 7.7) * H + t * (9 + hash(i) * 9)) % H,
         x = (hash(i * 1.3) * W + 7 * Math.sin(t * 0.5 + i)) % W;
       put(i % 3 ? near : front, x, y, [255, 255, 255]);

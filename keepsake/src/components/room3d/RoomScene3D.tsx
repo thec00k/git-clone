@@ -41,6 +41,7 @@ export function RoomScene3D({
   onOpenWindow,
   onOpenMusic,
   onOpenDoor,
+  onOpenKeepsakes,
   onGo,
 }: {
   roomFace: RoomFace;
@@ -52,6 +53,7 @@ export function RoomScene3D({
   onOpenWindow: () => void;
   onOpenMusic: () => void;
   onOpenDoor: () => void;
+  onOpenKeepsakes: () => void;
   onGo: (view: 'shelf' | 'atlas' | 'archive' | 'book' | 'guestbook') => void;
 }) {
   const activeRoom = useActiveRoom();
@@ -366,6 +368,7 @@ export function RoomScene3D({
       {!touring && !atWorkbench && (
         <RoomControls
           onSettings={onOpenWindow}
+          onKeepsakes={onOpenKeepsakes}
           onCardBinders={() => setBinderOpen(true)}
           onDisplayCase={() => {
             setRoomFace('right');

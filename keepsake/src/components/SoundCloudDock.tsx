@@ -3,6 +3,7 @@ import {startWithGesture} from '../lib/musicAutoplay';
 import {useEffect, useRef, useState} from 'react';
 import {useApp} from '../store/appStore';
 import {useCrtPlayerSlot} from '../store/spotifyUi';
+import {usePlayerPlace} from '../hooks/usePlayerPlace';
 import {VolumeSlider} from './VolumeSlider';
 interface Widget {
   play: () => void;
@@ -30,6 +31,7 @@ function loadWidget() {
     document.head.append(script);
   }));
 }
+/** Keeps playing while hidden. It shows only in the sound settings, which open from the CRT or the Room menu. */
 export function SoundCloudDock() {
   const {environment} = useApp();
   return environment.musicProvider === 'lofi' ||
@@ -40,10 +42,10 @@ export function SoundCloudDock() {
 function SoundCloudPlayer() {
   const {environment, setEnvironment} = useApp();
   const source = environment.musicProvider === 'lofi' ? MELLOW_SKIES : environment.soundCloudUrl!;
-  const {setNowPlaying, nowPlaying} = useCrtPlayerSlot();
+  const {slot, setNowPlaying, nowPlaying} = useCrtPlayerSlot();
+  const place = usePlayerPlace(slot);
   const frame = useRef<HTMLIFrameElement>(null);
   const widget = useRef<Widget | null>(null);
-  const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
@@ -112,11 +114,15 @@ function SoundCloudPlayer() {
     };
   }, [environment.musicOn, reload, setNowPlaying]);
   return (
-    <section data-music-controls className="ks-spotify-dock is-expanded" aria-label="SoundCloud music player">
+    <section
+      data-music-controls
+      className="ks-spotify-dock"
+      hidden={!slot}
+      style={place}
+      aria-label="SoundCloud music player"
+    >
       <div className="ks-music-dock-bar">
-        <button onClick={() => setExpanded(v => !v)} aria-expanded={expanded}>
-          ♫ SoundCloud · {expanded ? 'Hide' : 'Show'}
-        </button>
+        <span>♫ SoundCloud</span>
         {ready && environment.musicOn && (
           <>
             <button aria-label="Previous SoundCloud track" onClick={() => widget.current?.prev()}>
@@ -138,7 +144,7 @@ function SoundCloudPlayer() {
           {environment.musicOn ? 'Stop' : 'Load player'}
         </button>
       </div>
-      <div hidden={!expanded} className="p-3">
+      <div className="p-3">
         <p className="text-sm">
           {nowPlaying?.title ?? 'Your SoundCloud selection'} · {nowPlaying?.artist ?? 'SoundCloud'}
         </p>
@@ -148,7 +154,7 @@ function SoundCloudPlayer() {
             ref={frame}
             title="Your SoundCloud player"
             width="100%"
-            height="220"
+            height="166"
             allow="autoplay"
             src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(source)}&auto_play=true${source === MELLOW_SKIES ? '&start_track=3' : ''}&show_artwork=false&show_comments=false&show_user=true&show_reposts=false&color=%23758a64`}
             style={{border: 0}}
@@ -176,7 +182,7 @@ function SoundCloudPlayer() {
         {error && (
           <p role="status">The player could not load. Check your connection, or use Ambient music.</p>
         )}
-        <button className="ks-chip" onClick={() => setReload(v => v + 1)}>
+        <button className="ks-tool" onClick={() => setReload(v => v + 1)}>
           Reload player
         </button>
       </div>

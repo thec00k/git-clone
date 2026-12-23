@@ -14,6 +14,7 @@ import {
   Home,
   MapPinned,
   Settings2,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type {Environment} from '../../types/app';
@@ -60,6 +61,7 @@ export function RoomControls({
   onDisplayCase,
   onCardBinders,
   onSettings,
+  onKeepsakes,
 }: {
   seated: boolean;
   environment: Environment;
@@ -77,6 +79,7 @@ export function RoomControls({
   onDisplayCase: () => void;
   onCardBinders: () => void;
   onSettings: () => void;
+  onKeepsakes: () => void;
 }) {
   const room = useActiveRoom();
   const {setEnvironment, activeBook} = useApp();
@@ -105,10 +108,6 @@ export function RoomControls({
   };
   return (
     <>
-      <div className="ks-room-name">
-        <span>YOUR QUIET CORNER</span>
-        <h2>{room.title}</h2>
-      </div>
       <nav className="ks-room-controls" aria-label="Room actions">
         <button className="ks-room-primary" onClick={binderId || activeBook ? onBook : onLibrary}>
           <BookOpen size={17} />
@@ -206,7 +205,7 @@ export function RoomControls({
                     <Archive size={16} />
                     Display case
                   </button>
-                  <button onClick={action(onDoor)}>Exit through the door</button>
+                  <button onClick={action(onDoor)}>The door</button>
                 </>
               )}
               {section === 'Collections' && (
@@ -224,6 +223,10 @@ export function RoomControls({
                       <button onClick={action(() => setDiscoveryOpen('capsule'))}>
                         <ChestIcon />
                         Time capsule
+                      </button>
+                      <button onClick={action(onKeepsakes)}>
+                        <Sparkles size={16} />
+                        Keepsakes found
                       </button>
                       <button onClick={action(() => setPrinterOpen(true))}>
                         <Printer size={16} />

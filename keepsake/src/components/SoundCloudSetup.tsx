@@ -7,33 +7,7 @@ export function SoundCloudSetup() {
   const [error, setError] = useState('');
   return (
     <>
-      <details className="mb-4">
-        <summary>A softer room playlist · Mellow Skies</summary>
-        <p className="my-2 text-sm">
-          Purrple Cat’s piano, ambient and lo-fi collection. Ten tracks, including Warm Horizon, Gentle
-          Breeze, Secret Of The Forest and Field Of Fireflies.
-        </p>
-        <button
-          className="ks-tool"
-          onClick={() => {
-            setEnvironment({musicProvider: 'lofi', musicOn: true});
-          }}
-        >
-          Try Mellow Skies
-        </button>
-        <p className="mt-2 text-xs">
-          Music by{' '}
-          <a href="https://purrplecat.bandcamp.com/album/mellow-skies" target="_blank" rel="noreferrer">
-            Purrple Cat
-          </a>{' '}
-          ·{' '}
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
-            CC BY-SA 4.0
-          </a>{' '}
-          · unmodified SoundCloud stream.
-        </p>
-      </details>
-      <p className="mb-3 text-sm">Bring a public SoundCloud profile, track or playlist into your room.</p>
+      <p className="mb-3 text-sm">Paste a public profile, track or playlist link.</p>
       <form
         className="flex gap-2"
         onSubmit={e => {
@@ -70,10 +44,6 @@ export function SoundCloudSetup() {
           Remove saved link
         </button>
       )}
-      <p className="mt-3 text-sm text-paper/60">
-        Saved in this room. Use the player below for playback. Account sign-in and private libraries will be
-        available after the server connection is added.
-      </p>
     </>
   );
 }
