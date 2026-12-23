@@ -125,7 +125,7 @@ try {
   await button('Drawer shop').click();
   await button('Windowsill').click();
   for (const kind of ['cat', 'car', 'flower']) {
-    await p.getByRole('button', {name: `Buy Hologram ${kind} for 0 stamps`, exact: true}).click();
+    await p.getByRole('button', {name: `Add Hologram ${kind}`, exact: true}).click();
     await p.waitForTimeout(100);
     assert.equal(
       await sceneRead("return s.scene.getObjectByName('Neon_Hologram_'+arg)?.visible", kind),
@@ -191,12 +191,9 @@ try {
   await p.screenshot({path: 'art/demo-work/neon-right.png'});
   await sceneRead("window.dispatchEvent(new CustomEvent('ks-frame-view',{detail:null}));");
   await button('Take a seat').click();
-  await p.locator('.ks-room3d[data-workbench="cover"]').waitFor();
-  await button('Open scrapbook').click();
   await p.locator('.ks-room3d[data-workbench="editing"]').waitFor();
   await p.screenshot({path: 'art/demo-work/neon-book.png'});
   await button('Close book').click();
-  await button('Return to room').click();
   assert.deepEqual(errors, []);
   console.log(
     'PASS Neon City: 3 selectable holograms, animated CRT-linked map, scrapbook open/close, no page errors.',

@@ -45,7 +45,7 @@ try {
   assert.deepEqual(await signs(), ['Neon_Cherry_Sign']);
   await button('Drawer shop').click();
   await button('Extras').click();
-  await button('Buy Red heart neon sign for 0 stamps').click();
+  await button('Add Red heart neon sign').click();
   assert.deepEqual(await signs(), ['Neon_Heart_Sign']);
   assert.equal(await button('Red heart neon sign is on the wall').isDisabled(), true);
   await button('Close the drawer').click();

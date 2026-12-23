@@ -309,7 +309,12 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
             }
           >
             {binder ? (
-              <CardBinders key={binder.id} initialId={binder.id} frame={EditorSurface} onClose={goDesk} />
+              <CardBinders
+                key={binder.id}
+                initialId={binder.id}
+                frame={EditorSurface}
+                onClose={() => send('close')}
+              />
             ) : (
               <BookView
                 frame={EditorSurface}

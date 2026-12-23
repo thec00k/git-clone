@@ -54,19 +54,13 @@ try {
       await shot(phase);
     }
     await p.goto(base + '/?time=day');
-    await button('Take a seat').click();
-    await p.locator('[data-workbench=cover]').waitFor();
-    await button('Open scrapbook').click();
-    await p.locator('[data-workbench=editing]').waitFor();
     await button('Drawer shop').click();
-    const pack = p.locator('[data-pack="keepsake-field"]');
-    await pack.getByRole('button', {name: 'Add to tin · included'}).click();
-    await pack.locator('.ks-sticker-owned').waitFor();
-    await shot('stickers');
     await button('Creative extras').click();
     await p.getByRole('button', {name: /Woodland field study/}).click();
     await p.getByRole('status').filter({hasText: 'Woodland field study is in your files'}).waitFor();
     await button('Close the drawer').click();
+    await button('Take a seat').click();
+    await p.locator('[data-workbench=editing]').waitFor();
     await button('Right page').click();
     await p.locator('.ks-book-pages-menu>summary').click();
     const paper = p.getByLabel('Paper for selected page');
@@ -82,7 +76,9 @@ try {
     assert.equal(await p.locator('.ks-workbench-pages .ks-page').last().getAttribute('data-paper'), 'dots');
     await button('Redo').click();
     await button('Stickers').click();
+    await p.getByLabel('Sticker pack').selectOption('keepsake-field');
     await button('Add sticker Oak leaf').click();
+    await button('Done').click();
     await shot('paper');
     await button('Export or print this book').click();
     assert.ok((await p.locator('.ks-print-page .ks-paper-decoration').count()) > 0);
@@ -96,7 +92,6 @@ try {
       const {parseRoomBackup, serializeRoom} = await import('/src/lib/roomBackup.ts');
       return parseRoomBackup(serializeRoom(await loadState()));
     });
-    assert.ok(saved.ownedStickerPacks.includes('keepsake-field'));
     assert.equal(saved.stamps, 12, 'Included artwork does not spend stamps');
     assert.ok(saved.archive.some(a => a.src === '/artwork/woodland-fern-v1.png'));
     assert.ok(

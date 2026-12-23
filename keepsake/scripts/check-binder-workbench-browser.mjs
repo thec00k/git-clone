@@ -43,6 +43,8 @@ try {
     await b('Create a new book').focus();
     await p.keyboard.press('Enter');
     await b('Card binder').press('Enter');
+    await phase('editing');
+    await b('View cover').press('Enter');
     await phase('cover');
     console.log(room + ' cover ready');
     await p.getByLabel('Binder title', {exact: true}).fill('Collected cards');
@@ -98,7 +100,7 @@ try {
     await b('Open binder').waitFor();
     await p.locator('.ks-room-menu>summary').press('Enter');
     await p.getByRole('tab', {name: 'Places', exact: true}).press('Enter');
-    await b('Exit through the door').press('Enter');
+    await b('The door').press('Enter');
     await b('Tidy up room').press('Enter');
     await p.getByText(/Every scrapbook and card binder is back on the bookshelf/).waitFor();
     await b('Stay in the room').press('Enter');
@@ -108,7 +110,7 @@ try {
     await b('Open card binder: Collected cards').focus();
     await p.keyboard.press('Enter');
     await b('Read at desk').press('Enter');
-    await phase('cover');
+    await phase('editing');
     assert.deepEqual(errors, []);
     console.log(
       'PASS ' + room + ': grouped menu, new binder from shelf, cover, 20 images, paging, close and reopen.',

@@ -40,6 +40,8 @@ try {
     const phase = value => p.locator(`.ks-room3d[data-workbench="${value}"]`).waitFor();
     await p.goto(base);
     await button('Take a seat').click();
+    await phase('editing');
+    await button('Edit cover and title page').click();
     await phase('cover');
     await p.getByLabel('Book title', {exact: true}).fill('Workbench test');
     await button('Open scrapbook').click();
@@ -78,6 +80,8 @@ try {
       book.pages.some(page => page.elements.some(e => e.type === 'stroke')),
       'Ink is saved on the real page',
     );
+    await button('Close book').click();
+    await phase('room');
     await button('Drawer shop').click();
     await button('Furniture').click();
     await p.getByLabel('Furniture category').selectOption('desk');
@@ -85,10 +89,6 @@ try {
     await button('Place in room').click();
     await p.getByRole('status').filter({hasText: 'Placed in your room'}).waitFor();
     await button('Close the drawer').click();
-    await button('Close book').click();
-    await phase('cover');
-    await button('Return to room').click();
-    await phase('room');
     await p.waitForTimeout(700);
     await p.reload();
     await button('Open scrapbook').waitFor();
@@ -104,6 +104,8 @@ try {
     await button('Open scrapbook: Workbench test').focus();
     await p.keyboard.press('Enter');
     await button('Read at desk').click();
+    await phase('editing');
+    await button('Edit cover and title page').click();
     await phase('cover');
     assert.equal(await p.getByLabel('Book title', {exact: true}).inputValue(), 'Workbench test');
     await button('Return to room').click();
@@ -113,6 +115,8 @@ try {
     await button('Create a new book').focus();
     await p.keyboard.press('Enter');
     await button('Scrapbook').click();
+    await phase('editing');
+    await button('Edit cover and title page').click();
     await phase('cover');
     await p.getByLabel('Book title', {exact: true}).waitFor();
     const created = await p.evaluate(async count => {

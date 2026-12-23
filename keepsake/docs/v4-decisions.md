@@ -1,6 +1,6 @@
 # September 9 v4 decisions
 
-- Keep stamp currency as an intentional exception to Bible v4. Cosmetic purchases do not complete achievements.
+- Stamps are hidden and everything in the drawer is free (owner's decision, December 23, 2026). Saved balances stay in room data and backups. Adding cosmetics does not complete achievements.
 - Add Firewatch as a lighting/environment reference with higher priority than inFAMOUS Second Son. Retain Edith Finch, LittleBigPlanet, Life is Strange and Sly Cooper.
 - Keep existing music providers and selections. Plan optional theme-specific lo-fi playlists, with source/licensing checks before adding tracks.
 - Bookshelf: curated displayed books, searchable full library, and reversible archiving. Search results use the existing cover-to-desk sequence. User approved this direction; implementation remains pending.

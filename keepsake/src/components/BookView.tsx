@@ -448,16 +448,12 @@ export function BookView({
                 </button>
               </div>
               <button className="ks-tool ks-tool--accent" onClick={() => setDialog('photos')}>
-                <ImagePlus size={18} />{' '}
-                <span>
-                  <span className="ks-wide-word">Add </span>photo
-                </span>
+                <ImagePlus size={18} /> <span className="ks-wide-word">Add photo</span>
+                <span className="ks-narrow-word">Photo</span>
               </button>
               <button className="ks-tool" onClick={() => targetPageId && sb.addCaption(targetPageId)}>
-                <Type size={18} />{' '}
-                <span>
-                  <span className="ks-wide-word">Add </span>caption
-                </span>
+                <Type size={18} /> <span className="ks-wide-word">Add caption</span>
+                <span className="ks-narrow-word">Caption</span>
               </button>
               <button
                 className="ks-tool"
@@ -474,10 +470,7 @@ export function BookView({
                 <Wand2 size={18} /> <span>Arrange</span>
               </button>
               <button className="ks-tool ks-wide-tool" onClick={() => setPrinterOpen(true)}>
-                <Printer size={17} />{' '}
-                <span>
-                  Print<span className="ks-wide-word"> photo</span>
-                </span>
+                <Printer size={17} /> <span>Print photo</span>
               </button>
               <details
                 className="ks-book-pages-menu"
@@ -527,6 +520,7 @@ export function BookView({
                     <Trash2 size={16} /> Delete this spread
                   </button>
                   <p>Deleted a spread by mistake? Use Undo.</p>
+                  <MemoryTrails key={sb.book.id} />
                   <SpreadOverview
                     pages={sb.pages}
                     current={sb.spread}
@@ -661,7 +655,6 @@ export function BookView({
             </p>
           </div>
         </div>
-        {sb.book && !turn && overlay(<MemoryTrails key={sb.book.id} />)}
         {showNotes &&
           sb.book &&
           overlay(

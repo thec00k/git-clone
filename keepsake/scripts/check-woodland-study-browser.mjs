@@ -115,6 +115,7 @@ try {
   await p.getByLabel('Season', {exact: true}).selectOption('autumn');
   await p.getByLabel('Light', {exact: true}).selectOption('dusk');
   await button('Take a seat').click();
+  await button('Edit cover and title page').click();
   await p.locator('.ks-room3d[data-workbench=cover]').waitFor();
   await p.getByLabel('Book title', {exact: true}).fill('Woodland proof memory');
   await button('Open scrapbook').click();
@@ -137,8 +138,6 @@ try {
   await button('Undo').click();
   check('Live scrapbook opens, edits its title, turns pages, drags a photo and undoes the change.');
   await button('Close book').click();
-  await p.locator('.ks-room3d[data-workbench=cover]').waitFor();
-  await button('Return to room').click();
   await p.locator('.ks-room3d[data-workbench=room]').waitFor();
   const memorySnapshot = async () =>
     p.evaluate(async () => {
@@ -216,8 +215,6 @@ try {
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   check('Portrait uses its own three poses with no horizontal page overflow, including reduced motion.');
   await button('Open scrapbook').click();
-  await p.locator('.ks-room3d[data-workbench=cover]').waitFor();
-  await button('Open scrapbook').click();
   await p.locator('.ks-room3d[data-workbench=editing]').waitFor();
   await p.locator('.ks-workbench-pages .ks-el[aria-label=Photograph]').last().waitFor();
   await p.waitForTimeout(800);
@@ -234,8 +231,6 @@ try {
     'Open pages fit within portrait width',
   );
   await button('Close book').click();
-  await p.locator('.ks-room3d[data-workbench=cover]').waitFor();
-  await button('Return to room').click();
   await p.locator('.ks-room3d[data-workbench=room]').waitFor();
   check('Portrait scrapbook editor opens and returns to the room.');
   report.metrics = {

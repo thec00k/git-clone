@@ -72,8 +72,8 @@ try {
     'Moonlit mountain poster',
   ])
     await p.getByText(title, {exact: true}).waitFor();
-  await button('Buy Cherry neon sign for 0 stamps').click();
-  await button('Buy Snake maze poster for 0 stamps').click();
+  await button('Add Cherry neon sign').click();
+  await button('Add Snake maze poster').click();
   assert.equal(await button('Cherry neon sign is on the wall').isDisabled(), true);
   assert.equal(await button('Snake maze poster is on the wall').isDisabled(), true);
   await button('Close the drawer').click();

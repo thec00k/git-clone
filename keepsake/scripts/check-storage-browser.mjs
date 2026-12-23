@@ -5,19 +5,14 @@ import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
-// The 3D room opens the book in two steps (desk hotspot, then the card's button); the hotspot sits under the
-// canvas, so click it in the page instead of at its screen position.
+// The desk hotspot sits under the canvas, so click it in the page instead of at its screen position.
 async function openBook(page) {
-  const open = () =>
-    page.evaluate(() => {
-      const buttons = [...document.querySelectorAll('button')].filter(
-        b => (b.getAttribute('aria-label') ?? b.textContent.trim()) === 'Open scrapbook',
-      );
-      buttons.at(-1)?.click();
-    });
-  await open();
-  await page.getByRole('button', {name: 'Return to room', exact: true}).waitFor();
-  await open();
+  await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll('button')].filter(
+      b => (b.getAttribute('aria-label') ?? b.textContent.trim()) === 'Open scrapbook',
+    );
+    buttons.at(-1)?.click();
+  });
 }
 
 // The flat room has a "Room settings" button; the 3D room opens the same panel from its window hotspot.
@@ -228,8 +223,6 @@ try {
     .getByRole('button', {name: /^(Close book|Return to the desk)$/})
     .first()
     .click();
-  // Closing the 3D book lands on its cover; one more step returns to the room.
-  await page.getByRole('button', {name: 'Return to room', exact: true}).click();
   await openSettings(page);
   await page.getByRole('button', {name: 'Storage', exact: true}).click();
   await page.getByRole('status').filter({hasText: 'All changes saved on this device.'}).waitFor();
