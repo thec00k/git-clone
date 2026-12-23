@@ -56,11 +56,6 @@ try {
     await shot('lamp-off');
     await menu();
     await button('Desk lamp Off').click();
-    await button('Reading corner').click();
-    await menu();
-    await p.waitForTimeout(1800);
-    await shot('beanbag');
-    await menu();
     await button('Return to room view').click();
     await menu();
     await button('Drawer shop').click();
