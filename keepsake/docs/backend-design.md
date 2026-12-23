@@ -73,7 +73,8 @@ Then, in the Supabase dashboard under Authentication → URL Configuration, set 
 6. Deploy `supabase/functions/purge-trash` and run it once a day. It deletes the Storage files of photos that have been in the trash for 30 days and raw uploads never processed, then the trashed rows (`purge_trash()`). Storage files cannot be deleted with SQL (Supabase's `protect_objects_delete`), which is why it is a function. To schedule it, turn on the `pg_cron` and `pg_net` extensions (Database → Extensions), store the service role key in Vault as `service_role_key`, then run:
    `select cron.schedule('purge-trash', '17 3 * * *', $$select net.http_post(url := 'https://<project-ref>.supabase.co/functions/v1/purge-trash', headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')))$$);`
    Do not schedule `purge_trash()` on its own: that deletes the rows and leaves their files behind.
-7. Cloudflare Pages for the site; the `_headers` CSP already allows `*.supabase.co`; switch the CSP from report-only to enforcing.
+7. Apply `20261222000003_blocked_list.sql` and deploy `supabase/functions/delete-account` (JWT required) before sign-in is switched on for the site; the settings page calls both.
+8. Cloudflare Pages for the site; the `_headers` CSP already allows `*.supabase.co`; switch the CSP from report-only to enforcing.
 
 ## Running the tests locally
 Needs Postgres 15+ and `psql`: `PGHOST=localhost PGUSER=postgres keepsake/supabase/tests/run.sh`. It creates and drops its own database.

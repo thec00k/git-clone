@@ -172,3 +172,10 @@ export async function resetTo(meta: Partial<Meta>): Promise<void> {
     for (const [k, v] of Object.entries(meta)) tx.objectStore('meta').put(v, k);
   });
 }
+
+/** Forgets the account this device was backed up to (it was deleted). The room is in another database. */
+export async function forgetAccount(): Promise<void> {
+  await run(['meta', 'outbox', 'ids'], 'readwrite', tx => {
+    for (const name of ['meta', 'outbox', 'ids']) tx.objectStore(name).clear();
+  });
+}
