@@ -33,7 +33,8 @@ export type DotRoom = 'woodland' | 'beachfront' | 'sky-castle' | 'cyberpunk';
  * off the bottom. Layer slides are dots per metre the camera stands to the side of the window, each with a
  * cap: `trees` for the second layer, `ground` for the third (sheared by row, `far` at the treeline to `near`
  * `rows` below it; equal rates slide it as one sheet), `front` for the fourth. The animals' own layer covers
- * the canvas from row `actorsTop` to the bottom.
+ * the canvas from row `actorsTop` to the bottom. `once` leaves the second and fourth layers unrepeated past
+ * the canvas edges, for a scene whose landmarks must not turn up twice.
  */
 export type Vista = {
   w: number;
@@ -46,6 +47,7 @@ export type Vista = {
   ground: {far: number; near: number; rows: number; cap: number};
   front: {rate: number; cap: number};
   actorsTop: number;
+  once?: boolean;
 };
 /** Most animals a vista can show at once (the shader's loop length). */
 export const MAX_ACTORS = 6;
@@ -73,6 +75,21 @@ export const VISTAS: Partial<Record<DotRoom, Vista>> = {
     ground: {far: 2, near: 52, rows: 100, cap: 56},
     front: {rate: 34, cap: 56},
     actorsTop: 138,
+  },
+  // No ground here: the "treeline" is the far edge of the cloud sea, a little above eye level so the sea
+  // shows over the sill of the round window.
+  'sky-castle': {
+    w: 520,
+    h: 360,
+    horizon: 302,
+    k: 260,
+    lift: 0.045,
+    down: [46, 56],
+    trees: {rate: 6, cap: 12},
+    ground: {far: 10, near: 58, rows: 48, cap: 56},
+    front: {rate: 34, cap: 56},
+    actorsTop: 182,
+    once: true,
   },
 };
 /** The canvas the painters are working on. The worker sets it before a scene is painted. */
