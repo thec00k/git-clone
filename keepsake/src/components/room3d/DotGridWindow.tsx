@@ -68,7 +68,7 @@ const ROOMS: Record<
     top: 53,
     cardZ: -3,
     solid: true,
-    still: 88, // the sky spirit crossing in front of the castle
+    still: 909.5, // the sky spirit swimming up to the citadel, the heron on the ledge
   },
   // cyberpunk window.py: rounded opening, centre (-0.15, 1.85), half size 0.94 x 0.71
   cyberpunk: {
@@ -159,6 +159,7 @@ uniform vec4 uBox[${MAX_ACTORS}];      // each animal: left, top, right, bottom 
 uniform float uBoxSlide[${MAX_ACTORS}]; // whole dots
 uniform float uActorsTop;
 uniform float uActorsRows;
+uniform float uOnce;     // 1: the trees and front layers are not repeated past the canvas edges
 varying vec3 vWorld;
 
 // Past its left and right edges the picture repeats mirrored, so a glancing view finds more country, not an
@@ -171,6 +172,9 @@ vec4 texel(sampler2D tex, float x, float y) {
 vec4 layer(sampler2D tex, float x, float y) {
   return y < 0.0 ? vec4(0.0) : texel(tex, x, y);
 }
+vec4 single(sampler2D tex, float x, float y) {
+  return uOnce > 0.5 && (x < 0.0 || x >= uCanvas.x) ? vec4(0.0) : layer(tex, x, y);
+}
 
 void main() {
   vec3 ray = vWorld - cameraPosition;
@@ -182,7 +186,7 @@ void main() {
   vec2 g = vec2(uCanvas.x * 0.5 + uView.x * t.x, uHorizon + down);
   vec2 cell = floor(g);
   vec3 c = texel(uFar, cell.x, cell.y).rgb;
-  vec4 tr = layer(uTrees, cell.x + uSlide.x, cell.y);
+  vec4 tr = single(uTrees, cell.x + uSlide.x, cell.y);
   c = mix(c, tr.rgb, tr.a);
   // The meadow slides more the nearer it is: a shear by row, like the floor of a side-scrolling game.
   float rate = mix(uGround.y, uGround.z, clamp((cell.y - uHorizon) / uGroundRows, 0.0, 1.0));
@@ -200,7 +204,7 @@ void main() {
       break;
     }
   }
-  vec4 f = layer(uFront, cell.x + uSlide.y, cell.y);
+  vec4 f = single(uFront, cell.x + uSlide.y, cell.y);
   c = mix(c, f.rgb, f.a);
 
   // Round dot on a dark ground, as in the other rooms.
@@ -270,6 +274,7 @@ export function DotGridWindow({
           uBoxSlide: {value: new Float32Array(MAX_ACTORS)},
           uActorsTop: {value: vista?.actorsTop},
           uActorsRows: {value: DOT_H - (vista?.actorsTop ?? 0)},
+          uOnce: {value: vista?.once ? 1 : 0},
           uFar: {value: textures[0]},
           uTrees: {value: textures[1]},
           uNear: {value: textures[2]},
