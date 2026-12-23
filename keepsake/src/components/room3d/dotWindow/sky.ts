@@ -59,6 +59,12 @@ const LEDGE = [331, E + 9, 96, 17] as const;
 const FALL = 115;
 /** The sun and moon stand to the right of the citadel at every hour, so the light always comes from there. */
 const LIGHT: Record<Phase, Light> = {...LIGHTS, dusk: [0.75, -0.4]};
+/** The sea is lit more softly, so each billow shows a bright crest over a shaded body, not a white disc. */
+const SEA_LIGHT = {
+  day: [0.34, -0.5],
+  dusk: [0.52, -0.28],
+  night: [0.31, -0.48],
+} as const;
 const SKY: Record<Phase, Stops> = {
   day: [
     [0, '#2c6fd0'],
@@ -120,6 +126,7 @@ type Scenery = {
   actors: Buf;
   boxes: Float32Array;
   cloudRamp: Ramp;
+  seaRamp: Ramp;
   farCloud: Ramp;
   fall: Ramp;
   koi: Ramp[];
@@ -329,6 +336,8 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     ? ramp(['#c8d0d8', '#a4aebc', '#808c9c', '#606c80'], phase)
     : ramp(['#ffffff', '#e8f0fa', '#c4d6ee', '#9cb8e0'], phase);
   const farCloud = cloudRamp.map(c => mix(c, haze, 0.5)) as unknown as Ramp;
+  // The sea is shaded a step deeper than the clouds above it, so its billows keep their form.
+  const seaRamp = grey ? cloudRamp : ramp(['#ffffff', '#d8e5f7', '#aac3e8', '#86a4d6'], phase);
   const crowns = CROWN[snowy ? 'winter' : season];
 
   // Far: the sky, the sun or moon, cloud towers standing on the horizon and a few islets almost lost in haze.
@@ -373,11 +382,11 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
   // filled, because the rows slide against each other.
   const rows = H - E;
   for (let y = E - 1; y < H; y++)
-    for (let x = 0; x < W; x++) put(sea, x, y, mix(cloudRamp[2], haze, 0.8 * (1 - (y - E) / rows)));
+    for (let x = 0; x < W; x++) put(sea, x, y, mix(seaRamp[2], haze, 0.8 * (1 - (y - E) / rows)));
   for (let d = 0, band = 0; d < 1.3; band++) {
     const r = 2.2 + 29 * d ** 1.15,
       wide = 3.2 - 1.6 * Math.min(1, d * 2.5), // far billows are squashed flat by the low view
-      tones = cloudRamp.map(c => mix(c, haze, 0.62 * (1 - Math.min(1, d)) ** 2)) as unknown as Ramp;
+      tones = seaRamp.map(c => mix(c, haze, 0.62 * (1 - Math.min(1, d)) ** 2)) as unknown as Ramp;
     for (let x = -r * hash(band * 3.1), i = 0; x < W + r * wide; i++) {
       const big = 0.75 + 0.9 * hash(band * 7.7 + i) ** 2;
       ball(
@@ -387,7 +396,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
         r * wide * big,
         r * big,
         tones,
-        light,
+        SEA_LIGHT[phase],
       );
       x += r * wide * (0.9 + hash(band * 1.9 + i) * 0.8);
     }
@@ -507,6 +516,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     actors,
     boxes,
     cloudRamp,
+    seaRamp,
     farCloud,
     fall: ramp(['#ffffff', '#c4e4ff', '#8cc4f0', '#5c9cd8'], phase),
     // The sky spirit glows with its own light, so its colours are not darkened at dusk or night.
@@ -552,8 +562,7 @@ function whaleParts(t: number): Part[] {
 let stage: Buf = new Uint8ClampedArray(0);
 /**
  * Draws a creature and blends it into `out` by `alpha`. The spirit and the phoenix are things of light and
- * fire: near the canvas edges they fade in and out of being, so neither is cut off where the picture ends
- * (the citadel's layer) or meets its own reflection (the mirrored repeat of the middle air).
+ * fire: near the canvas edges they fade in and out of being, so neither is cut off where its layer ends.
  */
 function apparition(out: Buf, parts: Part[], o: DrawOpts, reach: number, alpha: number) {
   if (stage.length !== W * H * 4) stage = new Uint8ClampedArray(W * H * 4);
@@ -584,9 +593,10 @@ function koiOut(t: number) {
 }
 
 /**
- * Sky spirit: a long, see-through fish of light that swims through the middle air, in front of the citadel.
- * The body is a chain of segments, each following the head along the same wavy path a moment later, with
- * trailing fins and whiskers. It is blended in thinly, with lights running down its spine.
+ * Sky spirit: a long, see-through fish of light that swims past close by, on the front layer, so it crosses
+ * the citadel quickly as you walk. The body is a chain of segments, each following the head along the same
+ * wavy path a moment later, with trailing fins and whiskers. It is blended in thinly, with lights running
+ * down its spine.
  */
 function paintKoi(out: Buf, s: Scenery, t: number, light: Light, phase: Phase) {
   const N = 15,
@@ -907,11 +917,10 @@ function paintFar(far: Buf, s: Scenery, t: number, season: Season, phase: Phase,
 const lightning = (t: number, weather: Weather) =>
   weather === 'rain' && hash(Math.floor(t * 6) * 1.7) > 0.985;
 
-/** The middle air and the cloud sea: the spirit, drifting clouds, birds, and the weather. */
+/** The middle air and the cloud sea: drifting clouds, birds, and the weather. */
 function paintSea(sea: Buf, s: Scenery, t: number, season: Season, phase: Phase, weather: Weather) {
   const light = LIGHT[phase];
   sea.set(s.sea);
-  paintKoi(sea, s, t, light, phase);
   for (let i = 0; i < 4; i++) {
     const x = ((hash(i * 9.1 + 4) * (W + 180) + t * (0.9 + i * 0.3)) % (W + 180)) - 90;
     cloud(sea, x, E - [12, 122, 206, 164][i], 48 + i * 14, s.cloudRamp, light, 50 + i * 9);
@@ -920,7 +929,15 @@ function paintSea(sea: Buf, s: Scenery, t: number, season: Season, phase: Phase,
   for (let i = 0; i < 9; i++) {
     const x = ((hash(i * 4.3 + 1) * (W + 120) + t * (1.2 + hash(i) * 1.4)) % (W + 120)) - 60;
     const r = 15 + hash(i * 2.7) * 12;
-    ball(sea, x, E + 44 + hash(i * 6.1) * 16 + 2 * Math.sin(t * 0.4 + i), r * 1.6, r, s.cloudRamp, light);
+    ball(
+      sea,
+      x,
+      E + 44 + hash(i * 6.1) * 16 + 2 * Math.sin(t * 0.4 + i),
+      r * 1.6,
+      r,
+      s.seaRamp,
+      SEA_LIGHT[phase],
+    );
   }
   if (phase !== 'night') {
     // Doves in the middle air, and a loose line of cranes high up.
@@ -966,9 +983,10 @@ function paintSea(sea: Buf, s: Scenery, t: number, season: Season, phase: Phase,
       );
 }
 
-/** The front layer: the ledge and the hanging vines in the wind, the heron, and the small things near them. */
+/** The front layer: the ledge and the hanging vines in the wind, the spirit, the heron, and small things near. */
 function paintFront(front: Buf, s: Scenery, t: number, season: Season, phase: Phase, clear: boolean) {
   swayCopy(front, s.front, s.frontSway, t, 2.6);
+  paintKoi(front, s, t, LIGHT[phase], phase);
   paintHeron(front, s, t, LIGHT[phase]);
   if (!clear) return;
   // Butterflies over the ledge by day; moon moths and drifting motes of light after dark.

@@ -68,7 +68,7 @@ const ROOMS: Record<
     top: 53,
     cardZ: -3,
     solid: true,
-    still: 909.5, // the sky spirit swimming up to the citadel, the heron on the ledge
+    still: 910.5, // the sky spirit swimming up to the citadel, the heron on the ledge
   },
   // cyberpunk window.py: rounded opening, centre (-0.15, 1.85), half size 0.94 x 0.71
   cyberpunk: {
