@@ -60,3 +60,36 @@ The ceiling-light switch moved to x=-2.16, safely left of the gathered curtain. 
 CoastalWater.tsx provides a purple/orange/blue dusk gradient, a matching rippled horizon, shallow/deep water colors, small swells, moving shore foam, glints and a sloping beach with wet sand. The Blender scenery preview mirrors the palette and beach slope; the animated shaders run in the app. Coastal lamp and ceiling intensities are gentler. Fish body, tail, fins and eye move together within the bowl. Reduced-motion preferences freeze water/fish motion and make the window settle immediately. Closing the window reduces outside ambience to 28 percent of the selected volume; reopening restores it.
 
 Validated: automated acceptance suite, Beachfront asset/clearance checks, production build, Blender preview, browser dusk/night and seated views, window opening/closing, lamp toggle, and no browser rendering errors. Backups reject invalid window values and preserve the preference across room switches.
+
+## Room dressing (2026-12-23)
+
+The owner found the rooms "an empty box". Walls, ceiling and floor were one pale cream, so Beachfront read as a flat light tone with small furniture in it. `art/beachfront/dressing.py` is one more pass on `beachfront.blend`, run after every other script; it removes what it added before, so it can be run again. Everything it adds is static, nothing is clickable, and no lights were added.
+
+    /tmp/bl/bin/python run.py art/beachfront/beachfront.blend art/beachfront/dressing.py --save   (or open the .blend, run the script, save)
+    BLENDER_BIN=<blender> npm run assets:refresh -- --room beachfront
+    python3 art/pipeline/shrink-textures.py public/room/beachfront/beachfront.glb public/room/beachfront/beachfront.high.glb
+    then record the two files' bytes and sha256 in public/room/beachfront/asset-manifest.json and refresh src/generated/roomAssets.ts (docs/blender-asset-workflow.md)
+
+Large moves:
+
+- **Walls and ceiling** are painted boards laid flat (one `boards` material with a drawn tile, warm white on the walls, whiter on the ceiling), a little darker into the corners and under the ceiling through the `Tone` vertex colour.
+- **Floor**: the 22 plank objects with 22 identical materials are one mesh with one material, in a deeper sun-warmed board that varies from plank to plank.
+- **Rug**: a 2.82 x 2.1 m flat-woven cotton rug, navy, sea-glass and faded coral stripes running towards the window, fringed at the short sides. It keeps the name `Semantic_Rug_oatmeal_linen`, so a rug chosen in the drawer replaces it and the chair stands on it.
+
+Hero pieces (one mesh per material: `Dressing_Weave`, `Dressing_Paint`, `Dressing_Glaze`, `Dressing_Drift`):
+
+- Left wall, window end (x -2.22, z -1.52): a kentia palm, 1.9 m, in a dipped sea-grass basket.
+- Left wall under the map (z -0.38): a sea-grass basket with three rolled towels.
+- Back-left corner: two weathered oars behind the beanbag; a rattan bell shade with no bulb hangs over the beanbag (x -1.70, z 1.22, underside at y 2.16).
+- Back wall left of the door (x -1.96..-0.92, y 1.80): a peg rail with a straw hat, a coral towel and a canvas tote.
+- Right wall between the bookshelf and the display case (z 0.74): a 2.74 m longboard, deck to the room.
+- On the bookshelf: a green demijohn, a woven tray against the wall, three books and a glass float.
+
+What yields to what:
+
+- The stretch of back wall right of the door is left empty for the optional poster (`RoomPoster.tsx`); the Christmas tree and the pumpkins (x -0.85, z 1.75) stand in front of the wall between the tote and the door.
+- The wall right of the window and the right wall's window end are left for the photo clothesline (from [1.25, 2.58, -2.12] to [2.49, 2.58, -1.0]). The coral print hangs 17 cm lower than before (top at y 2.08), and nothing on the bookshelf near z -1.0 is taller than 20 cm.
+- The middle of the sill is untouched. The palm stands clear of the light switch (window wall, x -2.16) and of the map.
+- Floor pieces stand outside the walking area (x beyond 2.08, or behind the beanbag).
+
+Budget (Balanced model): 172,932 triangles, 77 materials, 331 draw primitives and 3.22 MiB before; 163,880 triangles, 55 materials, 313 draw primitives and 3.12 MiB after. The room got lighter because the sill conch went from 43,388 to about 8,700 triangles (a Decimate modifier in front of its Solidify) and the floor lost 21 materials and draw calls. `scripts/check-room-assets.mjs` counted at least 30 materials with a relief map; with one floor material instead of 22 that count is 15, and the check now asks for 14.

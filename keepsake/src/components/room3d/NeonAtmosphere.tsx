@@ -100,6 +100,13 @@ export function NeonAtmosphere({scene}: {scene: THREE.Object3D}) {
       });
     };
   }, [scene]);
+  // The room dressing's jacket and bag (art/cyberpunk/dressing.py) hang where the optional poster goes.
+  const poster = state.roomDecor?.posterItem;
+  const posterHung = !!poster && poster !== 'poster-snake' && !!state.roomDecor?.owned.includes(poster);
+  useEffect(() => {
+    const coat = scene.getObjectByName('Neon_Dressing_Coat');
+    if (coat) coat.visible = !posterHung;
+  }, [scene, posterHung]);
   const deskLight = useMemo(() => {
     const book = scene.getObjectByName('ks_book');
     const p = book ? book.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(-0.15, 0.78, -1.68);

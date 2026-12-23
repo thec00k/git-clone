@@ -197,9 +197,9 @@ for (const child of scene.children) {
       bvh: new MeshBVH(mesh.geometry, {indirect: true}),
     });
 }
-// Floor contact is checked below as "stands on the floor".
+// Floor contact is checked below as "stands on the floor". The woven rug is a floor covering: the chair stands on it.
 const framed = (p, q) =>
-  q.mesh.name === 'Study_Floor' ||
+  ['Study_Floor', 'Quality_Dressing_Rug'].includes(q.mesh.name) ||
   (['ks_window', 'ks_door'].includes(p.group) && q.group === 'shell' && /^(Cabin|Study)_/.test(q.mesh.name));
 const clashes = () => {
   scene.updateMatrixWorld(true);

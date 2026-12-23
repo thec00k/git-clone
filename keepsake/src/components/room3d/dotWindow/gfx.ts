@@ -3,19 +3,109 @@ import type {Phase} from '../../room/RoomFurniture';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
-/** Window opening in dots, plus overscan the parallax may reveal. Canvas rows run top to bottom. */
-export const DOT_GRID = {cols: 200, rows: 275, marginX: 24, marginY: 16} as const;
-export const W = DOT_GRID.cols + 2 * DOT_GRID.marginX; // 248
-export const H = DOT_GRID.rows + 2 * DOT_GRID.marginY; // 307
-/** The four layers, back to front, with parallax weights (1 uses the whole overscan). */
-export const DOT_LAYERS = [
-  {key: 'far', parallax: 1},
-  {key: 'trees', parallax: 0.7},
-  {key: 'near', parallax: 0.38},
-  {key: 'front', parallax: 0.06},
-] as const;
-/** Far edge of the meadow (canvas row). */
-export const HORIZON = 198;
+export type DotRoom = 'woodland' | 'beachfront' | 'sky-castle' | 'cyberpunk';
+/**
+ * A wide view of the country outside (DotGridWindow's shader and the room's painters share these
+ * numbers). The shader looks up each dot by the direction of the view ray, so the scenery keeps its size as
+ * the camera moves and the window frame shows more of it from close by.
+ * `w`, `h`: canvas size (rows run top to bottom); `horizon`: canvas row of the treeline. `k` dots per unit
+ * of tan(view angle); the treeline sits `lift` above eye level so the ground shows over the sill. Sideways
+ * the picture repeats mirrored past its edges, so a glancing view still finds country; upward the top row of
+ * sky carries on; `down` is where the rows below the treeline stop being linear and the most they can reach,
+ * so no view runs off the bottom. Layer slides are dots per metre the camera stands to the side of the
+ * window, each with a cap: `trees` for the second layer, `ground` for the third (sheared by row, `far` at
+ * the treeline to `near` `rows` below it; equal rates slide it as one sheet), `front` for the fourth. The
+ * animals' own layer covers the canvas from row `actorsTop` to the bottom. `once` leaves the second and
+ * fourth layers unrepeated past the canvas edges, for a scene whose landmarks must not turn up twice.
+ */
+export type Vista = {
+  w: number;
+  h: number;
+  horizon: number;
+  k: number;
+  lift: number;
+  down: readonly [number, number];
+  trees: {rate: number; cap: number};
+  ground: {far: number; near: number; rows: number; cap: number};
+  front: {rate: number; cap: number};
+  actorsTop: number;
+  once?: boolean;
+};
+/** Most animals a vista can show at once (the shader's loop length). */
+export const MAX_ACTORS = 6;
+export const VISTAS: Record<DotRoom, Vista> = {
+  woodland: {
+    w: 520,
+    h: 375,
+    horizon: 250,
+    k: 260,
+    lift: 0.12,
+    down: [100, 124],
+    trees: {rate: 7, cap: 12},
+    ground: {far: 5, near: 52, rows: 124, cap: 56},
+    front: {rate: 34, cap: 56},
+    actorsTop: 170,
+  },
+  beachfront: {
+    w: 640,
+    h: 260,
+    horizon: 160,
+    k: 260,
+    lift: 0.2,
+    down: [84, 100],
+    trees: {rate: 3, cap: 56},
+    ground: {far: 2, near: 52, rows: 100, cap: 56},
+    front: {rate: 34, cap: 56},
+    actorsTop: 138,
+  },
+  // No ground here: the "treeline" is the far edge of the cloud sea, a little above eye level so the sea
+  // shows over the sill of the round window.
+  'sky-castle': {
+    w: 520,
+    h: 360,
+    horizon: 302,
+    k: 260,
+    lift: 0.045,
+    down: [46, 56],
+    trees: {rate: 6, cap: 12},
+    ground: {far: 10, near: 58, rows: 48, cap: 56},
+    front: {rate: 34, cap: 56},
+    actorsTop: 182,
+    once: true,
+  },
+  // Neon City: `horizon` is the parapet of the roof across the street, a little below eye level. That roof
+  // and its wall slide as one sheet, and the cat is painted on it, so the animals' layer is one unused row.
+  cyberpunk: {
+    w: 520,
+    h: 340,
+    horizon: 224,
+    k: 260,
+    lift: -0.054,
+    down: [90, 115],
+    trees: {rate: 6, cap: 12},
+    ground: {far: 22, near: 22, rows: 1, cap: 40},
+    front: {rate: 40, cap: 64},
+    actorsTop: 339,
+  },
+};
+/** The canvas the painters are working on. The worker sets it before a scene is painted. */
+export let W = 0;
+export let H = 0;
+export let HORIZON = 0;
+export function setCanvas(room: DotRoom) {
+  ({w: W, h: H, horizon: HORIZON} = VISTAS[room]);
+}
+/** Width and height of each layer buffer a room's scene paints, back to front. */
+export function layerSizes(room: DotRoom): [number, number][] {
+  const {w, h, actorsTop} = VISTAS[room];
+  return [
+    [w, h],
+    [w, h],
+    [w, h],
+    [w, h],
+    [w, h - actorsTop],
+  ];
+}
 
 export type RGB = readonly [number, number, number];
 /** Four tones, light to dark. */

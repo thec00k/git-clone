@@ -1,6 +1,6 @@
 {
   "room": "beachfront",
-  "updated": "2026-09-08",
+  "updated": "2026-12-23",
   "assets": [
     {
       "id": "inherited-furniture",
@@ -45,6 +45,21 @@
         "Balanced and High Draco-compressed GLBs"
       ],
       "optimization": "512px Balanced and 1024px High texture caps; high-precision geometry compression; measured public/room asset manifests"
+    },
+    {
+      "id": "room-dressing",
+      "source": "dressing.py",
+      "creator": "Original work authored for Keepsake",
+      "created": "2026-12-23",
+      "includes": [
+        "boarded walls and ceiling, deeper floorboards (one mesh, one material)",
+        "striped flat-woven cotton rug",
+        "kentia palm in a dipped sea-grass basket",
+        "longboard, two oars, peg rail with straw hat, towel and canvas tote",
+        "rattan pendant shade, towel basket, demijohn, woven tray, books and glass float",
+        "weave, board and glaze textures drawn with numpy inside the script"
+      ],
+      "externalDownloads": false
     }
   ]
 }
