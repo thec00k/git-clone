@@ -22,7 +22,8 @@ export const StickerSurface = memo(function StickerSurface({
     foil = `foil-${id}`;
   const material = isStickerFinish(finish) ? finish : 'matte',
     amount = unitAmount(strength, 0.65);
-  const art = glyph.startsWith('keepsake:') ? (
+  const drawn = glyph.startsWith('keepsake:');
+  const art = drawn ? (
     <KeepsakeGlyph glyph={glyph} />
   ) : (
     <text x="50" y="82" textAnchor="middle" fontSize="86">
@@ -50,7 +51,8 @@ export const StickerSurface = memo(function StickerSurface({
           height="100"
           style={{maskType: 'alpha'}}
         >
-          {art}
+          {/* Every extra shape slows the page-turn photograph, so the mask holds the cut shape, not the art again. */}
+          {drawn ? <KeepsakeGlyph glyph={glyph} cutShape /> : art}
         </mask>
         <linearGradient
           id={shine}

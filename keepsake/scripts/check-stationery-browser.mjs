@@ -55,7 +55,7 @@ try {
     }
     await p.goto(base + '/?time=day');
     await button('Drawer shop').click();
-    await button('Creative extras').click();
+    await button('Extras').click();
     await p.getByRole('button', {name: /Woodland field study/}).click();
     await p.getByRole('status').filter({hasText: 'Woodland field study is in your files'}).waitFor();
     await button('Close the drawer').click();
@@ -66,18 +66,20 @@ try {
     const paper = p.getByLabel('Paper for selected page');
     for (const style of ['field', 'tide', 'ruled', 'dots']) {
       await paper.selectOption(style);
-      await p.locator(`.ks-workbench-pages .ks-page[data-paper="${style}"]`).waitFor();
+      await p.locator(`.ks-workbench-pages .ks-page[data-paper="${style}"]`).last().waitFor();
       assert.equal(await p.locator('.ks-workbench-pages .ks-page').last().getAttribute('data-paper'), style);
     }
     await paper.selectOption(room === 'woodland' ? 'field' : 'tide');
     await p.locator('.ks-book-pages-menu>summary').click();
     await button('Undo').click();
-    await p.locator('.ks-workbench-pages .ks-page[data-paper=dots]').waitFor();
+    await p.locator('.ks-workbench-pages .ks-page[data-paper=dots]').last().waitFor();
     assert.equal(await p.locator('.ks-workbench-pages .ks-page').last().getAttribute('data-paper'), 'dots');
     await button('Redo').click();
+    // Each room's tray holds its own stickers, so pick one that this room offers.
+    const [stickerName, stickerGlyph] =
+      room === 'woodland' ? ['Oak leaf', 'keepsake:oak-leaf'] : ['Coastal conch', 'keepsake:conch'];
     await button('Stickers').click();
-    await p.getByLabel('Sticker pack').selectOption('keepsake-field');
-    await button('Add sticker Oak leaf').click();
+    await button(`Add sticker ${stickerName}`).click();
     await button('Done').click();
     await shot('paper');
     await button('Export or print this book').click();
@@ -94,12 +96,10 @@ try {
     });
     assert.equal(saved.stamps, 12, 'Included artwork does not spend stamps');
     assert.ok(saved.archive.some(a => a.src === '/artwork/woodland-fern-v1.png'));
-    assert.ok(
-      saved.books.some(b => b.pages.some(page => page.elements.some(e => e.glyph === 'keepsake:oak-leaf'))),
-    );
+    assert.ok(saved.books.some(b => b.pages.some(page => page.elements.some(e => e.glyph === stickerGlyph))));
     assert.deepEqual(errors, []);
     console.log(
-      `PASS ${room}: day/dusk/night shaders, included sticker claim, paper changes/undo/redo, export, physical turn and artwork backup.`,
+      `PASS ${room}: day/dusk/night shaders, a room sticker, paper changes/undo/redo, export, physical turn and artwork backup.`,
     );
     await context.close();
   }

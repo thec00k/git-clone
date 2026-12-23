@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
+import {RoomThemeSticker} from './RoomThemeSticker';
 
 /**
- * Original room stickers with a white cut edge that follows each drawing.
+ * The room stickers, each with a white cut edge that follows its drawing.
  * Each entry gives its outline shapes (no fill or stroke of their own) and the artwork on top.
  * No SVG filters: stickers are redrawn while dragged and photographed for page turns.
  */
@@ -38,20 +39,43 @@ const PINK = '#ff62c6',
   VIOLET = '#ab8cff',
   NIGHT = '#201936';
 
+/** The first woodland and tide-pool drawings: muted pigment, thin ink contour. */
+const INK = '#75694e',
+  PAPER = '#f5ecd7',
+  MOSS = '#6c805b',
+  TIDE = '#769f9a';
+const inked = (art: ReactNode) => (
+  <g stroke={INK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    {art}
+  </g>
+);
+/** Outline shapes that overlap are kept as separate paths so their fills cannot cancel out. */
+const shapes = (...paths: string[]) => paths.map(d => <path key={d} d={d} />);
+
 const SKY_INK = '#8583b5',
   GOLD = '#dcb65e',
   PEARL = '#fbf6ee';
 
 const CAT = [
-  '.X.......X.',
-  '.XX.....XX.',
-  '.X.XXXXX.X.',
-  '.X.......X.',
-  '.X.o...o.X.',
-  '.X...y...X.',
-  '..X.....X..',
-  '...XXXXX...',
+  'X.........X',
+  'XX.......XX',
+  'X.XXXXXXX.X',
+  'X.........X',
+  'X..o...o..X',
+  'X....y....X',
+  '.X..X.X..X.',
+  '..XXXXXXX..',
 ];
+
+/** Every LED of the given kinds as one path, so the panel is a handful of shapes and not two hundred. */
+const leds = (kinds: string, r: number, nudge = 0) =>
+  CAT.flatMap((row, y) =>
+    [...row].flatMap((kind, x) =>
+      kinds.includes(kind)
+        ? `M${(17 + x * 6.6 + nudge - r).toFixed(1)} ${(25 + y * 7.2 + nudge).toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
+        : [],
+    ),
+  ).join('');
 
 interface Art {
   /** Outline shapes, plus any thin parts as `lines` so the cut edge reaches them. */
@@ -61,17 +85,34 @@ interface Art {
 }
 
 const cloud =
-  'M18 86Q7 86 8 75Q9 66 20 67Q23 56 36 60Q44 53 53 60Q62 54 71 61Q83 58 85 69Q94 71 92 79Q91 86 82 86Z';
-const castle = 'M30 66V32L37 13L44 32V40H45V25L50 6L55 25V40H56V32L63 13L70 32V66Z';
+  'M18 91Q7 91 8 80Q9 71 20 72Q23 61 36 65Q44 58 53 65Q62 59 71 66Q83 63 85 74Q94 76 92 84Q91 91 82 91Z';
+const castle = 'M30 71V37L37 18L44 37V45H45V30L50 11L55 30V45H56V37L63 18L70 37V71Z';
 const wingL = 'M47 44Q34 20 9 27Q15 33 13 38Q19 40 18 46Q25 46 26 52Q36 56 47 51Z';
 const wingR = 'M53 44Q66 20 91 27Q85 33 87 38Q81 40 82 46Q75 46 74 52Q64 56 53 51Z';
 const keyBody = 'M47 34H53V68H62V74H57V77H62V83H53V88H47Z';
-const crescent = 'M62 10A36 36 0 1 0 88 58A31 31 0 0 1 62 10Z';
+const crescent = 'M63.8 17.2A36 36 0 1 0 80.5 67.4A27 27 0 1 1 63.8 17.2Z';
 const balloon = 'M50 8Q82 8 82 40Q82 58 60 72H40Q18 58 18 40Q18 8 50 8Z';
 const feather = 'M24 84Q8 52 36 28Q58 8 86 10Q90 36 70 58Q52 78 24 84Z';
 const fox = 'M50 34Q84 34 88 60Q90 84 56 86Q20 88 13 70Q8 50 22 42Q34 34 50 34Z';
 const foxEars = 'M17 50L14 28L31 38ZM33 38L44 24L49 42Z';
 const robin = 'M50 26Q76 26 78 52Q78 76 52 78Q26 78 24 54Q22 28 50 26Z';
+const oakLeaf = 'M45 85Q18 70 20 48Q11 31 33 36Q21 13 45 27Q55 7 63 28Q84 20 73 40Q94 45 76 60Q83 78 58 79Z';
+const toadStem = 'M40 49l-5 37q15 8 30 0l-7-38Z';
+const toadCap = 'M15 52Q15 14 51 14Q84 14 86 52Q54 66 15 52Z';
+const mothWings =
+  'M47 46Q16 7 12 35Q6 60 42 57Q15 60 28 82Q41 92 49 63Q59 93 76 79Q87 61 57 56Q95 59 86 30Q78 10 53 46Z';
+const acornCap = 'M23 46Q25 21 50 22Q76 23 78 46Z';
+const teacup = 'M18 40h53l-5 27q-6 20-35 11Z';
+const conchShell = 'M12 57 24 49 21 41 35 40 38 27 48 31 59 21 67 29Q84 27 89 53Q92 78 67 84Q42 79 34 67Z';
+const conchLip = 'M66 36Q90 37 84 64Q75 82 55 73Q67 57 66 36Z';
+const hull = 'M14 70l68-1-15 15H29Z';
+const sailA = 'M43 22 18 61h25Z';
+const sailB = 'M52 30l23 32H52Z';
+const glassA = 'M22 25q14-10 23 0L37 59q-20 9-23-9Z';
+const glassB = 'M62 18l21 16-10 24-18-8Z';
+const glassC = 'M45 62l26 7-7 18-27-3Z';
+const canopy = 'M16 47Q47 2 83 43Z';
+const canopyStripe = 'M16 47Q43 33 49 16Q55 31 83 43L61 43Q49 40 38 46Z';
 const popsicle = 'M32 60V28Q32 9 50 9Q68 9 68 28V60Q68 67 61 67H39Q32 67 32 60Z';
 const floppy = 'M14 14H76L86 24V86H14Z';
 
@@ -84,18 +125,18 @@ const STICKERS: Record<string, Art> = {
         <path d={cloud} />
       </>
     ),
-    lines: 'M50 8V3',
+    lines: 'M50 13V8',
     art: (
       <>
         <path d={castle} fill="#e9defa" stroke={SKY_INK} strokeWidth="1.3" strokeLinejoin="round" />
-        <path d="M30 32L37 13L44 32ZM56 32L63 13L70 32Z" fill="#b9c9f2" stroke={SKY_INK} strokeWidth="1.3" />
-        <path d="M45 25L50 6L55 25Z" fill="#f3c5d6" stroke={SKY_INK} strokeWidth="1.3" />
-        <path d="M46 62V52Q50 45 54 52V62Z" fill={GOLD} />
-        <path d="M35 42v6m30-6v6M50 32v6" stroke={SKY_INK} strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M50 6V2l5 2-5 2" fill={GOLD} stroke={GOLD} strokeWidth="1" strokeLinejoin="round" />
+        <path d="M30 37L37 18L44 37ZM56 37L63 18L70 37Z" fill="#b9c9f2" stroke={SKY_INK} strokeWidth="1.3" />
+        <path d="M45 30L50 11L55 30Z" fill="#f3c5d6" stroke={SKY_INK} strokeWidth="1.3" />
+        <path d="M46 67V57Q50 50 54 57V67Z" fill={GOLD} />
+        <path d="M35 47v6m30-6v6M50 37v6" stroke={SKY_INK} strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M50 11V7l5 2-5 2" fill={GOLD} stroke={GOLD} strokeWidth="1" strokeLinejoin="round" />
         <path d={cloud} fill={PEARL} stroke={SKY_INK} strokeWidth="1.3" />
         <path
-          d="M22 76q5-5 11-1m15 2q6-6 13-1m12-1q4-3 8 0"
+          d="M22 81q5-5 11-1m15 2q6-6 13-1m12-1q4-3 8 0"
           fill="none"
           stroke="#c7cdea"
           strokeWidth="1.6"
@@ -133,25 +174,25 @@ const STICKERS: Record<string, Art> = {
     edge: (
       <>
         <path d={crescent} />
-        <path d={star(65, 47, 11, 5.5)} />
+        <path d={star(65, 48, 11, 5.5)} />
       </>
     ),
-    lines: 'M64 13V38',
+    lines: 'M65 18V38',
     art: (
       <>
-        <path d={crescent} fill="#f7e6ae" stroke="#c9a85a" strokeWidth="1.3" />
+        <path d={crescent} fill="#f7e6ae" stroke="#c9a85a" strokeWidth="1.3" strokeLinejoin="round" />
         <path
-          d="M30 28A30 30 0 0 0 34 74"
+          d="M20.9 36.9A31 31 0 0 0 22.2 65.5"
           fill="none"
           stroke="#fff8dc"
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <path d="M33 48q4 4 9 0" fill="none" stroke="#a98a4d" strokeWidth="1.8" strokeLinecap="round" />
-        <ellipse cx="33" cy="57" rx="4.5" ry="2.8" fill="#f3c5d6" />
-        <path d="M64 12V38" stroke={SKY_INK} strokeWidth="1.2" />
+        <path d="M27 47q4.5 4 9 0" fill="none" stroke="#a98a4d" strokeWidth="1.8" strokeLinecap="round" />
+        <ellipse cx="28" cy="56" rx="4.5" ry="2.8" fill="#f3c5d6" />
+        <path d="M65 17.5V39" stroke={SKY_INK} strokeWidth="1.2" />
         <path
-          d={star(65, 47, 11, 5.5)}
+          d={star(65, 48, 11, 5.5)}
           fill="#cfd8f7"
           stroke={SKY_INK}
           strokeWidth="1.3"
@@ -185,14 +226,14 @@ const STICKERS: Record<string, Art> = {
   },
   'keepsake:sky-feather': {
     edge: <path d={feather} />,
-    lines: 'M30 78L14 94',
+    lines: 'M30 78L15 93',
     art: (
       <>
         <path d={feather} fill="#eef0fc" stroke={SKY_INK} strokeWidth="1.3" strokeLinejoin="round" />
         <path d="M24 84Q8 52 36 28Q40 60 24 84Z" fill="#d9d2f4" opacity=".8" />
         <path d="M86 10Q90 36 70 58Q72 30 86 10Z" fill="#f6d7e2" opacity=".8" />
         <path
-          d="M14 94L30 78Q56 44 84 12"
+          d="M15 93L30 78Q56 44 84 12"
           fill="none"
           stroke={GOLD}
           strokeWidth="2.2"
@@ -302,9 +343,9 @@ const STICKERS: Record<string, Art> = {
         <path d={floppy} fill={NIGHT} />
         <path d="M30 14H68V38H30Z" fill="#8f86b8" />
         <path d="M54 18H62V34H54Z" fill={NIGHT} />
-        <Tube d="M24 50H76V86H24Z" c={PINK} w={2} />
-        <Tube d="M32 60H68M32 68H60M32 76H52" c={CYAN} w={1.8} />
-        <circle cx="19" cy="80" r="1.6" fill={LEMON} />
+        <Tube d="M24 48H76V80H24Z" c={PINK} w={2} />
+        <Tube d="M32 57H68M32 64H60M32 71H52" c={CYAN} w={1.8} />
+        <circle cx="19" cy="81" r="1.6" fill={LEMON} />
         <path d="M19 20v6" stroke="#4d3f80" strokeWidth="2" strokeLinecap="round" />
       </>
     ),
@@ -315,22 +356,20 @@ const STICKERS: Record<string, Art> = {
       <>
         <rect x="8" y="12" width="84" height="76" rx="9" fill={NIGHT} />
         <rect x="12" y="16" width="76" height="68" rx="6" fill="#140f26" />
-        {CAT.flatMap((row, y) =>
-          [...row].map((cell, x) => {
-            const cx = 17 + x * 6.6,
-              cy = 25 + y * 7.2,
-              c = cell === 'X' ? PINK : cell === 'o' ? CYAN : cell === 'y' ? LEMON : null;
-            return c ? (
-              <g key={`${x}-${y}`}>
-                <circle cx={cx} cy={cy} r="3.6" fill={c} opacity=".22" />
-                <circle cx={cx} cy={cy} r="2.3" fill={c} />
-                <circle cx={cx - 0.6} cy={cy - 0.6} r=".8" fill="#fff" opacity=".8" />
-              </g>
-            ) : (
-              <circle key={`${x}-${y}`} cx={cx} cy={cy} r="1.6" fill="#33285a" />
-            );
-          }),
-        )}
+        <path d={leds('.', 1.6)} fill="#33285a" />
+        {(
+          [
+            ['X', PINK],
+            ['o', CYAN],
+            ['y', LEMON],
+          ] as const
+        ).map(([cell, colour]) => (
+          <g key={cell} fill={colour}>
+            <path d={leds(cell, 3.6)} opacity=".22" />
+            <path d={leds(cell, 2.3)} />
+          </g>
+        ))}
+        <path d={leds('Xoy', 0.8, -0.6)} fill="#fff" opacity=".8" />
       </>
     ),
   },
@@ -457,9 +496,10 @@ const STICKERS: Record<string, Art> = {
       <>
         <path d={robin} />
         <path d="M74 60L92 66L76 72ZM24 44L10 48L24 52Z" />
+        <ellipse cx="82" cy="76" rx="5" ry="3" transform="rotate(-35 82 76)" />
       </>
     ),
-    lines: 'M12 86H88M44 76V86M58 76V86',
+    lines: 'M12 86H88M44 76V86M58 76V86M70 86l10-8',
     art: (
       <>
         <path d="M12 86H88" stroke="#8a6a4a" strokeWidth="4" strokeLinecap="round" />
@@ -492,14 +532,14 @@ const STICKERS: Record<string, Art> = {
   'keepsake:woodland-posy': {
     edge: (
       <>
-        <circle cx="30" cy="26" r="13" />
-        <circle cx="54" cy="18" r="11" />
-        <circle cx="72" cy="32" r="12" />
-        <path d="M42 58H58V72H42Z" />
+        <circle cx="30" cy="26" r="15.5" />
+        <circle cx="54" cy="18" r="12" />
+        <circle cx="72" cy="32" r="14" />
+        <path d="M42 58H58V72H42ZM57 64Q66 60 64 68Q60 70 57 67Z" />
       </>
     ),
     lines:
-      'M30 30Q38 52 48 64M54 24Q50 46 50 64M72 36Q60 52 52 64M48 66L38 90M50 66L52 92M52 66L64 88M52 50L66 54M44 48L30 52',
+      'M30 30Q38 52 48 64M54 24Q50 46 50 64M72 36Q60 52 52 64M48 66L38 90M50 66L52 92M52 66L64 88M52 50L66 54M44 48L30 52M57 66L66 74',
     art: (
       <>
         <path
@@ -563,13 +603,155 @@ const STICKERS: Record<string, Art> = {
       </>
     ),
   },
+  // The first Woodland and Beachfront drawings, unchanged, on the same cut edge.
+  'keepsake:oak-leaf': {
+    edge: <path d={oakLeaf} />,
+    art: inked(
+      <>
+        <path d={oakLeaf} fill={MOSS} />
+        <path d="M46.82 85 55 25m-4 40-20-12m22-3 16-12m-20 32 17-8" fill="none" stroke={PAPER} />
+      </>,
+    ),
+  },
+  'keepsake:toadstool': {
+    edge: shapes(toadStem, toadCap),
+    art: inked(
+      <>
+        <path d={toadStem} fill="#e3d1ae" />
+        <path d={toadCap} fill="#b67450" />
+        <path d="M17 53q31-8 66 0" fill="none" />
+        <g fill={PAPER} stroke="none">
+          <ellipse cx="36" cy="34" rx="6" ry="4" />
+          <ellipse cx="64" cy="29" rx="5" ry="3" />
+          <ellipse cx="58" cy="46" rx="4" ry="3" />
+        </g>
+        <path d="m39 83 5-23m13 22-4-22" fill="none" opacity=".4" />
+      </>,
+    ),
+  },
+  'keepsake:moth': {
+    edge: <path d={mothWings} />,
+    lines: 'M49 46V36l-9-10m9 10 11-11',
+    art: inked(
+      <>
+        <path d={mothWings} fill="#c5a15b" />
+        <path d="M49 72V36m0 0-9-10m9 10 11-11" fill="none" strokeWidth="4" />
+        <path d="m20 34 20 13m21 0 17-15m-42 37 8-8m14 0 8 8" fill="none" stroke={PAPER} strokeWidth="4" />
+      </>,
+    ),
+  },
+  'keepsake:teacup': {
+    edge: (
+      <>
+        <ellipse cx="47" cy="82" rx="34" ry="6" />
+        <ellipse cx="45" cy="41" rx="26" ry="6" />
+        {shapes(teacup, 'M68 41q28-10 24 14-4 17-25 13Z', 'M36 30 37 11H54L53 28Z')}
+      </>
+    ),
+    lines: 'M36 30q-9-10 1-19m16 17q-8-9 1-17',
+    art: inked(
+      <>
+        <ellipse cx="47" cy="82" rx="34" ry="6" fill="#d8ceb5" />
+        <path d="M68 44q24-8 21 11-3 14-22 10" fill="none" strokeWidth="6" stroke={TIDE} />
+        <path d={teacup} fill={TIDE} />
+        <ellipse cx="45" cy="41" rx="26" ry="6" fill="#735a3c" />
+        <path d="M36 30q-9-10 1-19m16 17q-8-9 1-17" fill="none" strokeWidth="2" opacity=".6" />
+        <path d="m28 50 4 15" stroke={PAPER} strokeWidth="3" />
+      </>,
+    ),
+  },
+  'keepsake:acorn': {
+    edge: shapes('M29 43Q29 80 50 87Q73 74 72 43Z', acornCap),
+    lines: 'M49 23q-3-12 7-15',
+    art: inked(
+      <>
+        <path d="M29 43Q29 80 50 87Q73 74 72 43" fill="#b98b55" />
+        <path d={acornCap} fill="#79815a" />
+        <path d="M49 23q-3-12 7-15M32 34l8 9m-1-14 12 15m0-17 12 15m0-12 9 10" fill="none" />
+        <path d="M38 55q0 14 10 22" fill="none" stroke={PAPER} />
+      </>,
+    ),
+  },
+  'keepsake:conch': {
+    edge: shapes(conchShell, conchLip),
+    art: inked(
+      <>
+        <path d={conchShell} fill="#d9ad77" />
+        <path d={conchLip} fill="#efc799" />
+        <path d="M60 42Q78 39 77 58Q70 73 59 70" fill="#b58259" />
+        <path d="m24 50 9 13m4-20 10 27m0-34 10 35m8-43 0 9" fill="none" stroke={PAPER} strokeWidth="3" />
+      </>,
+    ),
+  },
+  'keepsake:sailboat': {
+    edge: shapes(hull, sailA, sailB, 'M18 61H75V70H18Z'),
+    lines: 'M47 68V17M12 89q9-5 18 0t18 0t18 0t18 0',
+    art: inked(
+      <>
+        <path d={hull} fill="#ac7c55" />
+        <path d="M47 68V17" fill="none" strokeWidth="3" />
+        <path d={sailA} fill="#d9e5dc" />
+        <path d={sailB} fill="#b4c9bf" />
+        <path d="M12 89q9-5 18 0t18 0t18 0t18 0" stroke={TIDE} fill="none" strokeWidth="3" />
+      </>,
+    ),
+  },
+  'keepsake:sea-glass': {
+    edge: shapes(glassA, glassB, glassC, 'M45 25 62 18 55 50 73 58 71 69 45 62 37 59Z'),
+    art: inked(
+      <>
+        <path d={glassA} fill="#8eb4a3" />
+        <path d={glassB} fill="#96b7bf" />
+        <path d={glassC} fill="#b1bd88" />
+        <path d="m22 34 2-6m39 1 9 6M45 73l13 2" fill="none" stroke={PAPER} strokeWidth="3" />
+      </>,
+    ),
+  },
+  'keepsake:tidal-postmark': {
+    edge: <rect x="18" y="12" width="65" height="76" rx="3" />,
+    art: inked(
+      <>
+        <rect
+          x="18"
+          y="12"
+          width="65"
+          height="76"
+          rx="3"
+          fill="#e1d5ae"
+          strokeDasharray="3 3"
+          strokeWidth="3"
+        />
+        <circle cx="51" cy="42" r="15" fill="#c8ad65" stroke="none" />
+        <path
+          d="M25 58q13-12 25 0t26 0M25 69q13-12 25 0t26 0M25 78h50"
+          fill="none"
+          stroke={TIDE}
+          strokeWidth="4"
+        />
+      </>,
+    ),
+  },
+  'keepsake:beach-umbrella': {
+    edge: shapes(canopy, canopyStripe, 'M39 61 65 64 78 67 71 80H47Z', 'M40 47 60 45 62 64 39 61Z'),
+    lines: 'M49 17l-2-7M49 17l7 63M18 83q31-16 65 0M65 64l13 3-7 13H47l-8-19',
+    art: inked(
+      <>
+        <path d={canopy} fill="#88b7b0" />
+        <path d={canopyStripe} fill="#e7c899" />
+        <path d="m49 17 7 63m-7-63-2-7M18 83q31-16 65 0" fill="none" strokeWidth="3" />
+        <path d="m65 64 13 3-7 13H47l-8-19" fill="none" stroke="#ac7c55" strokeWidth="4" />
+      </>,
+    ),
+  },
 };
 
-export const isDieCutSticker = (glyph: string) => Object.hasOwn(STICKERS, glyph);
-
-export function DieCutSticker({glyph}: {glyph: string}) {
+/**
+ * A drawn sticker by its saved id. The retired neon, snow and lighthouse sets keep their paper backing.
+ * `cutShape` draws only the white cut edge, which is all a finish needs to know where the sticker is.
+ */
+export function DieCutSticker({glyph, cutShape}: {glyph: string; cutShape?: boolean}) {
+  if (!Object.hasOwn(STICKERS, glyph)) return <RoomThemeSticker glyph={glyph} />;
   const sticker = STICKERS[glyph];
-  if (!sticker) return null;
   return (
     <svg
       viewBox="0 0 100 100"
@@ -579,21 +761,24 @@ export function DieCutSticker({glyph}: {glyph: string}) {
       style={{display: 'inline-block', verticalAlign: 'middle'}}
     >
       {/* A faint rim so the white edge still reads on cream paper, then the white cut edge itself. */}
-      {(['#5b503a', '#fffdf8'] as const).map((color, i) => (
-        <g
-          key={color}
-          fill={color}
-          stroke={color}
-          strokeWidth={i ? 8 : 9.4}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          opacity={i ? 1 : 0.22}
-        >
-          {sticker.edge}
-          {sticker.lines && <path d={sticker.lines} fill="none" strokeWidth={i ? 11 : 12.4} />}
-        </g>
-      ))}
-      {sticker.art}
+      {(cutShape ? (['#fffdf8'] as const) : (['#5b503a', '#fffdf8'] as const)).map(color => {
+        const rim = color === '#5b503a';
+        return (
+          <g
+            key={color}
+            fill={color}
+            stroke={color}
+            strokeWidth={rim ? 9.4 : 8}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            opacity={rim ? 0.22 : 1}
+          >
+            {sticker.edge}
+            {sticker.lines && <path d={sticker.lines} fill="none" strokeWidth={rim ? 12.4 : 11} />}
+          </g>
+        );
+      })}
+      {!cutShape && sticker.art}
     </svg>
   );
 }

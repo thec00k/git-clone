@@ -1,4 +1,4 @@
-/** The die-cut room stickers drawn in DieCutSticker.tsx. Ids are saved on pages, so never rename one. */
+/** The room stickers added in December 2026. Ids are saved on pages, so never rename one. */
 export const DIE_CUT_STICKER_LABELS = {
   'keepsake:sky-cloud-castle': 'Castle in the clouds',
   'keepsake:sky-winged-key': 'Winged key',

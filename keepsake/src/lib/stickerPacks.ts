@@ -6,8 +6,8 @@ type RoomTheme = NonNullable<AppState['environment']['roomTheme']>;
 export const EVERYDAY_PACK_ID = 'everyday';
 
 /**
- * The sticker tray for each room, in the order shown.
- * Emoji stickers and the old snow and lighthouse sets are no longer offered, but pages that
+ * The sticker tray for each room, in the order shown. All are drawn in DieCutSticker.
+ * Emoji stickers and the old neon, snow and lighthouse sets are no longer offered, but pages that
  * already use them still draw them (see StickerSurface and RoomThemeSticker).
  */
 export const ROOM_STICKERS: Record<RoomTheme, readonly string[]> = {

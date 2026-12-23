@@ -21,7 +21,7 @@ try {
     const React = await import('/node_modules/.vite/deps/react.js');
     const rootModule = await import('/node_modules/.vite/deps/react-dom_client.js');
     const createRoot = rootModule.createRoot ?? rootModule.default.createRoot;
-    const {IllustratedSticker} = await import('/src/components/StationeryArt.tsx');
+    const {DieCutSticker} = await import('/src/components/DieCutSticker.tsx');
     const {ROOM_STICKERS} = await import('/src/lib/stickerPacks.ts');
     const {stickerLabel} = await import('/src/lib/stationery.ts');
     const h = React.createElement ?? React.default.createElement;
@@ -46,7 +46,7 @@ try {
                   h(
                     'figure',
                     {key: g, style: {margin: 0, textAlign: 'center', width: 150}},
-                    h('div', {style: {fontSize: 100}}, h(IllustratedSticker, {glyph: g})),
+                    h('div', {style: {fontSize: 100}}, h(DieCutSticker, {glyph: g})),
                     h('figcaption', {style: {fontSize: 14}}, stickerLabel(g)),
                   ),
                 ),
