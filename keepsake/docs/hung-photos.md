@@ -14,7 +14,7 @@ Click the line or the sill, or choose Room > Collections > **Hang photos** (open
 
 ## Data
 
-`state.hungPhotos = {line: (id | null)[], sill: (id | null)[]}` holds archive photo ids only (`src/lib/hungPhotos.ts`). The archive is never changed; a photo deleted from the archive simply leaves its peg empty. Room backups validate and keep the field, and account sync carries it with the rest of the private room state. `hangPhoto(state, photoId)` hangs a photo on the first free peg (line, then sill) and returns `null` when all eight are taken: it is the hook for a "hang in the room" action elsewhere, such as the archive drawer.
+`state.hungPhotos = {line: (id | null)[], sill: (id | null)[]}` holds archive photo ids only (`src/lib/hungPhotos.ts`). The archive is never changed; a photo deleted from the archive simply leaves its peg empty. Room backups validate and keep the field, and account sync carries it with the rest of the private room state. `hangPhoto(state, photoId)` hangs a photo on the first free peg (line, then sill) and returns `null` when all eight are taken: the film strip in the archive drawer uses it for "Hang in the room" (`views/Archive.tsx`).
 
 ## Code
 
@@ -29,7 +29,7 @@ Click the line or the sill, or choose Room > Collections > **Hang photos** (open
 
 ## Open
 
-- Picking happens in a flat tray of thumbnails. The 3D archive drawer redesign is the better place to choose a photo; it can call `hangPhoto`.
+- Picking a photo for a chosen peg happens in a flat tray of thumbnails. The archive drawer's film strip hangs a photo on the first free peg instead.
 - Looked at in a phone-sized browser window (390 by 844), not on a real phone or an ordinary graphics card. Each print is one small texture and two meshes.
 - While a close-up is open, other Room menu places (Bookshelf, Memory wall) do not move the camera until Done is pressed; the cabinet frame behaves the same way.
 - Whether friends should see hung photos is the owner's call; today they do not.
