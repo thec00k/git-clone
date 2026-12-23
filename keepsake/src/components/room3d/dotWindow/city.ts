@@ -81,7 +81,7 @@ const TOWERS: [number, number, number, number, RGB][] = [
 /** Cables hung between the close things: from column and row, to column and row, sag. */
 const CABLES = [
   [54, 136, 276, 147, 14],
-  [304, 147, 480, 138, 22],
+  [304, 147, 468, 138, 22],
 ];
 const cableRow = ([x0, y0, x1, y1, sag]: number[], x: number) => {
   const u = (x - x0) / (x1 - x0);
@@ -251,7 +251,12 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
         for (let x = -r; x <= r; x++)
           if (x * x + y * y <= r * r && (x + y) % 2) put(far, MOON + dx + x, 164 + dy + y, [246, 212, 236]);
   // Megatowers at the edge of sight, stepped toward their tops and nearly lost in the smog.
-  const megaBody = ramp(['#9c9cc4', '#7c7cac', '#5c5c90', '#444474'], phase, 0.78, haze);
+  const megaBody = ramp(
+    ['#9c9cc4', '#7c7cac', '#5c5c90', '#444474'],
+    phase,
+    phase === 'day' ? 0.64 : 0.78,
+    haze,
+  );
   const megas = [
     [14, 40, 104],
     [92, 106, 140],
@@ -262,7 +267,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     [338, 392, 150],
     [346, 384, 118],
     [356, 376, 86],
-    [452, 470, 128],
+    [436, 454, 128],
   ];
   megas.forEach(([x0, x1, top], i) => {
     tower(far, x0, x1, top, megaBody, i * 41 + 3, glow * 0.45, 2, light, AMBER);
@@ -283,7 +288,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
   for (const [x0, x1, y] of [
     [180, 262, 132],
     [40, 92, 152],
-    [392, 452, 162],
+    [392, 436, 162],
   ]) {
     rect(far, x0, y, x1, y + 1, megaBody[2]);
     for (let x = x0 + 2; x < x1; x += 3) put(far, x, y + 1, lit(AMBER, glow, megaBody[0]));
@@ -441,6 +446,11 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
   rect(near, 0, 238, W - 1, 238, metal[2]);
   rect(near, 0, 239, W - 1, 239, metal[3]);
   for (let x = 90; x < W; x += 52) rect(near, x, 237, x + 1, 240, metal[1]);
+  rect(near, 214, LEDGE + 3, 215, H - 1, metal[2]);
+  rect(near, 216, LEDGE + 3, 216, H - 1, metal[3]);
+  rect(near, 314, 323, 336, 334, metal[1]);
+  rect(near, 314, 323, 336, 323, lid(0));
+  for (let y = 326; y < 334; y += 2) rect(near, 317, y, 327, y, metal[3]);
   const glass = mix(grade(hex('#1c2238'), phase, 3), at(SKY[phase], 0.3), phase === 'day' ? 0.35 : 0.12);
   [
     [96, 0],
@@ -513,19 +523,19 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
   rect(front, 72, 229, 83, 229, dark[0]);
   // The other neighbour, lower, at the right edge.
   for (let y = 128; y < H; y++)
-    for (let x = 480; x < W; x++)
+    for (let x = 468; x < W; x++)
       put(
         front,
         x,
         y,
-        (y - 128) % 30 === 29 ? dark[3] : pick(dark, 0.62 + ((x - 480) / 40) * 0.2, x, y, 0.16),
+        (y - 128) % 30 === 29 ? dark[3] : pick(dark, 0.62 + ((x - 468) / 52) * 0.2, x, y, 0.16),
       );
-  rect(front, 478, 126, W - 1, 128, dark[1]);
-  rect(front, 480, 118, W - 1, 118, dark[1]);
-  for (let x = 482; x < W; x += 7) line(front, x, 119, x, 126, dark[2]);
-  for (let y = 129; y < H; y++) rim(480, y, PINK);
+  rect(front, 466, 126, W - 1, 128, dark[1]);
+  rect(front, 468, 118, W - 1, 118, dark[1]);
+  for (let x = 470; x < W; x += 7) line(front, x, 119, x, 126, dark[2]);
+  for (let y = 129; y < H; y++) rim(468, y, PINK);
   for (let n = 0, y = 146; y < H; y += 44, n++)
-    pane(front, 494, y, 15, 26, dark, dark[3], n === 1 ? lit(AMBER, glow * 0.7, dark[2]) : undefined);
+    pane(front, 486, y, 15, 26, dark, dark[3], n === 1 ? lit(AMBER, glow * 0.7, dark[2]) : undefined);
   // Pylon: pole, crossarm with insulators, a drum, and the sign on brackets.
   rect(front, 289, 140, 291, H - 1, dark[2]);
   rect(front, 291, 140, 291, H - 1, dark[3]);
@@ -818,11 +828,11 @@ export function paintCity(buffers: Buf[], t: number, season: Season, phase: Phas
     const age = (t * 0.3 + i / 14) % 1;
     const cx = 176 + Math.sin(age * 5 + i) * (1 + age * 6) + age * 12,
       cy = 203 - age * 44,
-      r = 1.5 + age * 5;
+      r = 1 + age * 3.2;
     for (let y = Math.floor(cy - r); y <= cy + r; y++)
       for (let x = Math.floor(cx - r); x <= cx + r; x++)
-        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r && bayer(x, y) < 0.7 * (1 - age) ** 1.5)
-          tint(near, x, y, s.steam, 0.75, true);
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r && bayer(x, y) < 1.1 - age * 1.3)
+          tint(near, x, y, s.steam, 0.6, true);
   }
   // Mast light, the fan, a string of lamps on summer and winter nights.
   if (Math.sin(t * 3) > 0) orb(near, 283, 163, 1, 3, [255, 80, 80], [255, 80, 80], 0.6);
