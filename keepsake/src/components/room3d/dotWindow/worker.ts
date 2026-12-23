@@ -16,7 +16,7 @@ export type PaintRequest = {
   weather: Weather;
   buffers: Uint8ClampedArray<ArrayBuffer>[];
 };
-/** `skip` lists layers left as they were; `boxes` is where Woodland's animals are (index.ts `BOX`). */
+/** `skip` lists layers left as they were; `boxes` is where the animals are (index.ts `BOX`). */
 export type PaintReply = {buffers: Uint8ClampedArray<ArrayBuffer>[]; skip?: number[]; boxes?: Float32Array};
 type Paint = (
   buffers: Uint8ClampedArray[],

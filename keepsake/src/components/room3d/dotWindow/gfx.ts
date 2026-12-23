@@ -3,38 +3,20 @@ import type {Phase} from '../../room/RoomFurniture';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
-/** Window opening in dots, plus overscan the parallax may reveal. Canvas rows run top to bottom. */
-export const DOT_GRID = {cols: 200, rows: 275, marginX: 24, marginY: 16} as const;
-/** The four layers, back to front, with parallax weights (1 uses the whole overscan). */
-export const DOT_LAYERS = [
-  {key: 'far', parallax: 1},
-  {key: 'trees', parallax: 0.7},
-  {key: 'near', parallax: 0.38},
-  {key: 'front', parallax: 0.06},
-] as const;
-/**
- * Beachfront, Sky Castle and Neon City paint the window opening plus a little overscan (`PANEL`), unless
- * they have an entry in `VISTAS`. `horizon` is the far edge of the ground (canvas row).
- */
-export const PANEL = {
-  w: DOT_GRID.cols + 2 * DOT_GRID.marginX,
-  h: DOT_GRID.rows + 2 * DOT_GRID.marginY,
-  horizon: 198,
-};
 export type DotRoom = 'woodland' | 'beachfront' | 'sky-castle' | 'cyberpunk';
 /**
- * A wide view of the country outside (DotGridWindow's vista shader and the room's painters share these
+ * A wide view of the country outside (DotGridWindow's shader and the room's painters share these
  * numbers). The shader looks up each dot by the direction of the view ray, so the scenery keeps its size as
  * the camera moves and the window frame shows more of it from close by.
- * `w`, `h`: canvas size; `horizon`: canvas row of the treeline. `k` dots per unit of tan(view angle); the
- * treeline sits `lift` above eye level so the ground shows over the sill. Sideways the picture repeats
- * mirrored past its edges, so a glancing view still finds country; upward the top row of sky carries on;
- * `down` is where the rows below the treeline stop being linear and the most they can reach, so no view runs
- * off the bottom. Layer slides are dots per metre the camera stands to the side of the window, each with a
- * cap: `trees` for the second layer, `ground` for the third (sheared by row, `far` at the treeline to `near`
- * `rows` below it; equal rates slide it as one sheet), `front` for the fourth. The animals' own layer covers
- * the canvas from row `actorsTop` to the bottom. `once` leaves the second and fourth layers unrepeated past
- * the canvas edges, for a scene whose landmarks must not turn up twice.
+ * `w`, `h`: canvas size (rows run top to bottom); `horizon`: canvas row of the treeline. `k` dots per unit
+ * of tan(view angle); the treeline sits `lift` above eye level so the ground shows over the sill. Sideways
+ * the picture repeats mirrored past its edges, so a glancing view still finds country; upward the top row of
+ * sky carries on; `down` is where the rows below the treeline stop being linear and the most they can reach,
+ * so no view runs off the bottom. Layer slides are dots per metre the camera stands to the side of the
+ * window, each with a cap: `trees` for the second layer, `ground` for the third (sheared by row, `far` at
+ * the treeline to `near` `rows` below it; equal rates slide it as one sheet), `front` for the fourth. The
+ * animals' own layer covers the canvas from row `actorsTop` to the bottom. `once` leaves the second and
+ * fourth layers unrepeated past the canvas edges, for a scene whose landmarks must not turn up twice.
  */
 export type Vista = {
   w: number;
@@ -51,7 +33,7 @@ export type Vista = {
 };
 /** Most animals a vista can show at once (the shader's loop length). */
 export const MAX_ACTORS = 6;
-export const VISTAS: Partial<Record<DotRoom, Vista>> = {
+export const VISTAS: Record<DotRoom, Vista> = {
   woodland: {
     w: 520,
     h: 375,
@@ -107,23 +89,22 @@ export const VISTAS: Partial<Record<DotRoom, Vista>> = {
   },
 };
 /** The canvas the painters are working on. The worker sets it before a scene is painted. */
-export let W: number = PANEL.w; // 248
-export let H: number = PANEL.h; // 307
-export let HORIZON: number = PANEL.horizon;
+export let W = 0;
+export let H = 0;
+export let HORIZON = 0;
 export function setCanvas(room: DotRoom) {
-  ({w: W, h: H, horizon: HORIZON} = VISTAS[room] ?? PANEL);
+  ({w: W, h: H, horizon: HORIZON} = VISTAS[room]);
 }
 /** Width and height of each layer buffer a room's scene paints, back to front. */
 export function layerSizes(room: DotRoom): [number, number][] {
-  const vista = VISTAS[room];
-  const {w, h} = vista ?? PANEL;
-  const full: [number, number][] = [
+  const {w, h, actorsTop} = VISTAS[room];
+  return [
     [w, h],
     [w, h],
     [w, h],
     [w, h],
+    [w, h - actorsTop],
   ];
-  return vista ? [...full, [w, h - vista.actorsTop]] : full;
 }
 
 export type RGB = readonly [number, number, number];
