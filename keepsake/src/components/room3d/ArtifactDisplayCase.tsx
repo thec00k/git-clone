@@ -276,23 +276,26 @@ export function ArtifactDisplayCase() {
  */
 export function DisplayCaseLights() {
   const {environment} = useApp();
-  const tint = CRT_LIGHT_COLORS[environment.crtColor ?? 'green'];
+  // Mostly warm lamplight with a hint of the CRT's colour: the full colour made the case the brightest thing at night.
+  const tint = useMemo(
+    () =>
+      new THREE.Color('#ffd9a8').lerp(
+        new THREE.Color(CRT_LIGHT_COLORS[environment.crtColor ?? 'green']),
+        0.2,
+      ),
+    [environment.crtColor],
+  );
   const on = environment.displayCaseLit !== false;
   return (
     <group position={DISPLAY_CASE_POSITION} rotation={[0, (-3 * Math.PI) / 4, 0]}>
       {[0.6, 1.08, 1.58, 2.04].map(y => (
         <mesh key={y} position={[0, y - 0.012, 0.04]}>
           <boxGeometry args={[0.6, 0.006, 0.018]} />
-          <meshStandardMaterial
-            color="#2a2a26"
-            emissive={tint}
-            emissiveIntensity={on ? 1.8 : 0}
-            toneMapped={false}
-          />
+          <meshStandardMaterial color="#2a2a26" emissive={tint} emissiveIntensity={on ? 0.9 : 0} />
         </mesh>
       ))}
       {/* Small and short-range so the tint stays inside the case instead of washing the walls. */}
-      <pointLight color={tint} intensity={on ? 0.45 : 0} distance={0.7} decay={2} position={[0, 1.3, 0.02]} />
+      <pointLight color={tint} intensity={on ? 0.3 : 0} distance={0.7} decay={2} position={[0, 1.3, 0.02]} />
     </group>
   );
 }

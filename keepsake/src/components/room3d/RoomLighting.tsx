@@ -26,33 +26,34 @@ const WINDOW_SUN_FALLBACK = new THREE.Vector3(-0.15, 2.28, -2.63);
  * check-constant-lights). Each room follows the art bible's hierarchy: by day the window leads and the
  * lamp is a quiet accent; at dusk and night the ceiling eases down and the desk lamp pool leads, so the
  * scrapbook reads first against a cooler room. Woodland's values are its October 17 lighting pass; the
- * other rooms got the same pass on October 26.
+ * other rooms got the same pass on October 26. On December 23 every room's night fill (ambient and sky) was
+ * raised by half or more (most in dark-walled Woodland), after a first-time visitor found the corners nearly black; the lamp still leads.
  */
 type Grade = {ambient: number; sun: number; ceiling: number; lamp: number; sky: number};
 const GRADES: Record<string, Record<'day' | 'dusk' | 'night', Grade>> = {
   woodland: {
     day: {ambient: 0.34, sun: 2.1, ceiling: 2.4, lamp: 1.0, sky: 0.55},
     dusk: {ambient: 0.3, sun: 0.9, ceiling: 1.1, lamp: 2.6, sky: 0.6},
-    night: {ambient: 0.2, sun: 0.55, ceiling: 0.9, lamp: 2.5, sky: 0.3},
+    night: {ambient: 0.42, sun: 0.55, ceiling: 1.3, lamp: 2.5, sky: 0.7},
   },
   // Beachfront's lamp has a small pale shade, so it needs less power than Woodland's for the same pool.
   beachfront: {
     day: {ambient: 0.34, sun: 2.1, ceiling: 2.3, lamp: 0.45, sky: 0.55},
     dusk: {ambient: 0.26, sun: 1.2, ceiling: 1.3, lamp: 1.5, sky: 0.5},
-    night: {ambient: 0.18, sun: 0.5, ceiling: 0.85, lamp: 1.9, sky: 0.3},
+    night: {ambient: 0.27, sun: 0.5, ceiling: 1.0, lamp: 1.9, sky: 0.48},
   },
   // Neon City is always night outside; the window haze stays constant and only the room's own lights grade.
   // The lava lamp doubles as the task light so the book is lit on the dark desk.
   cyberpunk: {
     day: {ambient: 0.34, sun: 0.65, ceiling: 2.0, lamp: 1.3, sky: 0.55},
     dusk: {ambient: 0.24, sun: 0.65, ceiling: 1.6, lamp: 1.6, sky: 0.5},
-    night: {ambient: 0.16, sun: 0.65, ceiling: 1.3, lamp: 1.8, sky: 0.3},
+    night: {ambient: 0.24, sun: 0.65, ceiling: 1.3, lamp: 1.8, sky: 0.45},
   },
   // Sky Castle is white marble and crystal: it clips with Woodland's strengths, so everything is lower.
   'sky-castle': {
     day: {ambient: 0.26, sun: 1.0, ceiling: 1.0, lamp: 0.7, sky: 0.4},
     dusk: {ambient: 0.2, sun: 0.7, ceiling: 0.8, lamp: 1.6, sky: 0.38},
-    night: {ambient: 0.14, sun: 0.35, ceiling: 0.55, lamp: 2.0, sky: 0.22},
+    night: {ambient: 0.2, sun: 0.35, ceiling: 0.55, lamp: 2.0, sky: 0.32},
   },
 };
 

@@ -9,7 +9,7 @@ import {loadImageFile} from '../../lib/image';
 import {clamp} from '../../lib/clamp';
 import {canLeavePinNote, VIEW_AS_LABEL} from '../../lib/permissions';
 import {ViewShell} from './ViewShell';
-import type {MemoryPin, PinNote, ViewAs} from '../../types/app';
+import type {MemoryPin, PinNote} from '../../types/app';
 import {PIN_NOTE_MAX} from '../../types/app';
 import {CRT_COLORS, CRT_LIGHT_COLORS} from '../../lib/roomMusic';
 
@@ -25,9 +25,8 @@ export function Atlas() {
     addPinNote,
     updatePinNote,
     deletePinNote,
-    recordProgress,
   } = useApp();
-  const {isVisitor, viewAs, setViewAs, pendingPrint, setPendingPrint} = useNav();
+  const {isVisitor, viewAs, pendingPrint, setPendingPrint} = useNav();
   const [draft, setDraft] = useState<{x: number; y: number} | null>(pendingPrint ? {x: 50, y: 50} : null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [peekId, setPeekId] = useState<string | null>(null);
@@ -44,6 +43,8 @@ export function Atlas() {
   const canNote = canLeavePinNote(viewAs);
   const author = VIEW_AS_LABEL[viewAs];
   const peekNotes = peeking ? (state.pinNotes ?? []).filter(n => n.pinId === peeking.id) : [];
+  // The same map picture that hangs on the room's wall, so the page reads as that map seen up close.
+  const sky = environment.roomTheme === 'sky-castle';
   const neon = environment.roomTheme === 'cyberpunk',
     crt = environment.crtColor ?? 'blue';
   const atlasStyle = neon
@@ -146,26 +147,6 @@ export function Atlas() {
       scroll={false}
       actions={
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 rounded-full bg-white/55 px-2 py-1 text-sm text-ink/80">
-            <span className="hidden sm:inline text-paper/50">View as</span>
-            <select
-              name="viewAs"
-              aria-label="View the room as"
-              className="bg-transparent text-ink outline-none"
-              value={viewAs}
-              onChange={e => {
-                const v = e.target.value as ViewAs;
-                setViewAs(v);
-                if (v !== 'owner') recordProgress({previewedAsVisitor: true});
-              }}
-            >
-              {(['owner', 'close', 'friend', 'public'] as ViewAs[]).map(v => (
-                <option key={v} value={v} className="text-ink">
-                  {VIEW_AS_LABEL[v]}
-                </option>
-              ))}
-            </select>
-          </label>
           {!isVisitor && (
             <button
               type="button"
@@ -223,7 +204,7 @@ export function Atlas() {
                 </>
               ) : (
                 <img
-                  src="/maps/world.svg"
+                  src={sky ? '/maps/world-sky-castle.svg' : '/maps/world-room.svg'}
                   decoding="sync"
                   alt="World map"
                   className="ks-world-map pointer-events-none absolute inset-0 h-full w-full object-cover"

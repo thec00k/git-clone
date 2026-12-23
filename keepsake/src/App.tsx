@@ -21,22 +21,25 @@ import {useApp} from './store/appStore';
 
 function CurrentView() {
   const {view} = useNav();
-  switch (view) {
-    case 'book':
-      return roomLayoutFromSearch() === 'glb' ? <Room /> : <BookView />;
-    case 'shelf':
-      return <Shelf />;
-    case 'archive':
-      return <ArchiveDrawer />;
-    case 'archiveFolder':
-      return <Archive />;
-    case 'atlas':
-      return <Atlas />;
-    case 'guestbook':
-      return <Guestbook />;
-    default:
-      return <Room />;
-  }
+  const pages = {
+    shelf: <Shelf />,
+    archive: <ArchiveDrawer />,
+    archiveFolder: <Archive />,
+    atlas: <Atlas />,
+    guestbook: <Guestbook />,
+  };
+  const page = view in pages ? pages[view as keyof typeof pages] : null;
+  if (roomLayoutFromSearch() !== 'glb') return view === 'book' ? <BookView /> : (page ?? <Room />);
+  // The 3D room stays open behind the shelf, archive, map and guest book, so opening one never leaves the room
+  // (and coming back does not load it again). `inert` keeps clicks and the Tab key out of the covered room.
+  return (
+    <>
+      <div className="contents" inert={page !== null}>
+        <Room />
+      </div>
+      {page && <div className="ks-in-room">{page}</div>}
+    </>
+  );
 }
 
 export default function App() {

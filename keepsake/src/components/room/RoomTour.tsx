@@ -12,7 +12,7 @@ function prefersReducedMotion() {
 }
 
 export function RoomTour() {
-  const {touring, endTour, setTourFocus, setRoomFace, roomFace} = useNav();
+  const {touring, endTour, setTourFocus, setRoomFace, roomFace, go} = useNav();
   const {recordProgress} = useApp();
   const [step, setStep] = useState(0);
   const [cutout, setCutout] = useState<{top: number; left: number; width: number; height: number} | null>(
@@ -126,8 +126,10 @@ export function RoomTour() {
       const onControl = e.target instanceof Element && e.target.closest('button, a[href], summary');
       if (e.key === 'ArrowRight' || (!onControl && (e.key === 'Enter' || e.key === ' '))) {
         e.preventDefault();
-        if (step >= TOUR_STEPS.length - 1) finish();
-        else setStep(s => s + 1);
+        if (step >= TOUR_STEPS.length - 1) {
+          finish();
+          go('book');
+        } else setStep(s => s + 1);
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -136,15 +138,18 @@ export function RoomTour() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [touring, step, finish]);
+  }, [touring, step, finish, go]);
 
   if (!touring) return null;
 
   const last = step >= TOUR_STEPS.length - 1;
 
   const next = () => {
-    if (last) finish();
-    else setStep(s => s + 1);
+    if (last) {
+      // The welcome ends at the book, ready for a first photo.
+      finish();
+      go('book');
+    } else setStep(s => s + 1);
   };
 
   return (
@@ -169,6 +174,7 @@ export function RoomTour() {
           onNext={next}
           onSkip={finish}
           last={last}
+          nextLabel={last ? 'Add your first photo' : 'Next'}
         />
       </div>
     </div>
