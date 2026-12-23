@@ -3,6 +3,7 @@ import {Html} from '@react-three/drei';
 import * as THREE from 'three';
 import {useApp} from '../../store/appStore';
 import {useNav} from '../../store/nav';
+import {cropToSheet, layPhotoOnSheet} from '../../lib/framedPhoto';
 import {loadImageFile} from '../../lib/image';
 import {checkImportCapacity, checkStorageCapacity} from '../../lib/importLimits';
 
@@ -51,9 +52,14 @@ export function CabinetPhoto({scene}: {scene: THREE.Object3D}) {
     const old = object.material;
     const material = new THREE.MeshStandardMaterial({color: '#f1e8d8', roughness: 0.85});
     object.material = material;
+    const oldGeometry = object.geometry;
+    const sheet = layPhotoOnSheet(oldGeometry);
+    object.geometry = sheet.geometry;
     const texture = photo
       ? new THREE.TextureLoader().load(photo.src, () => {
           if (live) {
+            const {width, height} = texture!.image as HTMLImageElement;
+            cropToSheet(texture!, width / height, sheet.aspect);
             material.map = texture;
             material.color.set('#ffffff');
             material.needsUpdate = true;
@@ -67,6 +73,8 @@ export function CabinetPhoto({scene}: {scene: THREE.Object3D}) {
     return () => {
       live = false;
       object.material = old;
+      object.geometry = oldGeometry;
+      sheet.geometry.dispose();
       texture?.dispose();
       material.dispose();
     };
