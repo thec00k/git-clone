@@ -348,7 +348,7 @@
         "licences/proof/polyhaven-textures/polyhaven-pages-2026-10-11.md"
       ],
       "source": "https://polyhaven.com/license",
-      "notes": "Owner confirmed on 2026-10-11 that the shared furniture was built in the owner's own Blender sessions with the Blender MCP assistant (docs/provenance-trace-2026-10-11.md)."
+      "notes": "Owner confirmed on 2026-10-11 that the shared furniture was built in the owner's own Blender sessions with the Blender MCP assistant (docs/provenance-trace-2026-10-11.md). On 2026-12-23 art/beachfront/dressing.py added the room dressing (boarded walls, rug, palm, longboard, pendant, oars, peg rail, baskets); every shape is built in that script and its textures are drawn by it. No downloaded or generated-by-service assets."
     },
     {
       "id": "neon-city-room",
