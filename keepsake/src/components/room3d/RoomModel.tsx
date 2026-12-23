@@ -6,6 +6,7 @@ import {WindowDustMotes} from './WindowDustMotes';
 import {Vector3} from 'three';
 import {TimeCapsuleChest} from './TimeCapsuleChest';
 import {CabinetPhoto} from './CabinetPhoto';
+import {HungPhotos} from './HungPhotos';
 import {NeonAtmosphere} from './NeonAtmosphere';
 import {SkyCastleFinish} from './SkyCastleFinish';
 import {NeonExtras} from './NeonExtras';
@@ -101,6 +102,7 @@ export function RoomModel({
       {coastal && <CoastalInteractions scene={cloned} open={environment.coastalWindowOpen !== false} />}
       <MemoryObjects scene={cloned} onBook={() => onActivate('book')} />
       <CabinetPhoto scene={cloned} />
+      <HungPhotos />
       {neon && (
         <>
           <NeonAtmosphere scene={cloned} />

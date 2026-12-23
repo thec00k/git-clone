@@ -9,6 +9,7 @@ Where things live, what tests them, and what to check in an audit. Paths are und
 | Limits | `src/lib/limits.ts`, `src/lib/importLimits.ts` | `check-limits`, `check-import-limits` |
 | Seasons, holidays, ageing, stamps | `src/lib/seasons.ts`, `src/hooks/useSeasonal.ts`, `src/lib/roomAge.ts`, `src/lib/stamps.ts` | `check-seasons`, `check-room-age`, `check-stamps` |
 | Scrapbook editor | `src/components/BookView.tsx`, `ElementView.tsx`, `ScrapbookPage.tsx`, `SelectionToolbar.tsx`, `src/hooks/useScrapbook.ts` (undo, pages, photos), `src/lib/photoBatch.ts`, `src/lib/photoInbox.ts`, `src/lettering.css`, `RansomText.tsx` | `check-editor`, `check-photo-batch`, `check-photo-inbox`, `check-lettering`, book capture |
+| Photos hung in the room | `src/components/room3d/HungPhotos.tsx`, `src/lib/hungPhotos.ts` ([notes](hung-photos.md)) | `check-hung-photos`, `check-hung-photos-browser` |
 | Archive, map, shelf, guestbook | `src/components/views/*` | browser checks |
 | 3D room | `src/components/room3d/RoomScene3D.tsx` (scene), `RoomModel.tsx` (what is in the room), `RoomCamera.tsx` (camera and walking), `themes.ts` (rooms), `useActiveRoom.ts`, `useRoomAsset.ts`, `HearthFire.tsx`, `HolidayDecor.tsx`, `DustBunnies.tsx`, `WoodlandStudyExterior.tsx` | room screenshots (`ci-shots`) |
 | Sound | `src/lib/audio.ts`, `src/lib/fireplaceAudio.ts`, `src/components/room3d/RoomSound.tsx` | none automated |

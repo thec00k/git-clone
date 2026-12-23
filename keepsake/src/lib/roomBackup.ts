@@ -10,6 +10,7 @@ import {validFurnitureChoices} from './furniture.ts';
 import {CRT_COLORS} from './roomMusic.ts';
 import {ROOM_GOODS, SHOP_GOODS, POSTER_GOODS, WALL_MOUNTS} from './roomShop.ts';
 import {soundCloudUrl} from './soundcloud.ts';
+import {HANG_SLOTS} from './hungPhotos.ts';
 import type {AppState} from '../types/app';
 import {PLACES, REWARDS} from './discoveries.ts';
 type RecordValue = Record<string, unknown>;
@@ -467,6 +468,18 @@ export function parseRoomBackup(text: string): AppState {
     }
   }
   ensure(s.framePhotoId === undefined || string(s.framePhotoId));
+  ensure(
+    s.hungPhotos === undefined ||
+      (object(s.hungPhotos) &&
+        (['line', 'sill'] as const).every(spot => {
+          const pegs = (s.hungPhotos as RecordValue)[spot];
+          return (
+            Array.isArray(pegs) &&
+            pegs.length <= HANG_SLOTS[spot] &&
+            pegs.every(id => id === null || string(id))
+          );
+        })),
+  );
   ensure(
     s.achievementBaseline === undefined ||
       (object(s.achievementBaseline) &&

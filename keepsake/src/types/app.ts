@@ -163,6 +163,8 @@ export interface AppState {
   /** Portable backup payload only; never hydrated into the normal room. */
   originalFiles?: Record<string, string>;
   framePhotoId?: string;
+  /** Archive photo ids hung in the room, one entry per peg (`null` is an empty peg). The same in every room. */
+  hungPhotos?: {line: (string | null)[]; sill: (string | null)[]};
   discoveries?: import('../lib/discoveries').DiscoveryState;
   achievementBaseline?: {elements: string[]; books: string[]; pins: string[]; guests: string[]};
   latestPrint?: {src: string; photoId?: string; printedAt: number};

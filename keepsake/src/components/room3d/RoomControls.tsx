@@ -6,6 +6,7 @@ import {
   Armchair,
   BookOpen,
   ChevronDown,
+  Images,
   Lamp,
   Lightbulb,
   Music2,
@@ -228,6 +229,10 @@ export function RoomControls({
                       <button onClick={action(() => setPrinterOpen(true))}>
                         <Printer size={16} />
                         Print a photo
+                      </button>
+                      <button onClick={action(() => window.dispatchEvent(new CustomEvent('ks-hang-photos')))}>
+                        <Images size={16} />
+                        Hang photos
                       </button>
                     </>
                   )}
