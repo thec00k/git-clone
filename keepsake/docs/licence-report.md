@@ -6,9 +6,9 @@ Generated from licences/ledger.json (2026-10-11) by `node scripts/check-licences
 | --- | --- | --- |
 | unverified | 4 | 17 |
 | ai-generated | 4 | 11 |
-| documented | 10 | 103 |
+| documented | 10 | 105 |
 | verified | 2 | 15 |
-| original | 8 | 348 |
+| original | 8 | 352 |
 
 Status meanings: **unverified**: Origin or licence unknown, or contains such parts. Replace or remodel before public launch. **ai-generated**: Made with an image generator. Check the tool's terms; may not be protectable by copyright. **documented**: Licence known from the source, but no saved proof yet. Save a dated copy to move it to verified. **verified**: Licence known and a copy of the licence or receipt is stored (licences/proof/ or a file shipped with the asset). **original**: Made for Keepsake; the source files or scripts are in this repository.
 
@@ -119,7 +119,7 @@ Status meanings: **unverified**: Origin or licence unknown, or contains such par
 
 ### woodland-study-room
 
-- **Files:** 4 (1 shipped, 6.2 MB shipped)
+- **Files:** 6 (3 shipped, 10.6 MB shipped)
 - **Author / origin:** Keepsake project (built in Blender for Keepsake; art/woodland-study/build.py) (mixed)
 - **Licence:** Original geometry and textures (the rug's fur image is covered by hide-rug-fur-ai)
 - **Inherited objects to remodel:** ks_book (placeholder, hidden behind the live scrapbook), ks_ceiling_switch (invisible anchor)

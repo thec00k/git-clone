@@ -1,5 +1,6 @@
 import {GLTFLoader, type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/examples/jsm/loaders/DRACOLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {disposeGltf} from './disposeGltf';
 const draco = new DRACOLoader().setDecoderPath('/decoders/draco/').setWorkerLimit(2);
 const cache = new Map<string, Promise<GLTF>>();
@@ -10,6 +11,7 @@ export function loadRoomAsset(path: string): Promise<GLTF> {
   if (!pending) {
     const next: Promise<GLTF> = new GLTFLoader()
       .setDRACOLoader(draco)
+      .setMeshoptDecoder(MeshoptDecoder)
       .loadAsync(path)
       .then(asset => {
         for (const anchor of ['Desk', 'ks_book', 'ks_window', 'ks_shelf', 'ks_door']) {
