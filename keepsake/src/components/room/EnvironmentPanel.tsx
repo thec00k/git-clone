@@ -15,7 +15,9 @@ import {useNav} from '../../store/nav';
 import {useListen} from '../../store/listen';
 import {useFocusTrap} from '../../hooks/useFocusTrap';
 import {VolumeSlider} from '../VolumeSlider';
-import type {TimeMode, Weather} from '../../types/app';
+import {LearnMore} from '../LearnMore';
+import {VIEW_AS_LABEL} from '../../lib/permissions';
+import type {TimeMode, ViewAs, Weather} from '../../types/app';
 import {SeasonSettings} from './SeasonSettings';
 const sections = {
   appearance: 'Room',
@@ -32,9 +34,9 @@ export function EnvironmentPanel({
   onClose: () => void;
   initialSection?: Section;
 }) {
-  const {state, environment, setEnvironment, setProfile, flushSave} = useApp();
+  const {state, environment, setEnvironment, setProfile, flushSave, recordProgress} = useApp();
   const saveStatus = useSaveStatus();
-  const {startTour, isVisitor} = useNav();
+  const {startTour, isVisitor, viewAs, setViewAs} = useNav();
   const {preview, setPreview} = useListen();
   const [section, setSection] = useState<Section>(initialSection);
   const panel = useRef<HTMLDivElement>(null);
@@ -50,10 +52,7 @@ export function EnvironmentPanel({
         onClick={e => e.stopPropagation()}
       >
         <header>
-          <div>
-            <h2>Room settings</h2>
-            <p>Make yourself at home.</p>
-          </div>
+          <h2>Room settings</h2>
           <button className="ks-tool" onClick={onClose} aria-label="Close room settings">
             Done
           </button>
@@ -73,7 +72,6 @@ export function EnvironmentPanel({
         <section aria-label={sections[section]}>
           {section === 'appearance' && (
             <>
-              <h3>Light and scenery</h3>
               <Segment
                 label="Time"
                 value={environment.timeMode}
@@ -87,9 +85,6 @@ export function EnvironmentPanel({
                 options={['clear', 'rain', 'snow']}
                 onChange={v => setEnvironment({weather: v as Weather})}
               />
-              <p className="text-sm my-3">
-                Rain and snow stay outdoors and appear through the window in every room.
-              </p>
               <label className="block my-4">
                 Graphics quality
                 <select
@@ -97,18 +92,10 @@ export function EnvironmentPanel({
                   value={environment.roomQuality ?? 'balanced'}
                   onChange={e => setEnvironment({roomQuality: e.target.value as 'balanced' | 'high'})}
                 >
-                  <option value="balanced">Balanced · smoother and lighter</option>
-                  <option value="high">High · detailed shadows and scenery</option>
+                  <option value="balanced">Balanced · smoother</option>
+                  <option value="high">High · more detail</option>
                 </select>
               </label>
-              <details>
-                <summary>About graphics quality</summary>
-                <p className="text-sm">
-                  Balanced saves power. High adds sharper rendering, shadows, and scenery detail. Your choice
-                  applies across rooms.
-                </p>
-              </details>
-              <p className="text-sm my-4">Quick light switches are in Room → Atmosphere.</p>
               {!isVisitor && (
                 <>
                   <MemoryAtmosphereSettings />
@@ -143,7 +130,27 @@ export function EnvironmentPanel({
             <>
               {!isVisitor && (
                 <div className="mb-5">
-                  <h3>Friends and scrapbooks</h3>
+                  <label className="block mb-3">
+                    See your room as
+                    <select
+                      name="viewAs"
+                      aria-label="See your room as"
+                      value={viewAs}
+                      onChange={e => {
+                        const v = e.target.value as ViewAs;
+                        setViewAs(v);
+                        if (v === 'owner') return;
+                        recordProgress({previewedAsVisitor: true});
+                        onClose();
+                      }}
+                    >
+                      {(['owner', 'close', 'friend', 'public'] as ViewAs[]).map(v => (
+                        <option key={v} value={v}>
+                          {VIEW_AS_LABEL[v]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     className="ks-tool"
                     aria-label="Allow friends to view shared scrapbooks and leave sticky notes"
@@ -154,28 +161,26 @@ export function EnvironmentPanel({
                   >
                     Friend scrapbook access: {state.profile.allowFriendScrapbooks ? 'On' : 'Off'}
                   </button>
-                  <p className="text-sm mt-3">
-                    Friends and close friends can open books marked Friends or Public from your desk or
-                    bookshelf and leave a sticky note of up to 20 characters. Private books stay private. New
-                    notes wait for your approval before other visitors see them. Change each book’s sharing
-                    level on the bookshelf.
-                  </p>
+                  <p className="text-sm mt-3">Friends see only the books you mark Friends or Public.</p>
+                  <LearnMore>
+                    <p>
+                      They can open those books and leave a sticky note of up to 20 characters. New notes wait
+                      for your approval. Set who can see each book on the bookshelf.
+                    </p>
+                  </LearnMore>
                 </div>
               )}
               {!isVisitor && <BlockedPeople />}
-              <h3>Your information</h3>
+              <DiscoveryPreferences />
               <p className="my-3">
                 <a className="underline" href="/privacy.html" target="_blank" rel="noreferrer">
                   Read the privacy page
                 </a>
               </p>
-              <h3>Little things to find</h3>
-              <DiscoveryPreferences />
             </>
           )}
           {section === 'saving' && (
             <>
-              <h3>Your memories</h3>
               <p role="status">
                 {saveStatus === 'saved'
                   ? 'All changes saved on this device.'
@@ -196,23 +201,21 @@ export function EnvironmentPanel({
                   value={state.profile.preserveOriginals === false ? 'display' : 'original'}
                   onChange={e => setProfile({preserveOriginals: e.target.value === 'original'})}
                 >
-                  <option value="original">Keep original + smaller display copy</option>
-                  <option value="display">Save space — display copy only</option>
+                  <option value="original">Keep the original</option>
+                  <option value="display">Save space with a smaller copy</option>
                 </select>
               </label>
-              <p>
-                Applies to future uploads. Originals stay on this device and are included in room backups.
-                Existing resized photos need re-importing to preserve their source files.
-              </p>
               <StorageSummary />
               <AccountBackup />
               <RoomBackup />
               <OfflineRoom />
-              <p className="text-sm mt-4">
-                This prototype saves in this browser. Keep a downloaded backup before clearing browser data or
-                changing devices. If another tab saves first, this tab will protect its unsaved changes and
-                ask you to reload.
-              </p>
+              <LearnMore>
+                <p>
+                  Your room is saved in this browser. Download a backup before you clear browser data or
+                  change devices. You can add up to 100 photos or 200 MB at a time. Photos you already saved
+                  as a smaller copy need to be added again to keep the original.
+                </p>
+              </LearnMore>
             </>
           )}
           {section === 'help' && (
@@ -227,9 +230,9 @@ export function EnvironmentPanel({
                 />
               </label>
               <button className="ks-tool my-4" aria-pressed={preview} onClick={() => setPreview(!preview)}>
-                Show accessible room navigation: {preview ? 'On' : 'Off'}
+                Room as a list: {preview ? 'On' : 'Off'}
               </button>
-              <p>Provides a readable list of room objects for keyboard and screen-reader navigation.</p>
+              <p>A list of everything in the room, for keyboards and screen readers.</p>
               <button
                 className="ks-tool my-4"
                 onClick={() => {

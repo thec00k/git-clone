@@ -1,0 +1,21 @@
+/** The room stickers added in December 2026. Ids are saved on pages, so never rename one. */
+export const DIE_CUT_STICKER_LABELS = {
+  'keepsake:sky-cloud-castle': 'Castle in the clouds',
+  'keepsake:sky-winged-key': 'Winged key',
+  'keepsake:sky-moon-swing': 'Sleepy moon',
+  'keepsake:sky-balloon': 'Drifting balloon',
+  'keepsake:sky-feather': 'Angel feather',
+  'keepsake:sky-halo-star': 'Little halo star',
+  'keepsake:neon-ramen-sign': 'Ramen neon sign',
+  'keepsake:neon-mixtape': 'Glowing mixtape',
+  'keepsake:neon-handheld': 'Pocket game',
+  'keepsake:neon-floppy': 'Floppy disk',
+  'keepsake:neon-pixel-cat': 'LED cat',
+  'keepsake:neon-saturn': 'Saturn neon sign',
+  'keepsake:beach-starfish': 'Starfish',
+  'keepsake:beach-popsicle': 'Striped popsicle',
+  'keepsake:beach-crab': 'Little crab',
+  'keepsake:woodland-fox': 'Sleeping fox',
+  'keepsake:woodland-robin': 'Robin on a twig',
+  'keepsake:woodland-posy': 'Wildflower posy',
+} as const;

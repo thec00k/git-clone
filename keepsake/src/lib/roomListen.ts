@@ -76,7 +76,7 @@ const THINGS: Record<ListenId, Omit<ListenThing, 'id'>> = {
   },
   drawer: {
     name: 'The drawer',
-    hint: 'The desk drawer. Inside is a shop of sticker packs, paid in stamps.',
+    hint: 'The desk drawer. Inside are furniture finishes and little treasures for your room.',
     face: 'front',
   },
   stand: {
@@ -86,7 +86,7 @@ const THINGS: Record<ListenId, Omit<ListenThing, 'id'>> = {
   },
   door: {
     name: 'The door',
-    hint: 'The door opposite the window. Step out to visit friends, leave the room as it is, tidy up, or close the door.',
+    hint: 'The door opposite the window. Tidy up the room from here.',
     face: 'front',
   },
   lamp: {

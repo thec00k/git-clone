@@ -1,4 +1,5 @@
 import {useEffect, useState, useSyncExternalStore} from 'react';
+import {LearnMore} from './LearnMore';
 import {getAccount, listBlocked, onAccountChange, unblock, type BlockedPerson} from '../lib/sync';
 
 /** The people you blocked, with a way to unblock them. Hidden unless you are signed in. */
@@ -32,10 +33,6 @@ export function BlockedPeople() {
   return (
     <div className="mb-5">
       <h3>Blocked people</h3>
-      <p className="text-sm my-2">
-        People you block can’t find you or visit your room, and they aren’t told. Unblocking someone doesn’t
-        make you friends again.
-      </p>
       {people?.length === 0 && <p>You haven’t blocked anyone.</p>}
       <ul>
         {people?.map(person => (
@@ -54,6 +51,12 @@ export function BlockedPeople() {
         ))}
       </ul>
       <p role="status">{message}</p>
+      <LearnMore>
+        <p>
+          People you block can’t find you or visit your room, and they aren’t told. Unblocking someone doesn’t
+          make you friends again.
+        </p>
+      </LearnMore>
     </div>
   );
 }

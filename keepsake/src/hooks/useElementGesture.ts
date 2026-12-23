@@ -1,4 +1,4 @@
-import {pagePixelPoint} from '../lib/pageCoordinates';
+import {pagePixelMapper} from '../lib/pageCoordinates';
 import {useRef} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import {clamp} from '../lib/clamp';
@@ -22,6 +22,7 @@ export function useElementGesture(
   onChange: (patch: Partial<ElementTransform>) => void,
 ) {
   const pointers = useRef<Map<number, {x: number; y: number}>>(new Map());
+  const toPage = useRef<ReturnType<typeof pagePixelMapper> | null>(null);
   const start = useRef<{
     rect: DOMRect;
     base: ElementTransform;
@@ -64,13 +65,14 @@ export function useElementGesture(
     const target = e.target as HTMLElement;
     if (target.closest('[data-no-drag]')) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, pagePixelPoint(e.currentTarget, e.clientX, e.clientY));
+    if (!pointers.current.size) toPage.current = pagePixelMapper(e.currentTarget);
+    pointers.current.set(e.pointerId, toPage.current!(e.clientX, e.clientY));
     begin(e.currentTarget as HTMLElement);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     if (!pointers.current.has(e.pointerId)) return;
-    pointers.current.set(e.pointerId, pagePixelPoint(e.currentTarget, e.clientX, e.clientY));
+    pointers.current.set(e.pointerId, toPage.current!(e.clientX, e.clientY));
     const s = start.current;
     if (!s) return;
     const pts = [...pointers.current.values()];

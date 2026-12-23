@@ -7,7 +7,7 @@ import {BeachfrontScenery} from './BeachfrontScenery';
 import {RoomSound} from './RoomSound';
 import {RoomPerformance} from './RoomPerformance';
 import {playRoomSound} from '../../lib/audio';
-import {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import * as THREE from 'three';
 import type {HotspotId} from '../../lib/hotspots';
@@ -30,6 +30,9 @@ import {WalkJoystick} from './WalkJoystick';
 import {RoomShadowQuality} from './RoomShadowQuality';
 import {RoomRenderGate, ShaderWarmup} from './ShaderWarmup';
 import {useWorkbench} from '../../store/workbench';
+import {archiveFiles} from '../../lib/archiveFiles';
+import {ArchiveFolders} from './ArchiveFolders';
+import {ArchiveDrawerHud} from './ArchiveDrawerHud';
 const CardBinders = lazy(() => import('../CardBinders').then(m => ({default: m.CardBinders})));
 export function RoomScene3D({
   roomFace,
@@ -41,6 +44,7 @@ export function RoomScene3D({
   onOpenWindow,
   onOpenMusic,
   onOpenDoor,
+  onOpenKeepsakes,
   onGo,
 }: {
   roomFace: RoomFace;
@@ -52,6 +56,7 @@ export function RoomScene3D({
   onOpenWindow: () => void;
   onOpenMusic: () => void;
   onOpenDoor: () => void;
+  onOpenKeepsakes: () => void;
   onGo: (view: 'shelf' | 'atlas' | 'archive' | 'book' | 'guestbook') => void;
 }) {
   const activeRoom = useActiveRoom();
@@ -78,7 +83,15 @@ export function RoomScene3D({
   const [warmedAsset, setWarmedAsset] = useState<string | null>(null);
   const shadersReady = warmedAsset === activeRoom.asset;
   const markShadersReady = useCallback(() => setWarmedAsset(activeRoom.asset), [activeRoom.asset]);
-  const {discoveryOpen, isVisitor} = useNav();
+  const {
+    discoveryOpen,
+    isVisitor,
+    view,
+    archiveFolder,
+    openArchiveFolder,
+    filing: drawerOpen,
+    setFiling,
+  } = useNav();
   const [tabVisible, setTabVisible] = useState(!document.hidden);
   useEffect(() => {
     const change = () => setTabVisible(!document.hidden);
@@ -110,10 +123,47 @@ export function RoomScene3D({
     if (workbenchPhase === 'leaving') setSeated(false);
   }, [workbenchPhase]);
   const [shopOpen, setShopOpen] = useState(false);
-  const [cabinetOpen, setCabinetOpen] = useState(false);
-  const archiveTimer = useRef<number | null>(null);
+  // The owner's archive is the cabinet's real drawer, looked through here in the room.
+  const filing = drawerOpen && !isVisitor;
+  const cabinetOpen = filing || view === 'archive';
   const {bindScene} = useListen();
-  const {setEnvironment} = useApp();
+  const {state, setEnvironment} = useApp();
+  const {archive, archiveTabs} = state;
+  const files = useMemo(() => archiveFiles({archive, archiveTabs}), [archive, archiveTabs]);
+  // The folder under the pointer is remembered by name, so adding or removing a tab never moves the choice.
+  const [fileFocus, setFileFocus] = useState('all');
+  const focused = Math.max(
+    0,
+    files.findIndex(file => file.id === fileFocus),
+  );
+  const focusFile = useCallback((index: number) => setFileFocus(files[index].id), [files]);
+  const [pulling, setPulling] = useState<string | null>(null);
+  const pullTimer = useRef<number | null>(null);
+  const pullFolder = useCallback(
+    (index: number) => {
+      if (pullTimer.current != null) return;
+      const id = files[index].id;
+      setFileFocus(id);
+      setPulling(id);
+      // Long enough to watch the folder lift out of the drawer before its photographs take the screen.
+      pullTimer.current = window.setTimeout(
+        () => {
+          pullTimer.current = null;
+          setPulling(null);
+          openArchiveFolder(id);
+        },
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 480,
+      );
+    },
+    [files, openArchiveFolder],
+  );
+  useEffect(
+    () => () => {
+      if (pullTimer.current != null) window.clearTimeout(pullTimer.current);
+    },
+    [],
+  );
+  const [drawerView, setDrawerView] = useState<{position: THREE.Vector3; target: THREE.Vector3} | null>(null);
 
   const stand = useCallback(() => {
     setShopOpen(false);
@@ -141,11 +191,23 @@ export function RoomScene3D({
     [setEnvironment, environment.ceilingOn],
   );
 
+  const openArchive = useCallback(() => {
+    if (drawerOpen) return;
+    playRoomSound('drawer', environment.ambienceVolume);
+    if (isVisitor) onGo('archive');
+    else setFiling(true);
+  }, [drawerOpen, environment.ambienceVolume, isVisitor, onGo, setFiling]);
+  const closeFiles = useCallback(() => {
+    playRoomSound('drawer', environment.ambienceVolume);
+    setFiling(false);
+  }, [environment.ambienceVolume, setFiling]);
+
   useEffect(() => {
     bindScene({
       sit,
       stand,
       openDrawer: openCraft,
+      openArchive,
       openDoor: onOpenDoor,
       toggleLamp,
       toggleCeiling,
@@ -153,28 +215,18 @@ export function RoomScene3D({
       shopOpen,
     });
     return () => bindScene(null);
-  }, [bindScene, seated, shopOpen, sit, stand, onOpenDoor, toggleLamp, toggleCeiling, openCraft]);
-
-  const openArchive = () => {
-    if (archiveTimer.current != null) return;
-    playRoomSound('drawer', environment.ambienceVolume);
-    setCabinetOpen(true);
-    const delay =
-      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 0
-        : 560;
-    archiveTimer.current = window.setTimeout(() => {
-      archiveTimer.current = null;
-      onGo('archive');
-    }, delay);
-  };
-
-  useEffect(
-    () => () => {
-      if (archiveTimer.current != null) window.clearTimeout(archiveTimer.current);
-    },
-    [],
-  );
+  }, [
+    bindScene,
+    seated,
+    shopOpen,
+    sit,
+    stand,
+    onOpenDoor,
+    toggleLamp,
+    toggleCeiling,
+    openCraft,
+    openArchive,
+  ]);
 
   const activate = (id: HotspotAction) => {
     if (id === 'window') onOpenWindow();
@@ -318,11 +370,22 @@ export function RoomScene3D({
                 )}
               </>
             )}
+            {filing && (
+              <ArchiveFolders
+                files={files}
+                focus={focused}
+                pulled={view === 'archiveFolder' ? archiveFolder : pulling}
+                onFocus={focusFile}
+                onPull={pullFolder}
+                onView={setDrawerView}
+              />
+            )}
             <ShaderWarmup key={activeRoom.asset} onReady={markShadersReady} />
           </Suspense>
           <EyeCamera
             studyView={study ? studyView : null}
             displayCase={displayCase}
+            drawerView={drawerView}
             workbench={atWorkbench}
             reading={reading}
             face={roomFace}
@@ -362,10 +425,20 @@ export function RoomScene3D({
           />
         </Suspense>
       )}
-      {!touring && !atWorkbench && !seated && <WalkJoystick />}
-      {!touring && !atWorkbench && (
+      {filing && view === 'room' && !pulling && (
+        <ArchiveDrawerHud
+          files={files}
+          focus={focused}
+          onFocus={focusFile}
+          onPull={pullFolder}
+          onClose={closeFiles}
+        />
+      )}
+      {!touring && !atWorkbench && !seated && !filing && <WalkJoystick />}
+      {!touring && !atWorkbench && !filing && (
         <RoomControls
           onSettings={onOpenWindow}
+          onKeepsakes={onOpenKeepsakes}
           onCardBinders={() => setBinderOpen(true)}
           onDisplayCase={() => {
             setRoomFace('right');

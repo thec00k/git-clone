@@ -47,9 +47,6 @@ function Test() {
       {sb.selected && (
         <SelectionToolbar
           selected={sb.selected}
-          onRotate={sb.rotateBy}
-          onScale={sb.scaleBy}
-          onReset={sb.resetTransform}
           onForward={sb.bringForward}
           onBackward={sb.sendBackward}
           onCycleFrame={sb.cycleFrame}

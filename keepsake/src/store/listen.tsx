@@ -6,6 +6,7 @@ export interface SceneHandle {
   sit: () => void;
   stand: () => void;
   openDrawer: () => void;
+  openArchive: () => void;
   openDoor: () => void;
   toggleLamp: () => void;
   toggleCeiling: () => void;

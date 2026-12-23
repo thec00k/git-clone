@@ -30,11 +30,11 @@ export function RoomShopGoods() {
                 </div>
                 <button
                   className="ks-tool"
-                  disabled={placed || (!owned && state.stamps < item.price)}
+                  disabled={placed}
                   onClick={() => update(s => (owned ? placeRoomGood(s, item.id) : buyRoomGood(s, item.id)))}
-                  aria-label={owned ? `Place ${item.title}` : `Buy ${item.title} for ${item.price} stamps`}
+                  aria-label={`${owned ? 'Place' : 'Add'} ${item.title}`}
                 >
-                  {placed ? 'On the sill' : owned ? 'Place' : `${item.price} stamps`}
+                  {placed ? 'On the sill' : owned ? 'Place' : 'Add'}
                 </button>
               </li>
             );
@@ -49,7 +49,7 @@ export function RoomShopGoods() {
       <p role="status" className="mt-3 text-sm">
         {decor.sillItem
           ? `${ROOM_GOODS.find(i => i.id === decor.sillItem)?.title} is on your windowsill.`
-          : 'Decorations you buy stay in your collection.'}
+          : 'Decorations you add stay in your collection.'}
       </p>
     </>
   );

@@ -2,10 +2,9 @@ import {InkGlints} from './InkGlints';
 import {PaperSurface} from './PaperSurface';
 import {PaperDecoration} from './StationeryArt';
 import {useRef, useState} from 'react';
-import type {PointerEvent as ReactPointerEvent} from 'react';
 import type {Page, PageElement, StrokeElement} from '../types/scrapbook';
 import {ElementView} from './ElementView';
-import {pagePoint} from '../lib/pageCoordinates';
+import {pageMapper} from '../lib/pageCoordinates';
 
 interface Props {
   page: Page | null;
@@ -49,7 +48,7 @@ export function ScrapbookPage({
   const sorted = [...page.elements].filter(e => e.type !== 'stroke').sort((a, b) => a.z - b.z);
 
   // Selecting an element also makes its page the active one, so "Add photo",
-  // "Add caption", and "Arrange" all target the page the user is working on.
+  // and "Add caption" target the page the user is working on.
   const handleSelect = (id: string) => {
     onActivate(page.id);
     onSelect(id);
@@ -59,6 +58,7 @@ export function ScrapbookPage({
     <div
       className="ks-page"
       data-active={active}
+      data-page-id={page.id}
       data-paper={page.backgroundStyle ?? 'plain'}
       onPointerDown={() => {
         onActivate(page.id);
@@ -173,9 +173,8 @@ function DrawLayer({
   const pts = useRef<{x: number; y: number}[]>([]);
   const [live, setLive] = useState<{x: number; y: number}[]>([]);
 
-  const point = (e: ReactPointerEvent<HTMLDivElement>) => {
-    return pagePoint(e.currentTarget, e.clientX, e.clientY);
-  };
+  const toPage = useRef<ReturnType<typeof pageMapper> | null>(null);
+  const frame = useRef(0);
 
   return (
     <div
@@ -185,13 +184,19 @@ function DrawLayer({
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
         onActivate();
-        pts.current = [point(e)];
+        toPage.current = pageMapper(e.currentTarget);
+        pts.current = [toPage.current(e.clientX, e.clientY)];
         setLive(pts.current);
       }}
       onPointerMove={e => {
         if (!pts.current.length) return;
-        pts.current = [...pts.current, point(e)];
-        setLive(pts.current);
+        pts.current.push(toPage.current!(e.clientX, e.clientY));
+        // Every point is kept; the line on screen is redrawn once per frame.
+        if (!frame.current)
+          frame.current = requestAnimationFrame(() => {
+            frame.current = 0;
+            setLive([...pts.current]);
+          });
       }}
       onPointerUp={e => {
         if (e.currentTarget.hasPointerCapture(e.pointerId))

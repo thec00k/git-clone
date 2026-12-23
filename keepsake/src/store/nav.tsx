@@ -22,11 +22,17 @@ interface NavContextValue {
   setPendingPrint: (photo: {src: string; photoId?: string} | null) => void;
   bookPageId: string | null;
   setBookPageId: (id: string | null) => void;
+  /** Set when the next book to open should start with choosing a photo (the end of the welcome). */
+  addPhotoNext: boolean;
+  setAddPhotoNext: (next: boolean) => void;
   view: View;
   go: (v: View) => void;
   back: () => void;
   archiveFolder: ArchiveFolderKey;
   openArchiveFolder: (tab: ArchiveFolderKey) => void;
+  /** The owner is standing over the open filing-cabinet drawer in the 3D room. */
+  filing: boolean;
+  setFiling: (open: boolean) => void;
   goDesk: () => void;
   goWall: (face: RoomFace) => void;
   viewAs: ViewAs;
@@ -50,6 +56,7 @@ export function NavProvider({children}: {children: ReactNode}) {
   const [printerOpen, setPrinterOpen] = useState(false);
   const [pendingPrint, setPendingPrint] = useState<{src: string; photoId?: string} | null>(null);
   const [bookPageId, setBookPageId] = useState<string | null>(null);
+  const [addPhotoNext, setAddPhotoNext] = useState(false);
   const [stack, setStack] = useState<View[]>(() => {
     try {
       return [sessionStorage.getItem('keepsake-room-closed') === '1' ? 'closed' : 'room'];
@@ -62,6 +69,7 @@ export function NavProvider({children}: {children: ReactNode}) {
   const [tourFocus, setTourFocus] = useState<HotspotId | null>(null);
   const [roomFace, setRoomFace] = useState<RoomFace>('front');
   const [archiveFolder, setArchiveFolder] = useState<ArchiveFolderKey>('all');
+  const [filing, setFiling] = useState(false);
 
   const go = useCallback((v: View) => setStack(s => [...s, v]), []);
   const closeRoom = useCallback(() => {
@@ -75,6 +83,7 @@ export function NavProvider({children}: {children: ReactNode}) {
     setTouring(false);
     setTourFocus(null);
     setViewAs('owner');
+    setFiling(false);
     setStack(['closed']);
   }, []);
   const enterRoom = useCallback(() => {
@@ -93,14 +102,17 @@ export function NavProvider({children}: {children: ReactNode}) {
     setStack(s => (s.length > 1 ? s.slice(0, -1) : s));
   }, []);
   const goDesk = useCallback(() => {
+    setFiling(false);
     setStack(['room']);
     setRoomFace('front');
   }, []);
   const goWall = useCallback((face: RoomFace) => {
+    setFiling(false);
     setStack(['room']);
     setRoomFace(face);
   }, []);
   const startTour = useCallback(() => {
+    setFiling(false);
     setStack(['room']);
     setRoomFace('front');
     setTouring(true);
@@ -127,11 +139,15 @@ export function NavProvider({children}: {children: ReactNode}) {
       setPendingPrint,
       bookPageId,
       setBookPageId,
+      addPhotoNext,
+      setAddPhotoNext,
       view,
       go,
       back,
       archiveFolder,
       openArchiveFolder,
+      filing,
+      setFiling,
       goDesk,
       goWall,
       viewAs,
@@ -153,6 +169,7 @@ export function NavProvider({children}: {children: ReactNode}) {
       back,
       archiveFolder,
       openArchiveFolder,
+      filing,
       goDesk,
       goWall,
       viewAs,
@@ -164,6 +181,7 @@ export function NavProvider({children}: {children: ReactNode}) {
       printerOpen,
       pendingPrint,
       bookPageId,
+      addPhotoNext,
       discoveryOpen,
       closeRoom,
       enterRoom,

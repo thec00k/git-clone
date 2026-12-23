@@ -11,7 +11,7 @@ export function MemoryAtmosphereSettings() {
           checked={environment.memoryLighting === true}
           onChange={e => setEnvironment({memoryLighting: e.target.checked})}
         />{' '}
-        Let the open book gently tint the window light
+        Tint the window light to match the open book
       </label>
       {activeBook && (
         <label className="block my-2">
@@ -29,17 +29,13 @@ export function MemoryAtmosphereSettings() {
           </select>
         </label>
       )}
-      <p>
-        The tint applies while reading this book. Your hour, weather and light switches stay under your
-        control.
-      </p>
       <label className="block my-2">
         <input
           type="checkbox"
           checked={environment.soundGeography === true}
           onChange={e => setEnvironment({soundGeography: e.target.checked})}
         />{' '}
-        Quieter outside sounds while reading or looking away from the window
+        Quieter outside sounds while reading
       </label>
       <label className="block my-2">
         <input
@@ -47,7 +43,7 @@ export function MemoryAtmosphereSettings() {
           checked={state.profile.foundPhotos !== false}
           onChange={e => setProfile({foundPhotos: e.target.checked})}
         />{' '}
-        Occasionally show untouched uploads in a found-photographs envelope
+        Sometimes leave me an envelope of unused photos
       </label>
     </fieldset>
   );

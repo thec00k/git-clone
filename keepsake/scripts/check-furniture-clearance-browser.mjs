@@ -176,10 +176,6 @@ try {
       await p.waitForTimeout(1600);
       await shot('beanbag');
       await button('Open scrapbook').click();
-      await button('Open scrapbook').last().waitFor();
-      await p.waitForTimeout(1500);
-      await shot('cover');
-      await button('Open scrapbook').last().click();
       await p.waitForTimeout(300);
       await shot('opening');
       await p.locator('.ks-room3d[data-workbench="editing"]').waitFor();
@@ -187,7 +183,7 @@ try {
       await button('Close book').click();
       await p.waitForTimeout(250);
       await shot('closing');
-      await p.locator('.ks-room3d[data-workbench="cover"]').waitFor();
+      await p.locator('.ks-room3d[data-workbench="room"]').waitFor();
       assert.deepEqual(errors, []);
       console.log(
         `PASS ${room} combination ${variant}: clearances, four neighboring spine selections, opening and closing`,

@@ -68,8 +68,6 @@ try {
     await b('Open card binder: A full deck').focus();
     await p.keyboard.press('Enter');
     await b('Read at desk').press('Enter');
-    await p.locator('.ks-room3d[data-workbench=cover]').waitFor();
-    await b('Open binder').press('Enter');
     await p.locator('.ks-room3d[data-workbench=editing]').waitFor();
     console.log(room + ' opened');
     await b('Next binder spread').press('Enter');

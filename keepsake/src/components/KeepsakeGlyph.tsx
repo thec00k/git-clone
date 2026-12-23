@@ -1,8 +1,8 @@
-import {IllustratedSticker} from './StationeryArt';
+import {DieCutSticker} from './DieCutSticker';
 import {stickerLabel} from '../lib/stationery';
 /** Original paper-cut reward artwork, shared by the collection and editable pages. */
-export function KeepsakeGlyph({glyph}: {glyph: string}) {
-  if (stickerLabel(glyph)) return <IllustratedSticker glyph={glyph} />;
+export function KeepsakeGlyph({glyph, cutShape}: {glyph: string; cutShape?: boolean}) {
+  if (stickerLabel(glyph)) return <DieCutSticker glyph={glyph} cutShape={cutShape} />;
   if (!glyph.startsWith('keepsake:')) return <>{glyph}</>;
   return (
     <svg

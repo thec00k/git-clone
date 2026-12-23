@@ -2,8 +2,8 @@ import {useEffect, useState} from 'react';
 
 /*
  * Bottom-of-scene dialogue, laid out like messenger.abeto.co:
- * name plate overlapping the top-left, a thick-bordered paper box, and a
- * square "next" control overlapping the bottom-right. Materials are
+ * name plate overlapping the top-left and a thick-bordered paper box, with
+ * labelled Skip and Next buttons along the bottom. Materials are
  * Keepsake (cream paper, ink outline, offset block shadow) rather than
  * Messenger's cool cel-shade, so it sits in the room instead of on top of it.
  */
@@ -15,6 +15,7 @@ export function DialogueBubble({
   onNext,
   onSkip,
   last = false,
+  nextLabel = 'Next',
 }: {
   speaker: string;
   text: string;
@@ -23,6 +24,7 @@ export function DialogueBubble({
   onNext: () => void;
   onSkip?: () => void;
   last?: boolean;
+  nextLabel?: string;
 }) {
   const [shown, setShown] = useState('');
 
@@ -58,39 +60,24 @@ export function DialogueBubble({
         <p className="ks-say-text" aria-hidden="true">
           {shown}
           {!complete && <span className="ks-say-caret" />}
+          {/* The rest is laid out unseen, so the box keeps one size while the words arrive. */}
+          <span className="invisible">{text.slice(shown.length)}</span>
         </p>
-        <div className="ks-say-meta">
-          <span>
+        <div className="ks-say-actions">
+          <span className="ks-say-count">
             {step + 1} / {total}
           </span>
           {onSkip && !last && (
             <button type="button" className="ks-say-skip" onClick={onSkip}>
-              wander off
+              Skip
             </button>
           )}
+          {/* Always moves on: the first press no longer just finishes the typing. */}
+          <button type="button" className="ks-say-next" onClick={onNext}>
+            {nextLabel}
+          </button>
         </div>
       </div>
-      <button
-        type="button"
-        className="ks-say-next"
-        onClick={complete ? onNext : () => setShown(text)}
-        aria-label={last ? 'Finish the tour' : complete ? 'Next' : 'Show the rest'}
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          {last ? (
-            <path
-              d="M5 12h14M13 6l6 6-6 6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          ) : (
-            <path d="M8 5l10 7-10 7z" fill="currentColor" />
-          )}
-        </svg>
-      </button>
     </div>
   );
 }

@@ -18,6 +18,7 @@ For a clean handoff, start with [start here](docs/start-here.md) and the [curren
 
 ### Current implementation records
 
+- [Photos hung in the room](docs/hung-photos.md) — clothesline and windowsill prints of archive photos, saved per room owner, hook for the archive drawer.
 - [Batch photo review and scrapbook waiting stack](docs/photo-review-stack.md) — swipeable upload review, archive-backed photo references, saved per-book waiting pile, placement and undo.
 - [Paper material studies](art/paper-studies/README.md) and [interactive comparison page](material-study.html) — source renders, included paper textures, shader settings and page/sticker previews.
 - [Blender asset workflow](docs/blender-asset-workflow.md), [woodland room notes](docs/woodland-prototype.md), [Beachfront notes](docs/beachfront-prototype.md), and [room performance review](docs/three-room-quality-pass.md).
@@ -57,7 +58,7 @@ Spotify is optional. SoundCloud plays public links; account OAuth is pending. Th
 
 Beachfront, Neon City and Sky Castle are in Drawer shop > Room variants. Switching preserves memories and per-room decoration choices. Outside each room's window is a dot-grid scene with roaming wildlife ([notes](docs/woodland-dot-window.md)); `?window=painted` shows the earlier scenery for comparison. See [Beachfront notes](docs/beachfront-prototype.md) and [Sky Castle notes](docs/sky-castle-room.md). Snowy Mountain is merged into the seasonal Woodland room. Stormy Lighthouse Room remains an idea.
 
-After re-exporting the Woodland cabin, run `npm run assets:woodland` and commit the updated manifest, then `npm run check:room`. Follow the source/export instructions in the prototype notes; do not overwrite the original asset inadvertently.
+After re-exporting the Woodland cabin, run `npm run assets:woodland` (it also packs the model for a faster download) and commit the updated model and manifest, then `npm run check:room`. Follow the source/export instructions in the prototype notes; do not overwrite the original asset inadvertently.
 
 ## Provider configuration
 

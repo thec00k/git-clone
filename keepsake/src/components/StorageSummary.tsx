@@ -1,4 +1,8 @@
 import {useEffect, useState} from 'react';
+const size = (bytes: number) =>
+  bytes < 1e9 ? `${Math.max(1, Math.round(bytes / 1e6))} MB` : `${Math.round(bytes / 1e9)} GB`;
+
+/** Space this site uses in the browser. */
 export function StorageSummary() {
   const [usage, setUsage] = useState<StorageEstimate | null>(null);
   useEffect(() => {
@@ -15,11 +19,9 @@ export function StorageSummary() {
   }, []);
   return (
     <p className="text-sm my-3">
-      {usage?.quota !== undefined
-        ? `Browser storage: ${((usage.usage ?? 0) / 1048576).toFixed(1)} MB used of approximately ${(usage.quota / 1048576).toFixed(0)} MB available to this site.`
-        : 'Your browser does not report its storage allowance.'}{' '}
-      Photographs are stored separately and reused between pages. Folder imports support up to 100 files or
-      200 MB at a time.
+      {usage?.quota === undefined
+        ? 'This browser does not say how much space is left.'
+        : `${size(usage.usage ?? 0)} used of about ${size(usage.quota)}.`}
     </p>
   );
 }

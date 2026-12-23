@@ -1,5 +1,5 @@
 import {BatchPhotoReview} from '../BatchPhotoReview';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {BookPlus, Check, Heart, Lock, Pencil, Plus, Search, Upload, X} from 'lucide-react';
 import {useApp} from '../../store/appStore';
 import {useNav} from '../../store/nav';
@@ -8,6 +8,7 @@ import {uid} from '../../lib/id';
 import {bookPhotoCount, LIMITS} from '../../lib/limits';
 import {queuePhotos} from '../../lib/photoInbox';
 import {freeSpot} from '../../lib/freeSpot';
+import {hangPhoto, hungAt} from '../../lib/hungPhotos';
 import {MAX_PHOTOS_PER_PAGE, type PhotoElement} from '../../types/scrapbook';
 import {ViewShell} from './ViewShell';
 import {FoundPhotos} from '../FoundPhotos';
@@ -20,6 +21,7 @@ type TabKey = 'all' | 'favorites' | string;
 export function Archive() {
   const {
     state,
+    update,
     activeBook,
     addArchivePhoto,
     toggleFavorite,
@@ -35,6 +37,7 @@ export function Archive() {
   useEffect(() => {
     setTab(archiveFolder);
   }, [archiveFolder]);
+  const [picked, setPicked] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const [adding, setAdding] = useState(false);
@@ -72,6 +75,21 @@ export function Archive() {
     return names.toLowerCase().includes(q);
   });
 
+  // A strip of film holds up to ten frames from one month, so a long folder reads as a few short rolls.
+  const rolls: {month: string; photos: typeof filtered}[] = [];
+  for (const photo of filtered) {
+    const month = new Date(photo.createdAt).toLocaleDateString(undefined, {month: 'long', year: 'numeric'});
+    const last = rolls[rolls.length - 1];
+    if (last && last.month === month && last.photos.length < 10) last.photos.push(photo);
+    else rolls.push({month, photos: [photo]});
+  }
+  const folderName =
+    tab === 'all'
+      ? 'All'
+      : tab === 'favorites'
+        ? 'Favourites'
+        : (tabs.find(t => t.id === tab)?.name ?? 'Folder');
+
   async function uploadFiles(files: FileList | null) {
     if (!files || uploading) return;
     const list = Array.from(files),
@@ -89,6 +107,16 @@ export function Archive() {
     });
     setUpload({step: 'finished', result});
     if (result.ids.length) setReviewIds(result.ids);
+  }
+
+  function hangInRoom(photoId: string) {
+    const hung = hangPhoto(state, photoId);
+    if (hung) update(s => hangPhoto(s, photoId) ?? s);
+    setPlaced(
+      hung
+        ? 'Hung in your room.'
+        : 'Every peg and windowsill spot is taken. Take a photo down in the room first.',
+    );
   }
 
   function placeInBook(src: string, photoId: string) {
@@ -161,11 +189,11 @@ export function Archive() {
   return (
     <ViewShell
       title="The archive"
-      subtitle="every photograph you've kept"
+      subtitle="a folder out of the drawer"
       actions={
         <>
           <button type="button" className="ks-tool" data-archive-back-files onClick={back}>
-            The files
+            Put the folder back
           </button>
           <button className="ks-tool ks-tool--accent" onClick={() => inputRef.current?.click()}>
             <Upload size={16} /> Upload
@@ -202,6 +230,97 @@ export function Archive() {
         }}
       />
 
+      {placed && (
+        <p className="ks-archive-placed" role="status">
+          {placed}
+        </p>
+      )}
+      <div className="ks-folder-open" data-archive-folder={tab}>
+        <span className="ks-folder-open-tab">{folderName}</span>
+        <p className="ks-folder-open-count">
+          {filtered.length} photo{filtered.length === 1 ? '' : 's'} · newest first
+          {tab !== 'all' && tab !== 'favorites' ? ' · uploads join this tab' : ''}
+        </p>
+        {filtered.length === 0 && <p className="ks-folder-open-count">Nothing filed here yet.</p>}
+        {rolls.map((roll, r) => {
+          const a = roll.photos.find(photo => photo.id === picked);
+          return (
+            <section key={roll.photos[0].id} className="ks-film-roll" aria-label={`${roll.month} film strip`}>
+              <div className="ks-film-strip" style={{'--ks-roll': r} as CSSProperties}>
+                <span className="ks-film-leader">{roll.month}</span>
+                {roll.photos.map((photo, i) => (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    className="ks-film-frame"
+                    style={{aspectRatio: Math.max(0.6, Math.min(1.8, photo.aspect || 1))}}
+                    aria-pressed={picked === photo.id}
+                    aria-label={`${roll.month}, photograph ${i + 1}${photo.favorite ? ', a favourite' : ''}`}
+                    onClick={() => setPicked(picked === photo.id ? null : photo.id)}
+                  >
+                    <img src={photo.src} alt="" loading="lazy" decoding="async" />
+                    {photo.favorite && <Heart size={13} fill="currentColor" aria-hidden="true" />}
+                    <i aria-hidden="true">{i + 1}</i>
+                  </button>
+                ))}
+              </div>
+              {a && (
+                <div className="ks-film-slip">
+                  <button
+                    className={`ks-tool ${a.favorite ? 'ks-tool--accent' : ''}`}
+                    aria-pressed={a.favorite}
+                    onClick={() => toggleFavorite(a.id)}
+                  >
+                    <Heart size={14} fill={a.favorite ? 'currentColor' : 'none'} />
+                    {a.favorite ? 'A favourite' : 'Favourite'}
+                  </button>
+                  <button className="ks-tool" onClick={() => placeInBook(a.src, a.id)}>
+                    <BookPlus size={14} /> Place in current book
+                  </button>
+                  {[...hungAt(state, 'line'), ...hungAt(state, 'sill')].includes(a.id) ? (
+                    <span>Hanging in your room</span>
+                  ) : (
+                    <button className="ks-tool" onClick={() => hangInRoom(a.id)}>
+                      Hang in the room
+                    </button>
+                  )}
+                  {a.original ? (
+                    <button
+                      className="ks-tool"
+                      onClick={() =>
+                        void downloadOriginal(a.original!).catch(e =>
+                          setDownloadProblem(e instanceof Error ? e.message : 'Download failed.'),
+                        )
+                      }
+                    >
+                      Download original
+                    </button>
+                  ) : (
+                    <span>Display copy only</span>
+                  )}
+                  {tabs.length > 0 && (
+                    <div
+                      className="ks-film-slip-tabs"
+                      role="group"
+                      aria-label="Folders this photograph is filed in"
+                    >
+                      {tabs.map(t => (
+                        <button
+                          key={t.id}
+                          aria-pressed={a.categories.includes(t.id)}
+                          onClick={() => toggleTabOnPhoto(a.id, t.id, a.categories)}
+                        >
+                          {t.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
       <div className="mt-3 flex items-center gap-2 rounded-full bg-black/25 px-3 py-1.5">
         <Search size={15} className="text-paper/50" />
         <input
@@ -310,88 +429,8 @@ export function Archive() {
         )}
       </div>
 
-      {placed && (
-        <p className="ks-archive-placed" role="status">
-          {placed}
-        </p>
-      )}
-      <p className="mt-4 mb-2 text-sm text-ink/70">
-        {filtered.length} photo{filtered.length === 1 ? '' : 's'} · newest first
-        {tab !== 'all' && tab !== 'favorites' ? ' · uploads join this tab' : ''}
-      </p>
       <TicketCompanion />
       <FoundPhotos />
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-        {filtered.map(a => (
-          <div key={a.id} className="ks-panel overflow-hidden">
-            <div className="aspect-square w-full overflow-hidden">
-              <img
-                src={a.src}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="flex items-center justify-between px-2 py-1.5">
-              <button
-                className={`ks-chip h-8 w-8 ${a.favorite ? '!bg-seal' : ''}`}
-                title="Favourite"
-                aria-label={a.favorite ? 'Remove from favourites' : 'Add to favourites'}
-                aria-pressed={a.favorite}
-                onClick={() => toggleFavorite(a.id)}
-              >
-                <Heart size={14} fill={a.favorite ? 'currentColor' : 'none'} />
-              </button>
-              <button
-                className="ks-chip h-8 w-8"
-                title="Place in current book"
-                aria-label="Place in current book"
-                onClick={() => placeInBook(a.src, a.id)}
-              >
-                <BookPlus size={14} />
-              </button>
-            </div>
-            <div className="px-2 pb-2 text-xs">
-              {a.original ? (
-                <button
-                  className="ks-tool"
-                  onClick={() =>
-                    void downloadOriginal(a.original!).catch(e =>
-                      setDownloadProblem(e instanceof Error ? e.message : 'Download failed.'),
-                    )
-                  }
-                >
-                  Download original
-                </button>
-              ) : (
-                <span>Display copy only</span>
-              )}
-            </div>
-            {tabs.length > 0 && (
-              <details className="ks-archive-photo-categories">
-                <summary>Categories</summary>
-                <div className="flex flex-wrap gap-1 pt-2">
-                  {tabs.map(t => (
-                    <button
-                      key={t.id}
-                      className={`rounded-full px-1.5 py-0.5 text-[0.65rem] ${
-                        a.categories.includes(t.id)
-                          ? 'bg-accent/80 text-accent-fg'
-                          : 'bg-black/25 text-paper/50'
-                      }`}
-                      aria-pressed={a.categories.includes(t.id)}
-                      onClick={() => toggleTabOnPhoto(a.id, t.id, a.categories)}
-                    >
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
-              </details>
-            )}
-          </div>
-        ))}
-      </div>
     </ViewShell>
   );
 }

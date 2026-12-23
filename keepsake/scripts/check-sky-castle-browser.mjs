@@ -159,8 +159,8 @@ try {
     assert.equal(saved.environment.roomTheme, 'sky-castle');
     assert.ok(await read("return !!s.scene.getObjectByName('Sky_Window_Masonry')"));
     await button('Take a seat').click();
-    await p.locator('[data-workbench=cover]').waitFor();
-    await button('Return to room').click();
+    await p.locator('[data-workbench=editing]').waitFor();
+    await button('Close book').click();
     assert.deepEqual(errors, []);
     console.log(
       'PASS Sky Castle renders, reduced motion, day/night, UI room switching, memory persistence, reload and chair interaction.',

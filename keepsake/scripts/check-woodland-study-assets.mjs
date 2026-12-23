@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {MeshBVH} from 'three-mesh-bvh';
 const url = new URL('../public/room/woodland-study/woodland-study.glb', import.meta.url);
 const bytes = await readFile(url);
 const {scene} = await new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
   .register(() => ({
     name: 'geometry-only-materials',
     loadMaterial: () => Promise.resolve(new THREE.MeshBasicMaterial({side: THREE.DoubleSide})),
@@ -185,21 +187,35 @@ const props = [
   'Mount_Bear',
   'Hide_Rug',
 ];
+// Packing can squash a tiny triangle to a single point. It draws nothing, but the overlap test reports it as a hit.
+const solid = geometry => {
+  const {position} = geometry.attributes;
+  const index = geometry.index.array;
+  const kept = [];
+  const t = new THREE.Triangle();
+  for (let i = 0; i < index.length; i += 3) {
+    t.setFromAttributeAndIndices(position, index[i], index[i + 1], index[i + 2]);
+    if (t.getArea() > 0) kept.push(index[i], index[i + 1], index[i + 2]);
+  }
+  return new THREE.BufferGeometry().setAttribute('position', position).setIndex(kept);
+};
 const pieces = [];
 for (const child of scene.children) {
   const parts = [];
   child.traverse(o => o.isMesh && parts.push(o));
-  for (const mesh of parts)
-    // Indirect trees leave the shared glTF index buffers untouched.
+  for (const mesh of parts) {
+    const geometry = solid(mesh.geometry);
     pieces.push({
       group: props.includes(child.name) ? child.name : 'shell',
       mesh,
-      bvh: new MeshBVH(mesh.geometry, {indirect: true}),
+      geometry,
+      bvh: new MeshBVH(geometry),
     });
+  }
 }
-// Floor contact is checked below as "stands on the floor".
+// Floor contact is checked below as "stands on the floor". The woven rug is a floor covering: the chair stands on it.
 const framed = (p, q) =>
-  q.mesh.name === 'Study_Floor' ||
+  ['Study_Floor', 'Quality_Dressing_Rug'].includes(q.mesh.name) ||
   (['ks_window', 'ks_door'].includes(p.group) && q.group === 'shell' && /^(Cabin|Study)_/.test(q.mesh.name));
 const clashes = () => {
   scene.updateMatrixWorld(true);
@@ -210,7 +226,7 @@ const clashes = () => {
       const [p, q] = [pieces[i], pieces[j]];
       if (p.group === q.group || framed(p, q) || framed(q, p) || !p.box.intersectsBox(q.box)) continue;
       const toP = p.mesh.matrixWorld.clone().invert().multiply(q.mesh.matrixWorld);
-      if (p.bvh.intersectsGeometry(q.mesh.geometry, toP)) found.push(p.mesh.name + ' / ' + q.mesh.name);
+      if (p.bvh.intersectsGeometry(q.geometry, toP)) found.push(p.mesh.name + ' / ' + q.mesh.name);
     }
   return found;
 };

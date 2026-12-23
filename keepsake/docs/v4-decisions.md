@@ -1,6 +1,6 @@
 # September 9 v4 decisions
 
-- Keep stamp currency as an intentional exception to Bible v4. Cosmetic purchases do not complete achievements.
+- Stamps are hidden and everything in the drawer is free (owner's decision, December 23, 2026). Saved balances stay in room data and backups. Adding cosmetics does not complete achievements.
 - Add Firewatch as a lighting/environment reference with higher priority than inFAMOUS Second Son. Retain Edith Finch, LittleBigPlanet, Life is Strange and Sly Cooper.
 - Keep existing music providers and selections. Plan optional theme-specific lo-fi playlists, with source/licensing checks before adding tracks.
 - Bookshelf: curated displayed books, searchable full library, and reversible archiving. Search results use the existing cover-to-desk sequence. User approved this direction; implementation remains pending.
@@ -15,7 +15,7 @@ Memory lighting, room sound geography, Found Photos, offline support, Memory Tra
 
 Original preservation and backup migrations; photo backs/artifact foundation; Then & Now; shared event controls and Lights Out; cloud saving and privacy; further memory/social systems. Backend deployment needs a selected service configuration; local demonstrations must not claim server-enforced protection.
 
-Then & Now has an initial editor preset: exactly two photographs on a non-title page, square side-by-side representations, editable Then/Now captions, existing undo support. It refuses unrelated writing/decorations rather than overwriting them. Dedicated date metadata and pair selection remain later refinements.
+Removed December 23, 2026 with the Arrange button (owner's decision); pages already arranged keep their photos and captions. Before that, Then & Now had an initial editor preset: exactly two photographs on a non-title page, square side-by-side representations, editable Then/Now captions, existing undo support. It refuses unrelated writing/decorations rather than overwriting them. Dedicated date metadata and pair selection remain later refinements.
 
 ## Original preservation checkpoint
 

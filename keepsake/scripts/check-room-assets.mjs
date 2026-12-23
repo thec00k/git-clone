@@ -24,7 +24,7 @@ for (const room of ['beachfront']) {
     const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
     assert.ok(gltf.extensionsRequired.includes('KHR_draco_mesh_compression'));
     assert.ok(
-      gltf.materials.filter(m => m.normalTexture).length >= 30,
+      gltf.materials.filter(m => m.normalTexture).length >= 14, // 22 identical floorboard materials became one (art/beachfront/dressing.py)
       'Room retains the exported material detail',
     );
     for (const mesh of gltf.meshes)

@@ -3,6 +3,7 @@
     python art/pipeline/shrink-textures.py public/room/woodland-study/woodland-study.glb [more.glb ...]
 
 Needs Pillow. Run it after exporting a model from Blender, then run the matching assets: or publish script.
+Do it in that order: the Woodland publish script also packs the shapes, and a packed model is skipped here.
 Surface pictures (normal, roughness, anything that is not colour) stay pixel for pixel identical;
 colour pictures use high-quality WebP. Geometry, names and materials are not touched.
 """
@@ -59,6 +60,9 @@ def shrink(path):
     data = open(path, 'rb').read()
     json_length = struct.unpack_from('<I', data, 12)[0]
     gltf = json.loads(data[20 : 20 + json_length])
+    if 'EXT_meshopt_compression' in gltf.get('extensionsUsed', []):
+        print(f'{path}: already packed, skipped')
+        return
     binary = data[28 + json_length :]
     views = gltf['bufferViews']
     chunks = []

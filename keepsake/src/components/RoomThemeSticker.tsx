@@ -1,30 +1,10 @@
 import type {ReactNode} from 'react';
-/** Original room illustrations. Paper borders and ink weight match the first two packs. */
+/** The retired neon, snow and lighthouse sets. Not offered any more, but pages that use them still draw them. */
 export function RoomThemeSticker({glyph}: {glyph: string}) {
   const paper = '#f5ecd7',
     ink = '#75694e';
   let art: ReactNode;
   switch (glyph) {
-    case 'keepsake:acorn':
-      art = (
-        <>
-          <path d="M29 43Q29 80 50 87Q73 74 72 43" fill="#b98b55" />
-          <path d="M23 46Q25 21 50 22Q76 23 78 46Z" fill="#79815a" />
-          <path d="M49 23q-3-12 7-15M32 34l8 9m-1-14 12 15m0-17 12 15m0-12 9 10" fill="none" />
-          <path d="M38 55q0 14 10 22" fill="none" stroke={paper} />
-        </>
-      );
-      break;
-    case 'keepsake:beach-umbrella':
-      art = (
-        <>
-          <path d="M16 47Q47 2 83 43Z" fill="#88b7b0" />
-          <path d="M16 47Q43 33 49 16Q55 31 83 43L61 43Q49 40 38 46Z" fill="#e7c899" />
-          <path d="m49 17 7 63m-7-63-2-7M18 83q31-16 65 0" fill="none" strokeWidth="3" />
-          <path d="m65 64 13 3-7 13H47l-8-19" fill="none" stroke="#ac7c55" strokeWidth="4" />
-        </>
-      );
-      break;
     case 'keepsake:neon-cat':
       art = (
         <>

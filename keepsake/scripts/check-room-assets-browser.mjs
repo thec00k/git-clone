@@ -65,7 +65,7 @@ for (const room of ['woodland', 'beachfront']) {
       '1',
       'Quality change preserves seated state',
     );
-    await button('Return to room').click();
+    await button('Close book').click();
     await ready();
     assert.ok(requests.includes(base + roomAssets[room].high));
     if (output) await p.screenshot({path: path.join(output, `${room}-high.png`)});
@@ -73,12 +73,8 @@ for (const room of ['woodland', 'beachfront']) {
     await p.getByRole('dialog', {name: 'The drawer mini shop', exact: true}).waitFor();
     await button('Close the drawer').click();
     await button('Open scrapbook').click();
-    await p.locator('[data-workbench=cover]').waitFor();
-    await button('Open scrapbook').click();
     await button('Edit cover and title page').waitFor();
     await button('Close book').click();
-    await p.locator('[data-workbench=cover]').waitFor();
-    await button('Return to room').click();
     await ready();
     if (room === 'woodland') {
       await settings();

@@ -5,27 +5,27 @@
   "qualities": {
     "balanced": {
       "file": "beachfront.glb",
-      "bytes": 3377176,
-      "sha256": "ddd06adee352c59c2c21401b6b7a89b6d778bc32b44d03008cf675b286a69255",
-      "triangles": 172932,
-      "materials": 77,
-      "primitives": 331,
-      "images": 24,
+      "bytes": 3276636,
+      "sha256": "a9ae19589ad6ffc7bf35b7d8088568c3ecd01f9d874af6e8f81d40e0425482d9",
+      "triangles": 163880,
+      "materials": 55,
+      "primitives": 313,
+      "images": 25,
       "maxTextureSize": 512,
-      "estimatedTextureBytes": 30900224,
-      "normalMappedMaterials": 37
+      "estimatedTextureBytes": 29502123,
+      "normalMappedMaterials": 15
     },
     "high": {
       "file": "beachfront.high.glb",
-      "bytes": 4250552,
-      "sha256": "d7ecdaf91af5f8887b51bb734d5eb52b4f97e5119acd445acb28923557ac7cdf",
-      "triangles": 172932,
-      "materials": 77,
-      "primitives": 331,
-      "images": 24,
+      "bytes": 3835780,
+      "sha256": "cf05e05a45e5c8487c00caa785a9cab7108c44e52a53764ca3eeb139915a1921",
+      "triangles": 163880,
+      "materials": 55,
+      "primitives": 313,
+      "images": 25,
       "maxTextureSize": 1024,
-      "estimatedTextureBytes": 78468438,
-      "normalMappedMaterials": 37
+      "estimatedTextureBytes": 64487424,
+      "normalMappedMaterials": 15
     }
   }
 }

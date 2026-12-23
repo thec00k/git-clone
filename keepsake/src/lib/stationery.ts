@@ -1,4 +1,5 @@
 import {ROOM_STICKER_LABELS} from './roomStickerLabels.ts';
+import {DIE_CUT_STICKER_LABELS} from './dieCutStickerLabels.ts';
 /** Stable identifiers shared by the drawer, editor, saved pages and print output. */
 export const PAPER_STYLES = {
   plain: 'Warm plain',
@@ -16,6 +17,7 @@ export const isPaperStyle = (value: unknown): value is PaperStyle =>
   typeof value === 'string' && Object.hasOwn(PAPER_STYLES, value);
 export const ILLUSTRATED_STICKERS = {
   ...ROOM_STICKER_LABELS,
+  ...DIE_CUT_STICKER_LABELS,
   'keepsake:oak-leaf': 'Oak leaf',
   'keepsake:toadstool': 'Woodland mushroom',
   'keepsake:moth': 'Evening moth',

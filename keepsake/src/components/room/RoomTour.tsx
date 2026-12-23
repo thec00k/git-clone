@@ -12,7 +12,7 @@ function prefersReducedMotion() {
 }
 
 export function RoomTour() {
-  const {touring, endTour, setTourFocus, setRoomFace, roomFace} = useNav();
+  const {touring, endTour, setTourFocus, setRoomFace, roomFace, go, setAddPhotoNext} = useNav();
   const {recordProgress} = useApp();
   const [step, setStep] = useState(0);
   const [cutout, setCutout] = useState<{top: number; left: number; width: number; height: number} | null>(
@@ -26,6 +26,13 @@ export function RoomTour() {
     setTourFocus(null);
     endTour();
   }, [endTour, recordProgress, setTourFocus]);
+
+  // The welcome ends at the book, open on "Add a photo".
+  const finishAtBook = useCallback(() => {
+    finish();
+    setAddPhotoNext(true);
+    go('book');
+  }, [finish, setAddPhotoNext, go]);
 
   const current = TOUR_STEPS[step];
   const targetFace = faceForHotspot(current?.focus);
@@ -126,7 +133,7 @@ export function RoomTour() {
       const onControl = e.target instanceof Element && e.target.closest('button, a[href], summary');
       if (e.key === 'ArrowRight' || (!onControl && (e.key === 'Enter' || e.key === ' '))) {
         e.preventDefault();
-        if (step >= TOUR_STEPS.length - 1) finish();
+        if (step >= TOUR_STEPS.length - 1) finishAtBook();
         else setStep(s => s + 1);
       }
       if (e.key === 'ArrowLeft') {
@@ -136,14 +143,14 @@ export function RoomTour() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [touring, step, finish]);
+  }, [touring, step, finish, finishAtBook]);
 
   if (!touring) return null;
 
   const last = step >= TOUR_STEPS.length - 1;
 
   const next = () => {
-    if (last) finish();
+    if (last) finishAtBook();
     else setStep(s => s + 1);
   };
 
@@ -169,6 +176,7 @@ export function RoomTour() {
           onNext={next}
           onSkip={finish}
           last={last}
+          nextLabel={last ? 'Add your first photo' : 'Next'}
         />
       </div>
     </div>

@@ -8,6 +8,7 @@ import {
 import {useReducedMotion} from '../hooks/useReducedMotion';
 import {useNav} from './nav';
 import {useApp} from './appStore';
+import {canSee} from '../lib/permissions';
 
 export const Context = createContext<{
   phase: WorkbenchPhase;
@@ -17,8 +18,8 @@ export const Context = createContext<{
   openBinder: (id: string) => void;
 }>({phase: 'room', send: () => {}, binderId: null, setBinderId: () => {}, openBinder: () => {}});
 export function WorkbenchProvider({children}: {children: ReactNode}) {
-  const {view, goDesk, go, isVisitor} = useNav();
-  const {state, update} = useApp();
+  const {view, goDesk, go, isVisitor, viewAs} = useNav();
+  const {state, update, activeBook} = useApp();
   const savedBinderId = state.deskBinderId;
   const binderId =
     !isVisitor && savedBinderId && state.cardBinders?.some(b => b.id === savedBinderId)
@@ -32,6 +33,10 @@ export function WorkbenchProvider({children}: {children: ReactNode}) {
   useEffect(() => {
     if (savedBinderId && !state.cardBinders?.some(b => b.id === savedBinderId)) setBinderId(null);
   }, [savedBinderId, state.cardBinders, setBinderId]);
+  // A book this viewer may not read stops at its cover, which says so.
+  const readable =
+    !!binderId ||
+    (!!activeBook && canSee(activeBook.visibility, viewAs, state.profile.allowFriendScrapbooks === true));
   const reduced = useReducedMotion();
   const [phase, send] = useReducer(transitionWorkbench, 'room');
   useEffect(() => {
@@ -44,11 +49,13 @@ export function WorkbenchProvider({children}: {children: ReactNode}) {
       () => {
         if (phase === 'leaving' && view === 'book') goDesk();
         send('settled');
+        // Sitting down opens the book. The cover is a stop only when the book is closed to it.
+        if (phase === 'arriving' && readable) send('open');
       },
       reduced ? 0 : WORKBENCH_DURATION[phase as keyof typeof WORKBENCH_DURATION],
     );
     return () => window.clearTimeout(timer);
-  }, [phase, reduced, goDesk, view]);
+  }, [phase, reduced, goDesk, view, readable]);
   return (
     <Context.Provider
       value={{

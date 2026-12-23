@@ -5,8 +5,7 @@ import type {Environment} from '../types/app';
 export function RoomMusicPreferences() {
   const {state, environment, setEnvironment, activeBook} = useApp();
   return (
-    <fieldset className="my-4 border-t border-white/15 pt-4">
-      <legend className="font-display">Make yourself at home</legend>
+    <fieldset className="my-4 border-t border-white/15 pt-4" aria-label="Room music">
       <label className="block text-sm">
         When I enter my room
         <select
@@ -25,13 +24,6 @@ export function RoomMusicPreferences() {
           </option>
         </select>
       </label>
-      <p className="text-xs text-paper/65">
-        Saved for your next visit. Your browser may need a click before music starts. Add a playlist below to
-        enable its entry option.
-      </p>
-      <button className="ks-tool mt-2" onClick={() => setEnvironment({musicProvider: 'lofi', musicOn: true})}>
-        Play Mellow Skies now
-      </button>
       <p className="text-sm mt-4 mb-2">CRT screen color</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="CRT screen color">
         {Object.entries(CRT_COLORS).map(([name, color]) => (

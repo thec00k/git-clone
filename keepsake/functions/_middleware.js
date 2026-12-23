@@ -36,6 +36,7 @@ const page = message => `<!doctype html>
   main {box-sizing: border-box; width: min(360px, calc(100vw - 32px)); padding: 32px; background: #f6ecd8; border-radius: 4px; box-shadow: 0 12px 40px #0008}
   h1 {margin: 0; font-size: 30px; font-weight: 600}
   p {margin: 8px 0 20px}
+  .what {margin-bottom: 8px; font-size: 20px; line-height: 1.35}
   label {display: block; margin-bottom: 6px}
   input, button {box-sizing: border-box; width: 100%; padding: 12px; border-radius: 4px; font: inherit}
   input {border: 1px solid #8a6f55; background: #fffaf0; color: inherit}
@@ -47,7 +48,8 @@ const page = message => `<!doctype html>
 <body>
 <main>
   <h1>Keepsake</h1>
-  <p>This room is open to invited friends for now.</p>
+  <p class="what">Turn your photos into scrapbooks, in a cozy room of your own.</p>
+  <p>Open to invited friends for now.</p>
   <form method="post">
     <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>

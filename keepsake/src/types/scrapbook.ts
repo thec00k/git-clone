@@ -135,26 +135,3 @@ export const SHARPIE_COLORS = [
   '#2f4a3c', // forest
   '#b55245', // terracotta
 ] as const;
-
-export const STICKER_GLYPHS = [
-  '★',
-  '✿',
-  '❤',
-  '☀',
-  '☁',
-  '☾',
-  '✈',
-  '☕',
-  '🎞',
-  '📷',
-  '🍂',
-  '🌊',
-  '⛰',
-  '🎈',
-  '🕯',
-  '🔑',
-  '✉',
-  '🎵',
-  '🌻',
-  '🐚',
-] as const;

@@ -84,7 +84,7 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
   const asset = use(loadBook());
   const study = useActiveRoom().study === true;
   const {activeBook, state, renameBook, setBookCover, update} = useApp();
-  const {viewAs, isVisitor} = useNav();
+  const {viewAs, isVisitor, goDesk} = useNav();
   const {phase, send, binderId} = useWorkbench();
   const binder = !isVisitor ? state.cardBinders?.find(b => b.id === binderId) : undefined;
   const changeBinder = (patch: {title?: string; color?: string}) =>
@@ -316,7 +316,12 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
                 onClose={() => send('close')}
               />
             ) : (
-              <BookView frame={EditorSurface} portalTarget={host} onClose={() => send('close')} />
+              <BookView
+                frame={EditorSurface}
+                portalTarget={host}
+                onClose={goDesk}
+                onCover={() => send('close')}
+              />
             )}
           </Suspense>
         </PageTurnContext.Provider>
@@ -378,15 +383,15 @@ export function WorkbenchBook({roomScene}: {roomScene: THREE.Object3D}) {
                       <p>{visible && activeBook ? activeBook.title : 'This scrapbook is private.'}</p>
                     )}
                     <div className="ks-workbench-cover-actions">
-                      <button className="ks-tool" onClick={() => send('leave')}>
-                        Return to room
-                      </button>
                       <button
                         className="ks-tool ks-tool--accent"
                         disabled={!visible}
                         onClick={() => send('open')}
                       >
                         {binder ? 'Open binder' : 'Open scrapbook'}
+                      </button>
+                      <button className="ks-tool" onClick={() => send('leave')}>
+                        Return to room
                       </button>
                     </div>
                   </>

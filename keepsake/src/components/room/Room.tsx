@@ -3,7 +3,6 @@ import {Settings2, Sparkles} from 'lucide-react';
 import {useApp} from '../../store/appStore';
 import {useNav} from '../../store/nav';
 import {VIEW_AS_LABEL} from '../../lib/permissions';
-import type {ViewAs} from '../../types/app';
 import {ACHIEVEMENTS} from '../../types/app';
 import {roomLayoutFromSearch} from '../../lib/roomLayout';
 import {roomOwner} from '../../lib/roomOwner';
@@ -132,8 +131,6 @@ export function Room() {
     [],
   );
 
-  const unlockedCount = state.achievements.length;
-
   return (
     <div
       className={`ks-room flex h-dvh flex-col overflow-hidden${layout !== 'flat' ? ' ks-room--chamber' : ''}`}
@@ -161,40 +158,15 @@ export function Room() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 rounded-full bg-white/55 px-2 py-1 text-sm text-ink/80">
-            <span className="hidden sm:inline text-paper/50">View as</span>
-            <select
-              name="viewAs"
-              aria-label="View the room as"
-              className="bg-transparent text-ink outline-none"
-              value={viewAs}
-              onChange={e => {
-                const v = e.target.value as ViewAs;
-                setViewAs(v);
-                if (v !== 'owner') recordProgress({previewedAsVisitor: true});
-              }}
-            >
-              {(['owner', 'close', 'friend', 'public'] as ViewAs[]).map(v => (
-                <option key={v} value={v} className="text-ink">
-                  {VIEW_AS_LABEL[v]}
-                </option>
-              ))}
-            </select>
-          </label>
+        {viewAs !== 'owner' && (
           <button
             className="ks-chip"
-            title="Keepsakes found"
-            aria-label="Keepsakes found"
-            aria-expanded={achOpen}
-            onClick={() => setAchOpen(v => !v)}
+            style={{width: 'auto', paddingInline: 12}}
+            onClick={() => setViewAs('owner')}
           >
-            <Sparkles size={16} />
+            Seeing your room as {VIEW_AS_LABEL[viewAs]} · Back to you
           </button>
-          <span className="hidden rounded-full bg-white/65 px-2 py-0.5 text-sm text-ink/80 sm:inline">
-            {unlockedCount}/{ACHIEVEMENTS.length}
-          </span>
-        </div>
+        )}
       </header>
 
       <main id="ks-main" ref={sceneRef} className="ks-scene flex-1" tabIndex={-1} onPointerMove={onMove}>
@@ -255,6 +227,7 @@ export function Room() {
                 }}
                 onOpenMusic={() => setMusicOpen(true)}
                 onOpenDoor={openDoor}
+                onOpenKeepsakes={() => setAchOpen(true)}
                 onGo={go}
               />
             </WebGLGuard>
@@ -325,7 +298,8 @@ export function Room() {
               return;
             }
             if (id === 'archive') {
-              go('archive');
+              if (scene) scene.openArchive();
+              else go('archive');
               return;
             }
             if (id === 'map') {

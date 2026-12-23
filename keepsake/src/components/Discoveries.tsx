@@ -1,5 +1,6 @@
 import {TimeCapsule} from './TimeCapsule';
 import {useEffect, useRef, useState} from 'react';
+import {LearnMore} from './LearnMore';
 import {KeepsakeGlyph} from './KeepsakeGlyph';
 import {PaperDecoration} from './StationeryArt';
 import {Mail, X, BookOpen} from 'lucide-react';
@@ -64,7 +65,7 @@ export function DiscoveryPreferences() {
   const d = discoveryState(state);
   return (
     <fieldset className="ks-discovery-settings">
-      <legend>Little discoveries</legend>
+      <legend>Letters to find in the room</legend>
       <label>
         How often
         <select
@@ -88,7 +89,7 @@ export function DiscoveryPreferences() {
           checked={d.hints}
           onChange={e => update(s => ({...s, discoveries: {...discoveryState(s), hints: e.target.checked}}))}
         />{' '}
-        Show gentle location hints
+        Show hints
       </label>
       <label>
         <input
@@ -98,12 +99,14 @@ export function DiscoveryPreferences() {
             update(s => ({...s, discoveries: {...discoveryState(s), guestNotesOnDesk: e.target.checked}}))
           }
         />{' '}
-        Allow guest notes on the desk
+        Guest notes on the desk
       </label>
-      <small>When disabled, guest messages wait in the guestbook instead.</small>
-      <small>
-        Unread letters stay where they are. Turning discoveries off hides them safely until you return.
-      </small>
+      <LearnMore>
+        <small>
+          With guest notes off, messages wait in the guestbook. With letters off, unread ones stay hidden
+          until you turn them back on.
+        </small>
+      </LearnMore>
     </fieldset>
   );
 }

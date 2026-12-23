@@ -19,6 +19,8 @@ Save your edits in Blender before refreshing. Refresh processes the saved file, 
 
 **Shrink the pictures (Dec 22, 2026):** after any export, run `python3 art/pipeline/shrink-textures.py <model>.glb` (needs Pillow). It stores the pictures inside the model as WebP, which about halves the download: normal maps stay pixel for pixel identical, colour pictures use high-quality WebP, and geometry, names and materials are untouched. Then record the revision: `npm run assets:woodland`, `node scripts/publish-cyberpunk.mjs` or `node scripts/publish-sky-castle.mjs`. For Beachfront, update `bytes` and `sha256` in `public/room/beachfront/asset-manifest.json` by hand and run any of those scripts to refresh the index.
 
+**Pack the shapes (Dec 23, 2026):** `npm run assets:woodland` also packs the cabin's shapes with meshopt (`scripts/compress-model.mjs`) before recording it, so run `shrink-textures.py` first and this second. Names, objects, materials and pictures are untouched; positions move by at most about 0.1 mm. Blender's own export stays unpacked: re-export to change the model, never edit the packed file. If two branches both changed the cabin, take the newer Blender export and run both steps again.
+
 For validation without replacing working files:
 
 ```sh

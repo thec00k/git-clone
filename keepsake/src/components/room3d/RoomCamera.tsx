@@ -90,6 +90,7 @@ export function EyeCamera({
   workbench = false,
   displayCase = false,
   studyView = null,
+  drawerView = null,
 }: {
   studyView?: WoodlandStudyView | null;
   face: RoomFace;
@@ -99,9 +100,12 @@ export function EyeCamera({
   reading?: boolean;
   workbench?: boolean;
   displayCase?: boolean;
+  /** Standing over the open archive drawer. The framed photo on the cabinet can still be looked at from here. */
+  drawerView?: {position: THREE.Vector3; target: THREE.Vector3} | null;
 }) {
   const activeRoom = useActiveRoom();
-  const [photoView, setPhotoView] = useState<{position: THREE.Vector3; target: THREE.Vector3} | null>(null);
+  const [frameView, setPhotoView] = useState<{position: THREE.Vector3; target: THREE.Vector3} | null>(null);
+  const photoView = frameView ?? drawerView;
   useEffect(() => {
     const change = (e: Event) => {
       const d = (e as CustomEvent).detail;

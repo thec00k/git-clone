@@ -4,7 +4,8 @@ import type {CSSProperties, PointerEvent as ReactPointerEvent} from 'react';
 import {RotateCw} from 'lucide-react';
 import type {CaptionElement, PageElement, PhotoElement} from '../types/scrapbook';
 import {clamp} from '../lib/clamp';
-import {pagePixelPoint} from '../lib/pageCoordinates';
+import {pagePixelMapper} from '../lib/pageCoordinates';
+import {holdRoomPicture} from '../lib/holdRoom';
 import {usePointerDrag} from '../hooks/usePointerDrag';
 import {useElementGesture} from '../hooks/useElementGesture';
 import {StickerSurface} from './StickerSurface';
@@ -19,18 +20,36 @@ interface Props {
   onEditText: (id: string, text: string) => void;
 }
 
-/** Keep pointer previews local; persist one transform per completed gesture. */
+/**
+ * Keep pointer previews local; persist one transform per completed gesture. Pointers report several times per frame,
+ * so the preview is drawn once per frame, always at the latest position.
+ */
 export function ElementView(props: Props) {
   const [preview, setPreview] = useState<Partial<PageElement> | null>(null);
   const pending = useRef<Partial<PageElement> | null>(null);
   const pointers = useRef(new Set<number>());
+  const frame = useRef(0);
+  const pageRatio = useRef(1);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      if (pointers.current.size) holdRoomPicture(false);
+    },
+    [],
+  );
   const transform = (_id: string, patch: Partial<PageElement>) => {
     pending.current = {...pending.current, ...patch};
-    setPreview(pending.current);
+    if (!frame.current)
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        setPreview(pending.current);
+      });
   };
   const finish = (e: ReactPointerEvent<HTMLDivElement>) => {
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size) return;
+    if (!pointers.current.delete(e.pointerId) || pointers.current.size) return;
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    holdRoomPicture(false);
     if (pending.current) props.onTransform(props.element.id, pending.current);
     pending.current = null;
     setPreview(null);
@@ -39,7 +58,11 @@ export function ElementView(props: Props) {
     <div
       style={{display: 'contents'}}
       onPointerDownCapture={e => {
-        if (!(e.target as HTMLElement).closest('textarea')) pointers.current.add(e.pointerId);
+        if ((e.target as HTMLElement).closest('textarea')) return;
+        const page = e.currentTarget.closest<HTMLElement>('.ks-page');
+        if (page) pageRatio.current = page.offsetHeight / page.offsetWidth;
+        pointers.current.add(e.pointerId);
+        holdRoomPicture(true);
       }}
       onPointerUpCapture={finish}
       onPointerCancelCapture={finish}
@@ -47,6 +70,7 @@ export function ElementView(props: Props) {
       <ElementContent
         {...props}
         element={{...props.element, ...preview} as PageElement}
+        home={preview ? {x: props.element.x, y: props.element.y, pageRatio: pageRatio.current} : null}
         onTransform={transform}
         onMove={(id, x, y) => transform(id, {x, y})}
       />
@@ -54,13 +78,29 @@ export function ElementView(props: Props) {
   );
 }
 
-function ElementContent({element, selected, onSelect, onMove, onTransform, onEditText}: Props) {
+function ElementContent({
+  element,
+  home,
+  selected,
+  onSelect,
+  onMove,
+  onTransform,
+  onEditText,
+}: Props & {
+  /** While held: the saved position, and the page's height over its width. */
+  home: {x: number; y: number; pageRatio: number} | null;
+}) {
+  // A held piece slides on its own layer from its saved position, so the page under it is not painted again.
+  const slide = home
+    ? ` translate(${element.x - home.x}cqw, ${(element.y - home.y) * home.pageRatio}cqw)`
+    : '';
   const positionStyle: CSSProperties = {
     position: 'absolute',
-    left: `${element.x}%`,
-    top: `${element.y}%`,
+    left: `${home?.x ?? element.x}%`,
+    top: `${home?.y ?? element.y}%`,
     width: `${element.w}cqw`,
-    transform: `translate(-50%, -50%) rotate(${element.rotation}deg)`,
+    transform: `translate(-50%, -50%)${slide} rotate(${element.rotation}deg)`,
+    willChange: home ? 'transform' : undefined,
     zIndex: element.z,
     touchAction: 'none',
     outline: selected ? '2px dashed var(--color-accent)' : 'none',
@@ -140,7 +180,7 @@ function TransformableElement({
       onPointerDown={onDown}
       onPointerMove={e => {
         gesture.onPointerMove(e);
-        if (element.type === 'sticker' && !reduced) {
+        if (element.type === 'sticker' && !reduced && !lifted && (element.finish ?? 'matte') !== 'matte') {
           const r = e.currentTarget.getBoundingClientRect();
           setLight({
             x: clamp((e.clientX - r.left) / r.width, 0, 1),
@@ -208,23 +248,27 @@ function TransformableElement({
 function RotateHandle({onRotate}: {onRotate: (deg: number) => void}) {
   const active = useRef(false);
   const center = useRef({x: 0, y: 0});
+  const toPage = useRef<ReturnType<typeof pagePixelMapper> | null>(null);
 
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
     const el = (e.currentTarget as HTMLElement).closest('.ks-el') as HTMLElement | null;
     if (!el) return;
     center.current = {x: el.offsetLeft, y: el.offsetTop};
+    toPage.current = pagePixelMapper(el);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     active.current = true;
   };
 
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!active.current) return;
-    const p = pagePixelPoint(e.currentTarget, e.clientX, e.clientY);
+    const p = toPage.current!(e.clientX, e.clientY);
     const dx = p.x - center.current.x;
     const dy = p.y - center.current.y;
     let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
     if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+    // Upright is easy to find again: the last few degrees settle on it.
+    else if (Math.abs(deg % 360) < 4) deg = 0;
     onRotate(deg);
   };
 
@@ -286,6 +330,7 @@ function ResizeHandle({
 }) {
   const active = useRef(false);
   const start = useRef({x: 0, y: 0, dist: 1, w: size});
+  const toPage = useRef<ReturnType<typeof pagePixelMapper> | null>(null);
 
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -294,7 +339,8 @@ function ResizeHandle({
     if (!el) return;
     const cx = el.offsetLeft;
     const cy = el.offsetTop;
-    const p = pagePixelPoint(el, e.clientX, e.clientY);
+    toPage.current = pagePixelMapper(el);
+    const p = toPage.current(e.clientX, e.clientY);
     start.current = {
       x: cx,
       y: cy,
@@ -309,7 +355,7 @@ function ResizeHandle({
     if (!active.current) return;
     e.preventDefault();
     e.stopPropagation();
-    const p = pagePixelPoint(e.currentTarget, e.clientX, e.clientY);
+    const p = toPage.current!(e.clientX, e.clientY);
     const dist = Math.hypot(p.x - start.current.x, p.y - start.current.y);
     onResize(clamp((start.current.w * dist) / start.current.dist, 8, 92));
   };

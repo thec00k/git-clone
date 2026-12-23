@@ -31,7 +31,7 @@ import {downloadRoom} from '../lib/roomBackup';
 import {evaluate} from '../lib/achievements';
 import {baseline} from '../lib/discoveries';
 import type {Progress} from '../types/app';
-import {EVERYDAY_PACK_ID, STARTING_STAMPS, packById} from '../lib/stickerPacks';
+import {EVERYDAY_PACK_ID, STARTING_STAMPS} from '../lib/stickerPacks';
 
 interface AppContextValue {
   state: AppState;
@@ -84,7 +84,6 @@ interface AppContextValue {
   recordProgress: (patch: Partial<Progress>) => void;
   markAchievementsSeen: (ids: string[]) => void;
   recordReceipt: (id: string) => void;
-  buyStickerPack: (id: string) => 'ok' | 'owned' | 'short';
 }
 
 function deriveArchiveTabs(archive: ArchivePhoto[], tabs?: ArchiveTab[]): ArchiveTab[] {
@@ -709,32 +708,6 @@ export function AppProvider({children}: {children: ReactNode}) {
     [update],
   );
 
-  const buyStickerPack = useCallback(
-    (id: string): 'ok' | 'owned' | 'short' => {
-      const pack = packById(id);
-      if (!pack || pack.price < 0) return 'owned';
-      let result: 'ok' | 'owned' | 'short' = 'short';
-      update(p => {
-        if (p.ownedStickerPacks.includes(id)) {
-          result = 'owned';
-          return p;
-        }
-        if (p.stamps < pack.price) {
-          result = 'short';
-          return p;
-        }
-        result = 'ok';
-        return {
-          ...p,
-          stamps: p.stamps - pack.price,
-          ownedStickerPacks: [...p.ownedStickerPacks, id],
-        };
-      });
-      return result;
-    },
-    [update],
-  );
-
   const clearNewlyUnlocked = useCallback(() => setNewlyUnlocked([]), []);
 
   const activeBook = useMemo(() => state?.books.find(b => b.id === state.activeBookId) ?? null, [state]);
@@ -783,7 +756,6 @@ export function AppProvider({children}: {children: ReactNode}) {
             recordProgress,
             markAchievementsSeen,
             recordReceipt,
-            buyStickerPack,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- every callback above is a stable useCallback
@@ -826,7 +798,6 @@ export function AppProvider({children}: {children: ReactNode}) {
       recordProgress,
       markAchievementsSeen,
       recordReceipt,
-      buyStickerPack,
     ],
   );
 

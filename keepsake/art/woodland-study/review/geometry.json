@@ -1,7 +1,7 @@
 {
-  "bytes": 4938580,
-  "meshes": 377,
-  "triangles": 82795,
+  "bytes": 3718916,
+  "meshes": 404,
+  "triangles": 118153,
   "checks": [
     "Functional anchors",
     "Camera manifest alignment",
