@@ -409,7 +409,24 @@
       "licence": "Mixed",
       "commercialUse": "unverified",
       "blocker": "build.py imports public/room/woodland/woodland.glb and keeps its shared interaction anchors, so it inherits the Woodland provenance question.",
-      "action": "Audit which inherited Woodland objects remain when Sky Castle is next built."
+      "action": "Audit which inherited Woodland objects remain when Sky Castle is next built.",
+      "notes": "On 2026-12-23 art/sky-castle/dressing.py added the room dressing (carpet, ceiling chart, drape, tapestry, banner, armillary sphere, globe, books, cushions); every shape is built in that script and its two pictures are drawn by art/sky-castle/generate-textures.py (see sky-castle-textures). No downloaded or generated-by-service assets were added."
+    },
+    {
+      "id": "sky-castle-textures",
+      "files": [
+        "art/sky-castle/textures/*"
+      ],
+      "kind": "texture",
+      "status": "original",
+      "origin": "original",
+      "author": "Keepsake project",
+      "licence": "Original project work (procedural)",
+      "commercialUse": "yes",
+      "proof": [
+        "art/sky-castle/generate-textures.py"
+      ],
+      "notes": "Drawn deterministically by script; no third-party images."
     },
     {
       "id": "sky-castle-atlas-parchment",
