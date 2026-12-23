@@ -124,7 +124,10 @@ try {
     if (shots) await p.screenshot({path: `${shots}/hung-room-${room}.png`});
 
     // A visitor sees the line and its pegs, but no photos and no way to change them.
-    await p.getByLabel('View the room as').selectOption('friend');
+    await p.locator('.ks-room-menu > summary').click();
+    await p.getByRole('button', {name: 'Room settings'}).click();
+    await p.getByRole('button', {name: 'Privacy', exact: true}).click();
+    await p.getByLabel('See your room as').selectOption('friend');
     await p.waitForTimeout(800);
     const visitor = await p.evaluate(async () => {
       const url = performance
