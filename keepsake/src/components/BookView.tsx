@@ -1,6 +1,7 @@
 import {WaitingPhotos} from './WaitingPhotos';
 import {PhotoImportDialog} from './PhotoImportDialog';
 import '../photoStacks.css';
+import './BookView.css';
 import {PaperControls} from './MaterialControls';
 import {PAPER_STYLES, type PaperStyle} from '../lib/stationery';
 import {MAX_PHOTOS_PER_PAGE} from '../types/scrapbook';

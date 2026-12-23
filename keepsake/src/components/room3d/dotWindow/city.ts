@@ -693,14 +693,6 @@ export function paintCity(buffers: Buf[], t: number, season: Season, phase: Phas
       const c = season === 'spring' ? hex(i % 2 ? '#ffd0dc' : '#ffffff') : hex(i % 2 ? '#f0952e' : '#d4502c');
       put(i % 3 ? near : front, x, fall, grade(c, phase, 0));
     }
-  if (season === 'winter' && clear)
-    for (let i = 0; i < 40; i++)
-      put(
-        i % 3 ? near : front,
-        (hash(i * 1.3) * W + 7 * Math.sin(t * 0.5 + i)) % W,
-        (hash(i * 7.7) * H + t * (9 + hash(i) * 9)) % H,
-        [255, 255, 255],
-      );
   if (season === 'summer' && phase === 'night')
     for (let i = 0; i < 9; i++) {
       // Moths round the mast light.

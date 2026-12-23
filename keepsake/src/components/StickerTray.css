@@ -1,4 +1,6 @@
 .ks-sticker-tray {
+  width: 100%;
+  max-width: 44rem;
   margin-top: 0.6rem;
   padding: 0.6rem;
   border: 0;
