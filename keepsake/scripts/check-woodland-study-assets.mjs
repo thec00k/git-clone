@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {MeshBVH} from 'three-mesh-bvh';
 const url = new URL('../public/room/woodland-study/woodland-study.glb', import.meta.url);
 const bytes = await readFile(url);
 const {scene} = await new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
   .register(() => ({
     name: 'geometry-only-materials',
     loadMaterial: () => Promise.resolve(new THREE.MeshBasicMaterial({side: THREE.DoubleSide})),

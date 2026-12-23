@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {PLACES, GUESTBOOK_BOOK_NOTE} from '../src/lib/discoveries.ts';
 import {BOOKSHELF_WINDOW_SHIFT} from '../src/components/room3d/furnitureLayout.ts';
 // The Woodland cabin the app loads.
 const bytes = await readFile(new URL('../public/room/woodland-study/woodland-study.glb', import.meta.url));
 const {scene} = await new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
   .register(() => ({
     name: 'geometry-only',
     loadMaterial: () => Promise.resolve(new THREE.MeshBasicMaterial()),

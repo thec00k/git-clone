@@ -119,7 +119,7 @@ Status meanings: **unverified**: Origin or licence unknown, or contains such par
 
 ### woodland-study-room
 
-- **Files:** 4 (1 shipped, 4.7 MB shipped)
+- **Files:** 4 (1 shipped, 2.8 MB shipped)
 - **Author / origin:** Keepsake project (built in Blender for Keepsake; art/woodland-study/build.py) (mixed)
 - **Licence:** Original geometry and textures (the rug's fur image is covered by hide-rug-fur-ai)
 - **Inherited objects to remodel:** ks_book (placeholder, hidden behind the live scrapbook), ks_ceiling_switch (invisible anchor)
