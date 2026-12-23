@@ -5,8 +5,6 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Window opening in dots, plus overscan the parallax may reveal. Canvas rows run top to bottom. */
 export const DOT_GRID = {cols: 200, rows: 275, marginX: 24, marginY: 16} as const;
-export const W = DOT_GRID.cols + 2 * DOT_GRID.marginX; // 248
-export const H = DOT_GRID.rows + 2 * DOT_GRID.marginY; // 307
 /** The four layers, back to front, with parallax weights (1 uses the whole overscan). */
 export const DOT_LAYERS = [
   {key: 'far', parallax: 1},
@@ -14,8 +12,63 @@ export const DOT_LAYERS = [
   {key: 'near', parallax: 0.38},
   {key: 'front', parallax: 0.06},
 ] as const;
-/** Far edge of the meadow (canvas row). */
-export const HORIZON = 198;
+/**
+ * Canvas sizes. Beachfront, Sky Castle and Neon City paint the window opening plus a little overscan
+ * (`panel`). Woodland paints a wide view of the country outside (`vista`): the shader looks up each dot by
+ * the direction of the view ray, so the scenery keeps its size as the camera moves and the window frame
+ * shows more of it from close by. `horizon` is the far edge of the meadow (canvas row).
+ */
+export const CANVAS = {
+  panel: {w: DOT_GRID.cols + 2 * DOT_GRID.marginX, h: DOT_GRID.rows + 2 * DOT_GRID.marginY, horizon: 198},
+  vista: {w: 520, h: 375, horizon: 250},
+} as const;
+export type CanvasKind = keyof typeof CANVAS;
+/** The canvas the painters are working on. The worker sets it before a scene is loaded or painted. */
+export let W: number = CANVAS.panel.w; // 248
+export let H: number = CANVAS.panel.h; // 307
+export let HORIZON: number = CANVAS.panel.horizon;
+export function setCanvas(kind: CanvasKind) {
+  ({w: W, h: H, horizon: HORIZON} = CANVAS[kind]);
+}
+/**
+ * How the vista is seen (DotGridWindow's shader and the painters share these numbers).
+ * `k` dots per unit of tan(view angle); the treeline sits `lift` above eye level so the meadow shows over
+ * the sill. Sideways the picture repeats mirrored past its edges, so a glancing view still finds country;
+ * upward the top row of sky carries on; `down` is where the rows below the treeline stop being linear and
+ * the most they can reach, so no view runs off the bottom. Layer slides are dots per metre the camera stands
+ * to the side of the window, each with a cap.
+ */
+export const VISTA = {
+  k: 260,
+  lift: 0.12,
+  down: [100, 124],
+  trees: {rate: 7, cap: 12},
+  ground: {far: 5, near: 52, rows: 124, cap: 56},
+  front: {rate: 34, cap: 56},
+  /** Rows of the canvas the animals' own layer covers, from this row to the bottom. */
+  actorsTop: 170,
+  maxActors: 6,
+} as const;
+
+export type DotRoom = 'woodland' | 'beachfront' | 'sky-castle' | 'cyberpunk';
+/** Which canvas each room paints (gfx.ts `CANVAS`). */
+export const ROOM_CANVAS: Record<DotRoom, CanvasKind> = {
+  woodland: 'vista',
+  beachfront: 'panel',
+  'sky-castle': 'panel',
+  cyberpunk: 'panel',
+};
+/** Width and height of each layer buffer a room's scene paints, back to front. */
+export function layerSizes(room: DotRoom): [number, number][] {
+  const {w, h} = CANVAS[ROOM_CANVAS[room]];
+  const full: [number, number][] = [
+    [w, h],
+    [w, h],
+    [w, h],
+    [w, h],
+  ];
+  return ROOM_CANVAS[room] === 'vista' ? [...full, [w, h - VISTA.actorsTop]] : full;
+}
 
 export type RGB = readonly [number, number, number];
 /** Four tones, light to dark. */

@@ -1,6 +1,7 @@
 /**
  * Scene for the Woodland dot-grid window (see docs/woodland-dot-window.md).
- * A pixel picture in four layers (far, trees, near, front) that the window shader shows as round dots.
+ * A wide pixel picture in five layers (far, trees, near, front, and the animals on their own) that the
+ * window shader shows as round dots, looked up by view direction so it stays put like distant country.
  * The still scenery is painted once per season and time of day (scenery.ts); each tick copies it and adds
  * everything that moves. All motion is scripted from the clock, so a given `t` always paints the same frame.
  */
@@ -8,6 +9,7 @@ import type {Phase} from '../../room/RoomFurniture';
 import {deerParts, drawAnimal, foxParts, groundShadow, rabbitParts, type DrawOpts} from './creatures';
 import {
   bayer,
+  CANVAS,
   clamp,
   grade,
   H,
@@ -20,6 +22,7 @@ import {
   ramp,
   smooth,
   tint,
+  VISTA,
   W,
   type Buf,
   type Ramp,
@@ -27,73 +30,77 @@ import {
   type Season,
 } from './gfx';
 import {bird, swayCopy, visit, type Step, type Visitor} from './actors';
-import {buildScenery, type Scenery} from './scenery';
+import {buildScenery, FOCUS, ORB, type Scenery} from './scenery';
 
 const TAU = Math.PI * 2;
 
+// Routes are [time, column, what to do there]. The stops are a little right of FOCUS: the opening view
+// stands to the right of the window, which slides the meadow about 15 dots left of the far scenery.
+// Baselines are rows below the treeline: low enough to stand on open meadow, high enough to show over the sill.
 const BUCK: Visitor = {
   chance: 0.75,
-  loop: 64,
-  baseline: 238,
+  loop: 96,
+  baseline: CANVAS.vista.horizon + 30,
   route: [
-    [3, -34, 'walk'],
-    [17, 80, 'walk'],
-    [29, 80, 'graze'],
-    [37, 164, 'walk'],
-    [42, 164, 'alert'],
-    [55, 284, 'walk'],
+    [3, -40, 'walk'],
+    [23, FOCUS - 18, 'walk'],
+    [35, FOCUS - 18, 'graze'],
+    [43, FOCUS + 52, 'walk'],
+    [48, FOCUS + 52, 'alert'],
+    [78, 560, 'walk'],
   ],
 };
 const DOE: Visitor = {
   chance: 0.7,
-  loop: 83,
-  baseline: 217,
+  loop: 120,
+  baseline: CANVAS.vista.horizon + 13,
   route: [
-    [28, 284, 'walk'],
-    [41, 200, 'walk'],
-    [54, 200, 'graze'],
-    [64, 118, 'walk'],
-    [72, 118, 'graze'],
-    [82, -40, 'walk'],
+    [28, 560, 'walk'],
+    [58, FOCUS + 72, 'walk'],
+    [71, FOCUS + 72, 'graze'],
+    [79, FOCUS + 6, 'walk'],
+    [89, FOCUS + 6, 'graze'],
+    [115, -40, 'walk'],
   ],
 };
 const FOX: Visitor = {
   chance: 0.65,
-  loop: 47,
-  baseline: 268,
+  loop: 70,
+  baseline: CANVAS.vista.horizon + 45,
   route: [
-    [11, 286, 'walk'],
-    [18.5, 132, 'walk'],
-    [23, 132, 'alert'],
-    [26, 96, 'walk'],
-    [28.5, 96, 'alert'],
-    [33, -40, 'walk'],
+    [11, 560, 'walk'],
+    [28, FOCUS + 50, 'walk'],
+    [33.5, FOCUS + 50, 'alert'],
+    [36, FOCUS + 16, 'walk'],
+    [39, FOCUS + 16, 'alert'],
+    [50, -40, 'walk'],
   ],
 };
 const RABBIT: Visitor = {
   chance: 0.75,
-  loop: 38,
-  baseline: 283,
+  loop: 56,
+  baseline: CANVAS.vista.horizon + 37,
   route: [
-    [2, -14, 'walk'],
-    [6, 96, 'walk'],
-    [11, 96, 'alert'],
-    [13.5, 142, 'walk'],
-    [20, 142, 'still'],
-    [24.5, 264, 'walk'],
+    [12, -14, 'walk'],
+    [21, FOCUS + 70, 'walk'],
+    [24, FOCUS + 70, 'alert'],
+    [26.5, FOCUS + 96, 'walk'],
+    [34, FOCUS + 96, 'still'],
+    [44, 540, 'walk'],
   ],
 };
 /** Flocks: [start, seconds to cross, height, direction, birds, wingspan]. */
-const FLOCK_LOOP = 52;
+const FLOCK_LOOP = 84;
 const FLOCKS: [number, number, number, 1 | -1, number, number][] = [
-  [0, 13, 122, 1, 5, 4],
-  [9, 9, 70, -1, 3, 5],
-  [21, 15, 150, -1, 7, 3],
-  [33, 10, 104, 1, 4, 5],
-  [41, 11, 135, 1, 2, 4],
+  [0, 21, 174, 1, 5, 4],
+  [14, 15, 122, -1, 3, 5],
+  [34, 24, 202, -1, 7, 3],
+  [53, 16, 156, 1, 4, 5],
+  [66, 18, 187, 1, 2, 4],
 ];
 
-const scaleAt = (baseline: number) => 0.62 + 0.78 * ((baseline - HORIZON) / (H - HORIZON));
+/** Animals grow toward the viewer (the old canvas had 109 rows of meadow; the art keeps that scale). */
+const scaleAt = (baseline: number) => 0.62 + 0.78 * ((baseline - HORIZON) / 109);
 
 type Mats = {deer: Ramp[]; doe: Ramp[]; fox: Ramp[]; rabbit: Ramp[]; outline: RGB};
 let cache: {key: string; scenery: Scenery; mats: Mats} | null = null;
@@ -153,10 +160,11 @@ function materials(season: Season, phase: Phase): Mats {
 function paintFar(out: Buf, s: Scenery, t: number, phase: Phase) {
   out.set(s.sky);
   if (phase === 'night') {
-    for (let i = 0; i < 170; i++) {
+    const [moonX, moonY] = ORB(phase);
+    for (let i = 0; i < 420; i++) {
       const x = Math.round(hash(i) * W),
-        y = Math.round(hash(i + 99) ** 1.3 * 188);
-      if (Math.hypot(x - 176, y - 106) < 14) continue; // keep clear of the moon
+        y = 3 + Math.round(hash(i + 99) ** 1.3 * (HORIZON - 13));
+      if (Math.hypot(x - moonX, y - moonY) < 16) continue; // keep clear of the moon
       const tw = hash(i * 7.3 + Math.floor(t * 1.6 + hash(i + 7) * 9));
       const bright = i % 19 === 0;
       if (tw < 0.18 && !bright) continue;
@@ -172,17 +180,6 @@ function paintFar(out: Buf, s: Scenery, t: number, phase: Phase) {
         ] as const)
           tint(out, x + dx, y + dy, c, 0.45);
     }
-    // A shooting star now and then.
-    const st = (t % 41) - 6;
-    if (st > 0 && st < 0.8)
-      for (let j = 0; j < 12; j++)
-        tint(
-          out,
-          60 + st * 110 - j * 1.6,
-          44 + st * 46 - j * 0.66,
-          [255, 255, 236],
-          (1 - j / 12) * (1 - st / 0.8),
-        );
   }
   // Clouds drift at their own speeds and pass behind the mountains.
   for (const cl of s.clouds) {
@@ -202,17 +199,38 @@ function paintFar(out: Buf, s: Scenery, t: number, phase: Phase) {
     }
   }
   const hills = s.hills;
-  for (let i = 100 * W * 4; i < (HORIZON + 8) * W * 4; i += 4)
+  for (let i = (HORIZON - 175) * W * 4; i < (HORIZON + 8) * W * 4; i += 4)
     if (hills[i + 3]) {
       out[i] = hills[i];
       out[i + 1] = hills[i + 1];
       out[i + 2] = hills[i + 2];
     }
+}
+
+/** Birds by day, an owl and the odd shooting star by night: drawn over the trees so they can move every tick. */
+function paintSkyLife(out: Buf, t: number, phase: Phase) {
   if (phase === 'night') {
     // An owl glides low over the treetops.
-    const ot = (t % 44) - 8;
-    if (ot > 0 && ot < 12)
-      bird(out, W + 12 - (ot / 12) * (W + 24), 150 + 6 * Math.sin(ot * 0.8), 6, ot * 5.5, [208, 200, 184]);
+    const ot = (t % 56) - 8;
+    if (ot > 0 && ot < 20)
+      bird(
+        out,
+        W + 12 - (ot / 20) * (W + 24),
+        HORIZON - 52 + 6 * Math.sin(ot * 0.8),
+        6,
+        ot * 5.5,
+        [208, 200, 184],
+      );
+    // A shooting star now and then.
+    const st = (t % 41) - 6;
+    if (st > 0 && st < 0.8)
+      for (let j = 0; j < 12; j++)
+        put(
+          out,
+          FOCUS - 70 + st * 130 - j * 1.6,
+          70 + st * 54 - j * 0.66,
+          mix([18, 30, 62], [255, 255, 236], (1 - j / 12) * (1 - st / 0.8)),
+        );
     return;
   }
   const ink = grade(hex('#2c2e3c'), phase, 3);
@@ -233,7 +251,7 @@ function paintFar(out: Buf, s: Scenery, t: number, phase: Phase) {
   }
 }
 
-const mistRow = new Float32Array((W >> 2) + 2);
+let mistRow = new Float32Array(0);
 function paintMist(out: Buf, s: Scenery, t: number, season: Season, phase: Phase) {
   const strength =
     phase === 'night'
@@ -246,6 +264,7 @@ function paintMist(out: Buf, s: Scenery, t: number, season: Season, phase: Phase
             ? 0.45
             : 0.25;
   const c = mix(s.haze, [255, 255, 255], phase === 'night' ? 0.1 : 0.3);
+  if (mistRow.length !== (W >> 2) + 2) mistRow = new Float32Array((W >> 2) + 2);
   for (let y = HORIZON - 30; y < HORIZON + 12; y++) {
     const bell = smooth(HORIZON - 30, HORIZON - 3, y) * (1 - smooth(HORIZON + 3, HORIZON + 12, y));
     // The mist is smooth, so its noise is sampled every fourth dot and blended between.
@@ -287,8 +306,21 @@ function paintWater(out: Buf, s: Scenery, t: number) {
   }
 }
 
+/** One full-size picture to draw an animal on before it is moved to the animals' layer. */
+let stage: Buf = new Uint8ClampedArray(0);
+/** Per animal on the animals' layer: left, top, right, bottom (canvas dots, right and bottom exclusive), row of its feet. */
+export const BOX = 5;
+
+/**
+ * Draws one animal. Its shadow goes on the meadow; the animal goes on its own layer with its number in the
+ * alpha channel, and `boxes` records where it is, so the shader can slide each animal as one rigid piece
+ * by the amount the ground slides at its feet (the meadow itself slides more toward the viewer).
+ */
 function animal(
-  out: Buf,
+  near: Buf,
+  actors: Buf,
+  boxes: Float32Array,
+  id: number,
   s: Scenery,
   mats: Ramp[],
   outline: RGB,
@@ -300,21 +332,53 @@ function animal(
 ) {
   const scale = scaleAt(baseline) * size;
   const o: DrawOpts = {x: Math.round(st.x), baseline, scale, flip: st.dir < 0, light: s.light, mats, outline};
-  groundShadow(out, st.x, baseline, halfLen * scale, s.light);
-  drawAnimal(out, parts(Math.abs(st.x) / scale), o);
+  groundShadow(near, st.x, baseline, halfLen * scale, s.light);
+  if (id >= VISTA.maxActors) return;
+  const top = VISTA.actorsTop;
+  const x0 = Math.max(0, Math.floor(st.x - 64 * scale)),
+    x1 = Math.min(W, Math.ceil(st.x + 64 * scale)),
+    y0 = Math.max(top, Math.floor(baseline - 84 * scale)),
+    y1 = Math.min(H, baseline + 4);
+  if (x1 <= x0) return;
+  if (stage.length !== W * H * 4) stage = new Uint8ClampedArray(W * H * 4);
+  for (let y = y0; y < y1; y++) stage.fill(0, (y * W + x0) * 4, (y * W + x1) * 4);
+  drawAnimal(stage, parts(Math.abs(st.x) / scale), o);
+  let minX = W,
+    maxX = -1,
+    minY = H,
+    maxY = -1;
+  const mark = 255 - id * 24;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const i = (y * W + x) * 4;
+      if (!stage[i + 3]) continue;
+      const j = ((y - top) * W + x) * 4;
+      actors[j] = stage[i];
+      actors[j + 1] = stage[i + 1];
+      actors[j + 2] = stage[i + 2];
+      actors[j + 3] = mark;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  if (maxX >= 0) boxes.set([minX, minY, maxX + 1, maxY + 1, baseline], id * BOX);
 }
 
-function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
-  type Job = {y: number; run: () => void};
+function paintAnimals(near: Buf, actors: Buf, boxes: Float32Array, s: Scenery, mats: Mats, t: number) {
+  type Job = {y: number; run: (id: number) => void};
   const jobs: Job[] = [];
   const doeV = visit(DOE, 1, t);
   if (doeV) {
     const doe = doeV.st;
     jobs.push({
       y: doeV.baseline,
-      run: () =>
+      run: id =>
         animal(
-          out,
+          near,
+          actors,
+          boxes,
+          id,
           s,
           mats.doe,
           mats.outline,
@@ -333,9 +397,12 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
     const fx = {...fawn, x: fawn.x - fawn.dir * 4, graze: fawn.graze * 0.35};
     jobs.push({
       y: fawnV.baseline + 5,
-      run: () =>
+      run: id =>
         animal(
-          out,
+          near,
+          actors,
+          boxes,
+          id,
           s,
           mats.doe,
           mats.outline,
@@ -352,9 +419,12 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
     const buck = buckV.st;
     jobs.push({
       y: buckV.baseline,
-      run: () =>
+      run: id =>
         animal(
-          out,
+          near,
+          actors,
+          boxes,
+          id,
           s,
           mats.deer,
           mats.outline,
@@ -371,9 +441,12 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
     const fox = foxV.st;
     jobs.push({
       y: foxV.baseline,
-      run: () =>
+      run: id =>
         animal(
-          out,
+          near,
+          actors,
+          boxes,
+          id,
           s,
           mats.fox,
           mats.outline,
@@ -400,9 +473,12 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
     const step: Step = {...rab, x};
     jobs.push({
       y: rabV.baseline,
-      run: () =>
+      run: id =>
         animal(
-          out,
+          near,
+          actors,
+          boxes,
+          id,
           s,
           mats.rabbit,
           mats.outline,
@@ -414,8 +490,11 @@ function paintAnimals(out: Buf, s: Scenery, mats: Mats, t: number) {
         ),
     });
   }
+  // Farthest first, so a nearer animal is drawn over it and gets the higher number.
   jobs.sort((a, b) => a.y - b.y);
-  for (const j of jobs) j.run();
+  actors.fill(0);
+  boxes.fill(0);
+  jobs.forEach((j, id) => j.run(id));
 }
 
 function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase) {
@@ -423,7 +502,7 @@ function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase
   if (season === 'winter') {
     const far = grade(hex('#e8f0fa'), phase, 0),
       close = night ? ([214, 226, 246] as RGB) : grade(hex('#ffffff'), phase, 0);
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 330; i++) {
       const big = i % 3 === 0;
       const span = H + 20;
       const y = ((hash(i + 600) * span + t * (big ? 17 : 9) * (0.8 + hash(i) * 0.4)) % span) - 10;
@@ -441,7 +520,7 @@ function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase
     const cols = (
       season === 'autumn' ? ['#f0952e', '#d4502c', '#f6c84a', '#b8402e'] : ['#ffd0dc', '#ffffff', '#f8b4c8']
     ).map(c => grade(hex(c), phase, 0));
-    const n = season === 'autumn' ? 44 : 34;
+    const n = season === 'autumn' ? 92 : 72;
     for (let i = 0; i < n; i++) {
       const close = i % 3 === 0;
       const span = H + 30;
@@ -464,7 +543,7 @@ function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase
   }
   if (season === 'summer' && phase !== 'day') {
     // Fireflies hover over the meadow, each with a soft halo while it glows.
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 70; i++) {
       const x = hash(i + 700) * W + 7 * Math.sin(t * 0.5 + i) + 3 * Math.sin(t * 1.3 + i * 2);
       const y = HORIZON + 4 + hash(i + 800) * 86 + 4 * Math.sin(t * 0.7 + i * 2);
       const glow = Math.sin(t * 1.9 + i * 1.7);
@@ -485,8 +564,8 @@ function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase
     // Butterflies wander over the flowers.
     const wings = ['#ffffff', '#ffd84a', '#ff9a4a', '#a8c8ff'].map(hex);
     for (let i = 0; i < 4; i++) {
-      const x = 50 + i * 48 + 34 * Math.sin(t * 0.23 + i * 2) + 9 * Math.sin(t * 1.1 + i);
-      const y = 246 + (i % 2) * 22 + 12 * Math.sin(t * 0.37 + i * 1.3) + 3 * Math.sin(t * 2.3 + i);
+      const x = FOCUS - 90 + i * 58 + 34 * Math.sin(t * 0.23 + i * 2) + 9 * Math.sin(t * 1.1 + i);
+      const y = HORIZON + 40 + (i % 2) * 22 + 12 * Math.sin(t * 0.37 + i * 1.3) + 3 * Math.sin(t * 2.3 + i);
       const open = Math.sin(t * 13 + i * 2) > 0;
       put(front, x, y, [40, 30, 30]);
       for (const sgn of [-1, 1]) {
@@ -500,7 +579,7 @@ function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase
     }
   }
   if (season === 'summer' && phase === 'day')
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 54; i++) {
       // Pollen drifting up through the light.
       const span = 120;
       const y = H - 10 - ((hash(i + 40) * span + t * (2 + hash(i) * 2)) % span);
@@ -508,18 +587,35 @@ function paintAir(near: Buf, front: Buf, t: number, season: Season, phase: Phase
     }
 }
 
-/** Paints one frame into the four layer buffers (each DOT_W x DOT_H RGBA). */
+let farKey = '';
+let actorsBefore = true;
+/**
+ * Paints one frame into the layer buffers: far, trees, near and front (canvas size), then the animals' layer
+ * (canvas width, rows from VISTA.actorsTop down). Returns where the animals are, and whether the far layer
+ * was repainted: it only holds sky, slow clouds and the mountains, so it is redone three times a second.
+ */
 export function paintDotScene(buffers: Buf[], t: number, season: Season, phase: Phase) {
   const key = season + phase;
   if (cache?.key !== key) cache = {key, scenery: buildScenery(season, phase), mats: materials(season, phase)};
   const {scenery: s, mats} = cache;
-  const [far, trees, near, front] = buffers;
-  paintFar(far, s, t, phase);
+  const [far, trees, near, front, actors] = buffers;
+  const boxes = new Float32Array(VISTA.maxActors * BOX);
+  // The page sends the same buffers back each tick, so the far picture from last time is still in them.
+  const nextFar = key + Math.floor(t * 3);
+  const farChanged = farKey !== nextFar;
+  if (farChanged) paintFar(far, s, t, phase);
+  farKey = nextFar;
   swayCopy(trees, s.trees, s.treeSway, t, 2.2);
   paintMist(trees, s, t, season, phase);
+  paintSkyLife(trees, t, phase);
   near.set(s.near);
   paintWater(near, s, t);
-  paintAnimals(near, s, mats, t);
+  paintAnimals(near, actors, boxes, s, mats, t);
   swayCopy(front, s.front, s.frontSway, t, 3.2);
   paintAir(near, front, t, season, phase);
+  // With no animal about, now or last tick, the animals' layer is still empty and need not be sent again.
+  const actorsNow = boxes.some(v => v > 0);
+  const skip = [...(farChanged ? [] : [0]), ...(actorsNow || actorsBefore ? [] : [4])];
+  actorsBefore = actorsNow;
+  return {boxes, skip};
 }

@@ -1,6 +1,9 @@
 /**
  * The still parts of the Woodland dot-grid scene, painted once per season and time of day:
- * sky, mountains, the forest, the meadow with its stream, and the foliage that frames the view.
+ * sky, mountains, a far and a near forest, the meadow with its stream, and two close pines.
+ * It is a wide view (gfx.ts `CANVAS.vista`): the window shows a different part of it from each spot in the
+ * room, so the picture has to hold up everywhere, with its best part around column `FOCUS`, which is what
+ * the room's opening view looks at.
  */
 import type {Phase} from '../../room/RoomFurniture';
 import {
@@ -27,6 +30,16 @@ import {
   type RGB,
   type Season,
 } from './gfx';
+
+/** Column the opening view of the room is centred on: the main peak, the stream and the animals' stops. */
+export const FOCUS = 205;
+/** Sun or moon: column, row, radius, glow radius. */
+export const ORB = (phase: Phase): [number, number, number, number] =>
+  phase === 'day'
+    ? [268, HORIZON - 170, 8, 38]
+    : phase === 'dusk'
+      ? [128, HORIZON - 46, 12, 72]
+      : [276, HORIZON - 152, 8, 30];
 
 export type Cloud = {w: number; h: number; data: Uint8ClampedArray; x: number; y: number; speed: number};
 export type Scenery = {
@@ -138,8 +151,7 @@ function paintSky(sky: Buf, stops: [number, string][], phase: Phase, winter: boo
       put(sky, x, y, skyAt(stops, Math.min(1, Math.floor(k * bands + bayer(x, y)) / bands)));
     }
   // Sun or moon with a soft dithered halo.
-  const [cx, cy, r, glowR] =
-    phase === 'day' ? [182, 112, 7, 34] : phase === 'dusk' ? [66, 172, 12, 70] : [176, 106, 6, 26];
+  const [cx, cy, r, glowR] = ORB(phase);
   const core = hex(phase === 'day' ? '#fffbe6' : phase === 'dusk' ? '#fff0b0' : '#f2f4e8');
   const glow = hex(
     phase === 'day' ? (winter ? '#ffffff' : '#fff6d0') : phase === 'dusk' ? '#ffc46a' : '#9db4dc',
@@ -157,11 +169,12 @@ function paintSky(sky: Buf, stops: [number, string][], phase: Phase, winter: boo
   if (phase === 'night') {
     const crater = hex('#c5cbc6');
     for (const [dx, dy] of [
-      [-2, -1],
-      [1, 2],
-      [2, -2],
-      [-1, 2],
+      [-3, -2],
+      [1, 3],
+      [3, -2],
+      [-2, 3],
       [0, 0],
+      [-4, 1],
     ] as const)
       put(sky, cx + dx, cy + dy, crater);
   }
@@ -226,26 +239,59 @@ function paintMountains(
 ) {
   const winter = season === 'winter';
   const ridged = (v: number) => 1 - Math.abs(2 * v - 1);
+  // One great peak stands a little left of centre with lower shoulders either side: a few large shapes,
+  // lopsided on purpose. A nearer, darker range runs in front of it.
+  const bump = (x: number, at: number, left: number, right: number) =>
+    Math.exp(-(((x - at) / (x < at ? left : right)) ** 2));
+  const massif = (x: number) =>
+    Math.max(bump(x, FOCUS + 6, 58, 96), 0.62 * bump(x, 420, 70, 56), 0.4 * bump(x, 70, 50, 70));
   const ranges = [
-    {base: 178, amp: 70, f: 0.011, seed: 3.7, hz: 0.5, rock: ['#9fb1c6', '#8498b4', '#6d83a4', '#5a7096']},
-    {base: 190, amp: 48, f: 0.017, seed: 11.2, hz: 0.26, rock: ['#8f9fae', '#6f8297', '#566b84', '#42556f']},
+    {
+      base: HORIZON - 16,
+      amp: 132,
+      f: 0.0085,
+      seed: 3.7,
+      hz: 0.56,
+      shape: 0.62,
+      rock: ['#9fb1c6', '#8498b4', '#6d83a4', '#5a7096'],
+    },
+    {
+      base: HORIZON - 6,
+      amp: 62,
+      f: 0.013,
+      seed: 11.2,
+      hz: 0.3,
+      shape: 0,
+      rock: ['#8f9fae', '#6f8297', '#566b84', '#42556f'],
+    },
   ];
   for (const m of ranges) {
     const rock = ramp(m.rock, phase, m.hz, haze);
     const snow = ramp(SNOW, phase, m.hz * 0.7, haze);
-    const top = (x: number) =>
-      m.base -
-      m.amp *
-        (0.62 * ridged(noise1(x * m.f + m.seed)) ** 1.25 +
-          0.26 * ridged(noise1(x * m.f * 2.7 + m.seed * 3)) +
-          0.12 * noise1(x * m.f * 9 + m.seed * 5));
+    const top = (x: number) => {
+      const lift = m.shape ? massif(x) : 1;
+      return (
+        m.base -
+        m.amp *
+          (m.shape * lift +
+            (1 - m.shape) *
+              (0.4 + 0.6 * lift) *
+              (0.62 * ridged(noise1(x * m.f + m.seed)) ** 1.25 +
+                0.26 * ridged(noise1(x * m.f * 2.7 + m.seed * 3)) +
+                0.12 * noise1(x * m.f * 9 + m.seed * 5)))
+      );
+    };
     for (let x = 0; x < W; x++) {
       const t = top(x);
       for (let y = Math.round(t); y < HORIZON + 6; y++) {
         const d = y - t;
         // Skewed sampling turns noise into spurs and gullies running down from the ridge.
         const sx = x - d * 0.85 * Math.sign(light[0]);
-        const facet = noise1(sx * 0.085 + m.seed) * 0.65 + noise1(sx * 0.27 + m.seed * 2) * 0.35;
+        // Cross-grain keeps a tall face from turning into stripes.
+        const facet =
+          noise1(sx * (m.shape ? 0.045 : 0.085) + m.seed) * 0.5 +
+          noise1(sx * (m.shape ? 0.15 : 0.27) + m.seed * 2) * 0.27 +
+          noise2(x * 0.045 + m.seed, y * 0.075) * 0.23;
         const shade = facet > 0.52 ? (facet > 0.66 ? 0.05 : 0.3) : facet > 0.4 ? 0.6 : 0.85;
         const snowDepth = winter
           ? 200
@@ -266,7 +312,7 @@ function paintMountains(
     ? ramp(['#dfe8f0', '#b7c6d6', '#7f93a8', '#5c7088'], phase, 0.35, haze)
     : ramp(PINE, phase, 0.5, haze);
   for (let x = 0; x < W; x++) {
-    const t = 181 + 9 * noise1(x * 0.021 + 4) + 3 * noise1(x * 0.09) - hash(x * 3.3) * 2.2;
+    const t = HORIZON - 17 + 9 * noise1(x * 0.021 + 4) + 3 * noise1(x * 0.09) - hash(x * 3.3) * 2.2;
     for (let y = Math.round(t); y < HORIZON + 8; y++) {
       const tex = noise2(x * 0.5, y * 0.7) * 0.5 + (y - t) * 0.03 + (noise1(x * 0.06 + 9) - 0.5) * 0.4;
       put(hills, x, y, hillRamp[step(clamp(0.25 + tex * 0.7), x, y, 0.2)]);
@@ -457,40 +503,56 @@ function paintForest(s: Scenery, season: Season, phase: Phase) {
     seed: number;
   };
   const list: Tree[] = [];
-  // Taller trees toward the sides frame the mountains in the middle.
-  const envelope = (x: number) => 0.74 + 0.5 * smooth(18, 110, Math.abs(x - 138));
-  for (let i = 0; i < 34; i++) {
-    const x = i * 7.6 - 4 + hash(i + 1) * 5;
+  // A far forest, small and pale with haze, stands on the hills behind the meadow. It is part of the far
+  // picture, so it does not sway or slide.
+  const back: TreeCtx = {...ctx, buf: s.hills, sway: new Uint8Array(W * H)};
+  const backPine = ramp(PINE, phase, 0.62, s.haze),
+    backTrunk = ramp(TRUNK, phase, 0.62, s.haze);
+  for (let i = 0; i < 96; i++) {
+    const x = i * 5.5 - 3 + hash(i + 301) * 4;
+    pine(back, Math.round(x), HORIZON + 1, 13 + hash(i + 311) * 12, backPine, backTrunk, i * 2.3 + 40);
+  }
+  // The near forest is low where the opening view looks, so the mountain shows over it, and climbs to tall
+  // trees at the sides: smaller trees read as farther off.
+  const envelope = (x: number) => 0.55 + 0.8 * smooth(34, 190, Math.abs(x - (FOCUS + 14)));
+  const gapX = stream(0).x;
+  for (let i = 0; i < 72; i++) {
+    const x = i * 7.4 - 4 + hash(i + 1) * 5;
+    if (Math.abs(x - gapX) < 9) continue;
     list.push({
       kind: 'pine',
       x,
       base: HORIZON + 1 + hash(i + 50) * 2,
-      h: (34 + hash(i + 9) * 18) * envelope(x),
-      haze: 0.4,
+      h: (36 + hash(i + 9) * 18) * envelope(x),
+      haze: 0.38,
       seed: i * 3.1,
     });
   }
-  for (let i = 0; i < 17; i++) {
-    const x = i * 15.4 - 2 + hash(i + 21) * 8;
-    const gap = Math.abs(x - 150) < 13; // where the stream leaves the trees
-    if (gap) continue;
+  for (let i = 0; i < 36; i++) {
+    const x = i * 15.2 - 2 + hash(i + 21) * 8;
+    if (Math.abs(x - gapX) < 16) continue; // where the stream leaves the trees
     const leafy = hash(i + 33) > 0.52;
+    const side = smooth(60, 230, Math.abs(x - (FOCUS + 14)));
     list.push({
       kind: leafy ? 'leaf' : 'pine',
       x,
-      base: HORIZON + 5 + hash(i + 60) * 3,
+      base: HORIZON + 5 + hash(i + 60) * 3 + side * 7,
       h: (leafy ? 40 + hash(i + 70) * 14 : 54 + hash(i + 80) * 26) * envelope(x),
-      haze: 0.1,
+      haze: 0.12 - side * 0.08,
       seed: i * 7.7 + 100,
     });
   }
   for (const [x, hh] of [
-    [36, 78],
-    [118, 60],
-    [171, 66],
-    [214, 82],
+    [38, 96],
+    [122, 70],
+    [158, 52],
+    [268, 50],
+    [316, 66],
+    [394, 88],
+    [452, 100],
+    [498, 92],
   ] as const)
-    list.push({kind: 'birch', x, base: HORIZON + 8, h: hh, haze: 0.04, seed: x});
+    list.push({kind: 'birch', x, base: HORIZON + 8 + (hh > 80 ? 5 : 0), h: hh, haze: 0.04, seed: x});
   list.sort((a, b) => a.base - b.base);
   const leaves = LEAF[season];
   for (const t of list) {
@@ -523,8 +585,8 @@ function paintForest(s: Scenery, season: Season, phase: Phase) {
 
 /** Centre line and half-width of the stream at meadow depth k (0 far .. 1 near). */
 const stream = (k: number) => ({
-  x: 150 - 96 * k ** 0.92 + 13 * Math.sin(k * 6.3),
-  half: 2 + 15 * k ** 1.1,
+  x: FOCUS + 26 - 96 * k ** 0.92 + 15 * Math.sin(k * 6.3),
+  half: 2 + 19 * k ** 1.1,
 });
 
 function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, string][]) {
@@ -550,8 +612,8 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
         (winter ? 0.02 : 0.2) + patch * (winter ? 0.55 : 0.62) + shadeBand * 0.45 + cast - k * 0.06,
       );
       // Distance haze fades in over the far third, in dithered steps.
-      const far = Math.floor((1 - smooth(0, 0.36, k)) * 3 + bayer(x + 3, y + 1)) / 3;
-      put(near, x, y, mix(g[step(shade, x, y, winter ? 0.1 : 0.2)], s.haze, far * 0.3));
+      const far = Math.floor((1 - smooth(0, 0.42, k)) * 4 + bayer(x + 3, y + 1)) / 4;
+      put(near, x, y, mix(g[step(shade, x, y, winter ? 0.1 : 0.2)], s.haze, far * 0.46));
     }
   }
   const sm = (k: number) => stream(k);
@@ -563,7 +625,7 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
   };
   // Grass blades: sparse and short far away, longer and denser up close.
   if (!winter)
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 6200; i++) {
       const k = hash(i + 0.5) ** 0.75;
       const x = Math.round(hash(i * 1.7 + 3) * W),
         y = Math.round(HORIZON + 3 + k * (H - HORIZON - 4));
@@ -575,12 +637,12 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
           near,
           x + (j > 1 ? Math.sign(hash(i) - 0.5) : 0),
           y - j,
-          mix(c, s.haze, (1 - smooth(0, 0.36, k)) * 0.3),
+          mix(c, s.haze, (1 - smooth(0, 0.42, k)) * 0.46),
         );
     }
   else {
     // Dry stalks poking through the snow, each with a short blue shadow.
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 210; i++) {
       const k = hash(i + 0.5) ** 0.8;
       const x = Math.round(hash(i * 1.7 + 3) * W),
         y = Math.round(HORIZON + 6 + k * (H - HORIZON - 8));
@@ -594,7 +656,7 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
   // Flowers in loose drifts (fallen leaves in autumn).
   const blooms = BLOOM[season];
   if (blooms.length)
-    for (let cl = 0; cl < (season === 'autumn' ? 22 : 40); cl++) {
+    for (let cl = 0; cl < (season === 'autumn' ? 50 : 92); cl++) {
       const ck = 0.08 + hash(cl * 5.1) * 0.9;
       const ccx = hash(cl * 9.7) * W,
         ccy = HORIZON + ck * (H - HORIZON);
@@ -691,13 +753,14 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
       k * 91,
     );
   }
-  boulder(204, 262, 9, 6, 5);
-  boulder(214, 265, 5, 3.4, 8);
+  boulder(FOCUS + 124, HORIZON + 58, 10, 6.5, 5);
+  boulder(FOCUS + 136, HORIZON + 61, 5, 3.4, 8);
+  boulder(52, HORIZON + 84, 12, 7.5, 3);
   // Fallen log on the left bank.
   const bark = ramp(TRUNK, phase);
-  const lx0 = 30,
-    ly0 = 247,
-    llen = 30;
+  const lx0 = FOCUS - 118,
+    ly0 = HORIZON + 36,
+    llen = 32;
   for (let i = 0; i <= llen; i++)
     for (let j = -3; j <= 3; j++) {
       const x = lx0 + i,
@@ -719,10 +782,11 @@ function paintMeadow(s: Scenery, season: Season, phase: Phase, stops: [number, s
     }
   if (season === 'autumn')
     for (const [x, y] of [
-      [44, 254],
-      [49, 256],
-      [190, 281],
-      [84, 290],
+      [lx0 + 14, ly0 + 7],
+      [lx0 + 19, ly0 + 9],
+      [FOCUS + 108, HORIZON + 66],
+      [FOCUS - 8, HORIZON + 90],
+      [404, HORIZON + 38],
     ] as const) {
       // Red-capped mushrooms.
       const red = grade(hex('#d8452f'), phase, 0),
@@ -746,49 +810,83 @@ function paintFront(s: Scenery, season: Season, phase: Phase) {
   // Dark, close foliage: one step darker than the forest so the view gains depth.
   const dark = (h: readonly string[]) =>
     ramp([h[1], h[2], h[3], h[3]], phase, 0.18, phase === 'night' ? [4, 8, 22] : [20, 30, 44]);
-  // Leafy branches reaching in from the upper corners (bare and snow-laden in winter).
-  const leafSet = LEAF[season];
-  const twig = dark(TRUNK);
-  const spray = (x0: number, y0: number, x1: number, y1: number, seed: number) => {
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
-    for (let i = 0; i <= n; i++) {
-      const f = i / n;
-      const x = x0 + (x1 - x0) * f,
-        y = y0 + (y1 - y0) * f + Math.sin(f * 3 + seed) * 2.5 + 5 * f * f;
-      put(s.front, x, y, twig[2]);
-      if (f < 0.6 || winter) put(s.front, x, y + 1, twig[3]);
-      swayAt(ctx, x, y, f * 0.6);
-      if (winter) {
-        if (hash(i * 3.1 + seed) > 0.3) put(s.front, x, y - 1, ctx.snow[f < 0.5 ? 0 : 1]);
-        continue;
+  // Two big conifers stand close to the cabin, dark against the bright meadow. They are near enough to
+  // slide across the view as you walk, which is what makes the rest read as far away.
+  const needles = ramp(
+    [PINE[1], PINE[2], PINE[3], '#12262a'],
+    phase,
+    0.1,
+    phase === 'night' ? [4, 8, 22] : [16, 26, 40],
+  );
+  const barkNear = dark(TRUNK);
+  // An old pine: a thick plated trunk, bare low down, with heavy boughs that droop and hang in curtains.
+  const oldPine = (cx: number, girth: number, top: number, lowest: number, reach: number, seed: number) => {
+    const bendAt = (y: number) => Math.round(Math.sin(y * 0.011 + seed) * 4);
+    for (let y = top; y < H; y++) {
+      const hw = 1.4 + girth * smooth(top - 30, H, y) ** 0.9;
+      for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
+        if (Math.abs(dx) > hw) continue;
+        const side = (dx / hw) * ctx.lx;
+        // Bark in long plates with dark furrows between them.
+        const plate = Math.floor((dx + 60) / 3);
+        const furrow =
+          (dx + 60) % 3 === 0 && hash2(plate * 3.7 + seed, Math.floor((y + plate * 5) / 9)) > 0.25;
+        const tone = furrow ? 3 : side > 0.45 ? 0 : side > -0.25 ? 1 : 2;
+        put(s.front, cx + bendAt(y) + dx, y, barkNear[tone]);
+        if (winter && side > 0.55 && hash2(dx, Math.floor(y / 3) + seed) > 0.55)
+          put(s.front, cx + bendAt(y) + dx, y, ctx.snow[1]);
       }
-      if (i % 4 !== 0 || f < 0.12) continue;
-      // A clump of leaves every few dots, larger toward the middle of the branch.
-      const pr = 3.2 + 3.4 * Math.sin(f * Math.PI) + hash(i + seed) * 1.6;
-      const px = x + (hash(i * 5 + seed) - 0.5) * 6,
-        py = y + (hash(i * 7 + seed) - 0.2) * 7;
-      const leaf = dark(leafSet[Math.floor(hash(seed + i * 0.37) * leafSet.length) % leafSet.length]);
-      for (let yy = Math.floor(py - pr); yy <= py + pr; yy++)
-        for (let xx = Math.floor(px - pr); xx <= px + pr; xx++) {
-          const nx = (xx - px) / pr,
-            ny = (yy - py) / pr;
-          if (nx * nx + ny * ny > 1 + (hash2(xx * 3.1 + seed, yy * 2.7) - 0.6) * 0.5) continue;
-          const lam = nx * s.light[0] + ny * s.light[1];
-          put(
-            s.front,
-            xx,
-            yy,
-            leaf[step(clamp(0.5 - lam * 0.6 + (hash2(xx + seed, yy) - 0.5) * 0.3), xx, yy, 0.18)],
-          );
-          swayAt(ctx, xx, yy, 0.3 + 0.7 * f);
+    }
+    // A few broken stubs on the bare trunk.
+    for (let i = 0; i < 3; i++) {
+      const y = lowest + 26 + i * 31 + hash(seed + i) * 12,
+        sgn = i % 2 ? 1 : -1;
+      const hw = 1.4 + girth * smooth(top - 30, H, y) ** 0.9;
+      line(
+        s.front,
+        cx + bendAt(y) + sgn * hw,
+        y,
+        cx + bendAt(y) + sgn * (hw + 7 + hash(seed + i * 3) * 6),
+        y - 4,
+        barkNear[2],
+      );
+    }
+    const levels = Math.round((lowest - top) / 10);
+    for (let b = 0; b < levels * 2; b++) {
+      const f = Math.floor(b / 2) / (levels - 1);
+      const sgn = b % 2 ? 1 : -1;
+      if (hash(seed + b * 9.1) < 0.14 && f > 0.15) continue; // a gap here and there
+      const y0 = top + 4 + f * (lowest - top) + (hash(seed + b * 3.3) - 0.5) * 7;
+      const len = (0.3 + 0.7 * f ** 0.6) * reach * (0.72 + hash(seed + b * 5.1) * 0.5);
+      const x0 = cx + bendAt(y0);
+      const sag = 8 + 16 * f;
+      for (let i = -2; i <= len; i++) {
+        const u = clamp(i / len);
+        const x = x0 + sgn * i,
+          y = y0 - 5 * Math.sin(u * 2.6) + sag * u * u;
+        // The spray hangs from the spine: fullest past the middle, ragged along the bottom, lit on top.
+        const drop =
+          (3 + (5 + 7 * f) * Math.sin(Math.min(1, u * 1.2 + 0.12) * Math.PI) ** 0.6) *
+          (0.75 + hash(i * 1.3 + b + seed) * 0.5);
+        for (let j = -2; j <= drop; j++) {
+          const v = j / drop;
+          const speck = hash2(x * 1.7 + seed, (y + j) * 2.3 + b);
+          if (j < 0 && speck < 0.45) continue;
+          if (v > 0.6 && speck < (v - 0.6) * 2.2) continue;
+          let tone = v < 0.12 ? (sgn * ctx.lx > 0 || speck > 0.5 ? 0 : 1) : v < 0.4 ? 1 : v < 0.75 ? 2 : 3;
+          if (speck > 0.88) tone = Math.min(3, tone + 1);
+          let c = needles[tone];
+          if (winter && v < 0.3 + 0.2 * speck && speck > 0.1)
+            c = ctx.snow[v < 0.1 ? 0 : sgn * ctx.lx > 0 ? 1 : 2];
+          put(s.front, x, y + j, c);
+          swayAt(ctx, x, y + j, (0.2 + 0.6 * u) * (0.6 + 0.4 * v));
         }
+      }
     }
   };
-  spray(0, 80, 66, 96, 1.3);
-  spray(0, 98, 42, 122, 4.1);
-  spray(20, 84, 50, 70, 2.2);
-  spray(W - 1, 78, W - 58, 98, 2.9);
-  spray(W - 1, 100, W - 34, 118, 9.4);
+  oldPine(FOCUS + 142, 9, 4, HORIZON - 44, 70, 2.6);
+  // A second, younger one to the left, green to the ground.
+  oldPine(86, 5, 58, H - 34, 56, 7.9);
   // Tall grass, seed heads and flowers along the sill.
   const blades = winter ? ramp(['#c9b184', '#a08a62', '#7a684e', '#544a3e'], phase) : dark(GRASS[season]);
   const blooms = BLOOM[season];
@@ -798,7 +896,7 @@ function paintFront(s: Scenery, season: Season, phase: Phase) {
       for (let y = Math.round(top); y < H; y++)
         put(s.front, x, y, ctx.snow[step(clamp((y - top) * 0.07 + noise1(x * 0.1) * 0.25), x, y, 0.12)]);
     }
-  for (let i = 0; i < (winter ? 46 : 150); i++) {
+  for (let i = 0; i < (winter ? 96 : 320); i++) {
     const x0 = hash(i * 2.3 + 1) * W;
     const len = (winter ? 8 : 9) + hash(i * 4.1) ** 1.6 * (winter ? 18 : 24);
     const lean = (hash(i * 7.7) - 0.5) * 9;
@@ -878,11 +976,14 @@ export function buildScenery(season: Season, phase: Phase): Scenery {
   // By day the sun lights clouds from above; at dusk it catches their undersides.
   const cloudLight: readonly [number, number] = phase === 'dusk' ? [-0.55, 0.83] : [s.light[0], s.light[1]];
   for (const [seed, width, x, y, speed] of [
-    [1, 54, 30, 128, 0.9],
-    [2, 34, 150, 98, 1.4],
-    [3, 70, 210, 150, 0.6],
-    [4, 26, 95, 60, 1.8],
-    [5, 42, 280, 118, 1.1],
+    [1, 58, 60, 172, 0.9],
+    [2, 36, 300, 118, 1.4],
+    [3, 84, 430, 200, 0.6],
+    [4, 28, 190, 66, 1.8],
+    [5, 44, 560, 146, 1.1],
+    [6, 66, 236, 216, 0.5],
+    [7, 30, 110, 38, 1.2],
+    [8, 50, 480, 88, 0.8],
   ] as const)
     s.clouds.push({...makeCloud(seed * 13.7, width, cloudRamp, cloudLight), x, y, speed});
   paintForest(s, season, phase);

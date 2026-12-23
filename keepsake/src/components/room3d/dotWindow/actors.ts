@@ -90,11 +90,15 @@ export function visit(v: Visitor, id: number, t: number, delay = 0): Visit | nul
   return {st: {...st, x: W - st.x, from: W - st.from, to: W - st.to, dir: -st.dir}, baseline};
 }
 
-const gustWave = new Float32Array(W * 3 + H * 2 + 1);
-const gustForce = new Float32Array(W);
+let gustWave = new Float32Array(0);
+let gustForce = new Float32Array(0);
 /** Copies a still layer, letting foliage lean with gusts that roll across the scene. */
 export function swayCopy(dst: Buf, src: Buf, mask: Uint8Array, t: number, amp: number) {
   dst.set(src);
+  if (gustForce.length !== W) {
+    gustWave = new Float32Array(W * 3 + H * 2 + 1);
+    gustForce = new Float32Array(W);
+  }
   // The gust is a travelling wave (looked up along diagonals) times a slower swell per column.
   for (let k = 0; k < gustWave.length; k++) gustWave[k] = Math.sin(t * 1.7 + k * 0.015);
   for (let x = 0; x < W; x++) gustForce[x] = (0.4 + 0.6 * noise1(x * 0.012 - t * 0.22)) * (amp / 255);

@@ -4,27 +4,45 @@ Status, December 22, 2026: this is now the view outside every room's window, by 
 
 The first version (December 10) was a rough sketch. On December 17 the owner asked for finished, video-game-quality pixel art, and the scene and animals were redrawn from scratch at nearly three times the detail. This note describes that second version.
 
+## Woodland looks out on a wide view (December 23)
+
+The owner found the window read like a projector screen: flat, and it made the room feel smaller. The cause was that the picture was fixed to the window opening. Walking toward it enlarged it like a poster, and walking sideways slid it about a tenth as far as real scenery would. Woodland now works the other way round, and the other three rooms are unchanged for now.
+
+- **Dots at a distance.** Each dot is looked up by the direction of the view ray through the window, not by where the ray crosses the opening. The scenery therefore keeps its size on screen as you walk: from the back of the room the window shows a narrow slice (about 130 dots across: meadow, the low trees and the mountain's flank), and as you walk up the frame grows around the view and shows more, until at the desk you see the whole mountain, the sky and the sun or moon. Walking sideways, the frame slides across scenery that stays put, as it does in a real window.
+- **A wider picture.** Woodland paints 520 x 375 dots (was 248 x 307), recomposed around one great peak a little left of centre, with a far, hazy forest on the hills, a nearer forest that is low in the middle and tall at the sides, the stream, and two big pines standing close to the cabin. Past its left and right edges the picture repeats mirrored, so a glancing view from the corner of the room still finds country; above the top row the sky carries on.
+- **Layers that slide by whole dots.** The far layer never moves. Against it, per metre you stand to the side of the window: the near forest slides 7 dots, the meadow 5 dots at the treeline up to 52 at the bottom row (a shear by row), each animal as one rigid piece by the amount the ground slides at its feet, and the two close pines 34 dots. Each slide eases to a cap (12, 56 and 56 dots).
+- **Numbers** (`VISTA` in `dotWindow/gfx.ts`): 260 dots per unit of tan(view angle), which is about 4.5 screen pixels a dot on a 1080p screen; the treeline sits 0.12 above eye level so the meadow shows over the sill.
+- **Animals** stand on their own layer (canvas width, rows 170 to the bottom). The painter sends a box and the row of the feet for each one; the shader slides each box rigidly. Their shadows stay on the meadow. Their stops are a little right of the peak, where the room's opening view looks.
+- **Reduced motion** holds the scene's clock still, as before. The view still follows the camera, because that is the room's geometry, like the walls.
+- **Cost.** Painting, same machine, steady state: 1.6 to 3.4 ms a tick before, 2.7 to 4.8 ms now. Sent to the graphics card each tick: 1.22 MB before, about 2.5 to 3.0 MB now (three full layers of 0.78 MB, the animals' layer of 0.43 MB only while an animal is about, and the far layer three times a second, not twelve: birds, the owl and the shooting star moved to the trees layer so the far layer only holds sky, clouds and mountains). The first picture after a change of season or time of day takes 140 to 290 ms (was 80 to 140 ms), in the worker. Not yet measured on a real graphics card or phone.
+- **Card.** Woodland's card behind the window is cut into 6 x 6 pieces. As one quad, with software rendering, half the window showed a skewed picture from close up.
+- **Not done, on purpose.** No glazing bars, glass or real objects outside the window; nearer things do not grow as you approach (only the far-away behaviour is modelled); animals do not appear in the mirrored repeat; the other three rooms still use the fixed picture.
+
+Stills from six spots in the room, each season, and a filmed walk are in the project's shared folder under `keepsake/woodland-depth/`.
+
+The sections below describe the scene and the December 17 to 22 work. Where they say the picture is fixed to the window opening, that now applies to Beachfront, Sky Castle and Neon City only.
+
 Reference: an Instagram clip the owner shared (dwcminh.ascii, "seaside"): a small pixel picture shown as a grid of tiny round dots, so it reads like a warm halftone print, with scripted motion (gulls on set paths, sparkles, a breeze). Nothing from that clip is copied; the scene, animals and code here are original.
 
 ## What it shows
 
-- A forest clearing: a dithered sky with sun or moon, billowing clouds, two snow-capped mountain ranges with shaded faces and valley mist, a pine forest with birches and broadleaf trees, a meadow with grass, flower drifts, rocks, a fallen log and a winding stream, and leafy branches and tall grass framing the view from the corners and the sill.
+- A forest clearing: a dithered sky with sun or moon, billowing clouds, two snow-capped mountain ranges with shaded faces and valley mist, a pine forest with birches and broadleaf trees, a meadow with grass, flower drifts, rocks, a fallen log and a winding stream, and (since December 23) two big pines close to the cabin, with tall grass along the bottom.
 - **Wildlife that turns up at random**. Each animal has a scripted path, and for every pass a dice roll decides whether it comes at all, how long it waits, which side it enters from and how near it passes. The room also starts at a random point in the scene's clock, so every visit is different, and sometimes the clearing is empty:
-  - a buck walks in, grazes, lifts his head to listen and walks on (64 s);
-  - a doe with a fawn trailing behind crosses farther back and grazes twice (83 s);
-  - a fox trots through close to the window and stops twice to listen (47 s);
-  - a rabbit hops along the sill, sits up and hops off (38 s);
-  - flocks of birds cross the sky by day and dusk (52 s); an owl glides past at night (44 s).
+  - a buck walks in, grazes, lifts his head to listen and walks on (96 s);
+  - a doe with a fawn trailing behind crosses farther back and grazes twice (120 s);
+  - a fox trots through close to the window and stops twice to listen (70 s);
+  - a rabbit hops across the meadow, sits up and hops off (56 s);
+  - flocks of birds cross the sky by day and dusk (84 s); an owl glides past at night (56 s).
 - The animals are jointed figures, not flip-book sprites: legs bend at the knee and each step matches the ground covered, so feet do not slide. They are shaded with the scene's light and cast a ground shadow.
 - **Seasons** follow the room's season: spring green with blossom and drifting petals and butterflies, summer with pollen by day and fireflies at dusk and night, autumn gold and red with falling leaves and mushrooms, winter snow with bare trees, snowy pines, a frozen stream and falling snow.
 - **Time of day** follows the room: day, dusk (low sun, warm light, long shadows, violet shade) and night (moonlight, twinkling stars, a shooting star now and then).
 - Wind moves through the trees and grass in gusts, mist drifts over the meadow, and the stream ripples and glints.
 - Rain and snow from the Weather setting still fall outside as before.
-- Reduced motion holds one still frame (the buck grazing, the fox listening, the rabbit sitting) and turns off the parallax.
+- Reduced motion holds one still frame (the buck grazing, the fox listening, the rabbit sitting). In the three rooms with a fixed picture it also turns off the parallax.
 
 ## How it works
 
-- `src/components/room3d/dotWindow/` paints the picture in code into four RGBA layers (far, trees, near, front), 248 x 307 pixels each: the window opening is 200 x 275 dots plus overscan.
+- `src/components/room3d/dotWindow/` paints the picture in code into four RGBA layers (far, trees, near, front), 248 x 307 pixels each: the window opening is 200 x 275 dots plus overscan. (Woodland's canvas is now 520 x 375 with a fifth layer for the animals; see the December 23 section. `gfx.ts` holds both canvas sizes and the worker sets the one a room needs before it paints.)
   - `gfx.ts`: colours, 4-tone ramps, time-of-day grading, ordered dithering and noise.
   - `scenery.ts`: the still scenery for one season and time of day. It is painted once (about 0.1 s) and kept.
   - `creatures.ts`: the deer, fox and rabbit as jointed shapes with their gaits.
