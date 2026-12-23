@@ -4,13 +4,13 @@
   "qualities": {
     "balanced": {
       "file": "woodland-study.glb",
-      "bytes": 6515988,
-      "sha256": "620f027b320da80c690d964c13516030457fc04947cc6d5cb9d662ff00add8c2"
+      "bytes": 6524324,
+      "sha256": "2b503734b0b5c59f33bbd8e4e24eaa8919e4e0ac738317c3e517c2083d60ea05"
     },
     "high": {
       "file": "woodland-study.glb",
-      "bytes": 6515988,
-      "sha256": "620f027b320da80c690d964c13516030457fc04947cc6d5cb9d662ff00add8c2"
+      "bytes": 6524324,
+      "sha256": "2b503734b0b5c59f33bbd8e4e24eaa8919e4e0ac738317c3e517c2083d60ea05"
     }
   }
 }

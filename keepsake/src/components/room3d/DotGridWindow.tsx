@@ -3,7 +3,7 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {useReducedMotion} from '../../hooks/useReducedMotion';
 import type {Phase} from '../room/RoomFurniture';
-import {CANVAS, DOT_GRID, DOT_LAYERS, layerSizes, ROOM_CANVAS, VISTA, type Season} from './dotWindow/gfx';
+import {DOT_GRID, DOT_LAYERS, layerSizes, MAX_ACTORS, PANEL, VISTAS, type Season} from './dotWindow/gfx';
 import type {Weather} from './dotWindow/kit';
 import type {DotRoom, PaintReply, PaintRequest} from './dotWindow/worker';
 
@@ -155,8 +155,8 @@ uniform vec2 uLimDown;   // rows below the treeline: linear up to .x, never past
 uniform vec2 uSlide;     // whole dots: trees, close pines
 uniform vec4 uGround;    // metres to the side, dots per metre at the treeline and at the bottom row, cap
 uniform float uGroundRows;
-uniform vec4 uBox[${VISTA.maxActors}];      // each animal: left, top, right, bottom (canvas dots)
-uniform float uBoxSlide[${VISTA.maxActors}]; // whole dots
+uniform vec4 uBox[${MAX_ACTORS}];      // each animal: left, top, right, bottom (canvas dots)
+uniform float uBoxSlide[${MAX_ACTORS}]; // whole dots
 uniform float uActorsTop;
 uniform float uActorsRows;
 varying vec3 vWorld;
@@ -190,7 +190,7 @@ void main() {
   c = mix(c, n.rgb, n.a);
   // Animals, nearest first. Each is one rigid box; its number in the alpha channel keeps a neighbour whose
   // box overlaps from being picked up at the wrong slide.
-  for (int i = ${VISTA.maxActors - 1}; i >= 0; i--) {
+  for (int i = ${MAX_ACTORS - 1}; i >= 0; i--) {
     vec4 box = uBox[i];
     float x = cell.x + uBoxSlide[i];
     if (x < box.x || x >= box.z || cell.y < box.y || cell.y >= box.w) continue;
@@ -229,8 +229,8 @@ export function DotGridWindow({
 }) {
   const {aperture: APERTURE, rows, top, cardZ, solid, still} = ROOMS[room];
   const reduced = useReducedMotion();
-  const vista = ROOM_CANVAS[room] === 'vista';
-  const {w: DOT_W, h: DOT_H, horizon} = CANVAS[ROOM_CANVAS[room]];
+  const vista = VISTAS[room];
+  const {w: DOT_W, h: DOT_H, horizon} = vista ?? PANEL;
   const sizes = useMemo(() => layerSizes(room), [room]);
   const buffers = useMemo(() => sizes.map(([w, h]) => new Uint8ClampedArray(w * h * 4)), [sizes]);
   // A second set of buffers travels to the worker and back; `spare` is null while the worker has it.
@@ -239,7 +239,7 @@ export function DotGridWindow({
   const worker = useRef<Worker | null>(null);
   const painted = useRef('');
   /** Where Woodland's animals are in the picture now showing (dotWindow/index.ts `BOX`). */
-  const boxes = useRef<Float32Array>(new Float32Array(VISTA.maxActors * BOX));
+  const boxes = useRef<Float32Array>(new Float32Array(MAX_ACTORS * BOX));
   const textures = useMemo(
     () =>
       buffers.map((b, i) => {
@@ -261,15 +261,15 @@ export function DotGridWindow({
         uniforms: {
           uActors: {value: textures[4] ?? null},
           uHorizon: {value: horizon},
-          uView: {value: new THREE.Vector2(VISTA.k, VISTA.lift)},
-          uLimDown: {value: new THREE.Vector2(...VISTA.down)},
+          uView: {value: new THREE.Vector2(vista?.k, vista?.lift)},
+          uLimDown: {value: new THREE.Vector2(...(vista?.down ?? []))},
           uSlide: {value: new THREE.Vector2()},
-          uGround: {value: new THREE.Vector4(0, VISTA.ground.far, VISTA.ground.near, VISTA.ground.cap)},
-          uGroundRows: {value: VISTA.ground.rows},
-          uBox: {value: Array.from({length: VISTA.maxActors}, () => new THREE.Vector4())},
-          uBoxSlide: {value: new Float32Array(VISTA.maxActors)},
-          uActorsTop: {value: VISTA.actorsTop},
-          uActorsRows: {value: DOT_H - VISTA.actorsTop},
+          uGround: {value: new THREE.Vector4(0, vista?.ground.far, vista?.ground.near, vista?.ground.cap)},
+          uGroundRows: {value: vista?.ground.rows},
+          uBox: {value: Array.from({length: MAX_ACTORS}, () => new THREE.Vector4())},
+          uBoxSlide: {value: new Float32Array(MAX_ACTORS)},
+          uActorsTop: {value: vista?.actorsTop},
+          uActorsRows: {value: DOT_H - (vista?.actorsTop ?? 0)},
           uFar: {value: textures[0]},
           uTrees: {value: textures[1]},
           uNear: {value: textures[2]},
@@ -344,10 +344,10 @@ export function DotGridWindow({
       // room's own geometry, like every wall and chair in it.
       const u = material.uniforms;
       const aside = camera.position.x - VISTA_X;
-      (u.uSlide.value as THREE.Vector2).set(slide(aside, VISTA.trees), slide(aside, VISTA.front));
+      (u.uSlide.value as THREE.Vector2).set(slide(aside, vista.trees), slide(aside, vista.front));
       (u.uGround.value as THREE.Vector4).setX(aside);
-      const {far, near, rows: groundRows, cap} = VISTA.ground;
-      for (let i = 0; i < VISTA.maxActors; i++) {
+      const {far, near, rows: groundRows, cap} = vista.ground;
+      for (let i = 0; i < MAX_ACTORS; i++) {
         const b = boxes.current.subarray(i * BOX, i * BOX + BOX);
         (u.uBox.value as THREE.Vector4[])[i].set(b[0], b[1], b[2], b[3]);
         const rate = far + (near - far) * THREE.MathUtils.clamp((b[4] - horizon) / groundRows, 0, 1);

@@ -9,7 +9,6 @@ import type {Phase} from '../../room/RoomFurniture';
 import {deerParts, drawAnimal, foxParts, groundShadow, rabbitParts, type DrawOpts} from './creatures';
 import {
   bayer,
-  CANVAS,
   clamp,
   grade,
   H,
@@ -21,8 +20,9 @@ import {
   put,
   ramp,
   smooth,
+  MAX_ACTORS,
   tint,
-  VISTA,
+  VISTAS,
   W,
   type Buf,
   type Ramp,
@@ -33,6 +33,7 @@ import {bird, swayCopy, visit, type Step, type Visitor} from './actors';
 import {buildScenery, FOCUS, ORB, type Scenery} from './scenery';
 
 const TAU = Math.PI * 2;
+const VISTA = VISTAS.woodland!;
 
 // Routes are [time, column, what to do there]. The stops are a little right of FOCUS: the opening view
 // stands to the right of the window, which slides the meadow about 15 dots left of the far scenery.
@@ -40,7 +41,7 @@ const TAU = Math.PI * 2;
 const BUCK: Visitor = {
   chance: 0.75,
   loop: 96,
-  baseline: CANVAS.vista.horizon + 30,
+  baseline: VISTA.horizon + 30,
   route: [
     [3, -40, 'walk'],
     [23, FOCUS - 18, 'walk'],
@@ -53,7 +54,7 @@ const BUCK: Visitor = {
 const DOE: Visitor = {
   chance: 0.7,
   loop: 120,
-  baseline: CANVAS.vista.horizon + 13,
+  baseline: VISTA.horizon + 13,
   route: [
     [28, 560, 'walk'],
     [58, FOCUS + 72, 'walk'],
@@ -66,7 +67,7 @@ const DOE: Visitor = {
 const FOX: Visitor = {
   chance: 0.65,
   loop: 70,
-  baseline: CANVAS.vista.horizon + 45,
+  baseline: VISTA.horizon + 45,
   route: [
     [11, 560, 'walk'],
     [28, FOCUS + 50, 'walk'],
@@ -79,7 +80,7 @@ const FOX: Visitor = {
 const RABBIT: Visitor = {
   chance: 0.75,
   loop: 56,
-  baseline: CANVAS.vista.horizon + 37,
+  baseline: VISTA.horizon + 37,
   route: [
     [12, -14, 'walk'],
     [21, FOCUS + 70, 'walk'],
@@ -333,7 +334,7 @@ function animal(
   const scale = scaleAt(baseline) * size;
   const o: DrawOpts = {x: Math.round(st.x), baseline, scale, flip: st.dir < 0, light: s.light, mats, outline};
   groundShadow(near, st.x, baseline, halfLen * scale, s.light);
-  if (id >= VISTA.maxActors) return;
+  if (id >= MAX_ACTORS) return;
   const top = VISTA.actorsTop;
   const x0 = Math.max(0, Math.floor(st.x - 64 * scale)),
     x1 = Math.min(W, Math.ceil(st.x + 64 * scale)),
@@ -599,7 +600,7 @@ export function paintDotScene(buffers: Buf[], t: number, season: Season, phase: 
   if (cache?.key !== key) cache = {key, scenery: buildScenery(season, phase), mats: materials(season, phase)};
   const {scenery: s, mats} = cache;
   const [far, trees, near, front, actors] = buffers;
-  const boxes = new Float32Array(VISTA.maxActors * BOX);
+  const boxes = new Float32Array(MAX_ACTORS * BOX);
   // The page sends the same buffers back each tick, so the far picture from last time is still in them.
   const nextFar = key + Math.floor(t * 3);
   const farChanged = farKey !== nextFar;

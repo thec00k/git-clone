@@ -348,12 +348,13 @@ frame('Dressing', (WALL_L, 2.06, 1.80), .2, .32, sheet(0, 512, 320, 512), wood='
 frame('Dressing', (WALL_L, 1.68, 1.78), .2, .2, sheet(320, 512, 256, 256), bar=.022)
 frame('Dressing', (1.52, 1.585, -2.07), .6, .45, sheet(512, 0, 512, 384), heading=-math.pi / 2)
 
-# --- 3c. Right wall: a canoe paddle over the bookshelf, crossed snowshoes beside it ---------------
+# --- 3c. Right wall: a canoe paddle toward the door end, crossed snowshoes below it ---------------
+# The grip points at the window; the back-right corner by the window is left clear for the photo clothesline.
 WALL_R = 2.448
 PX, PY = WALL_R - .036, 2.50
-shaft = spline([(PX, PY, .62), (PX, PY, .58), (PX, PY, .53), (PX, PY, .45), (PX, PY, -.40)], 4)
+shaft = spline([(PX, PY, -.35), (PX, PY, -.31), (PX, PY, -.26), (PX, PY, -.18), (PX, PY, .67)], 4)
 part('Dressing', 'oak', sweep(shaft, [.02 + .018 * math.exp(-((i - 3) / 2.5) ** 2) if i < 9 else .0155 for i in range(len(shaft))], 10, flat=.62, up=(1, 0, 0)))
-blade = [(-.40, .0155), (-.47, .034), (-.58, .068), (-.74, .092), (-.92, .096), (-1.06, .082), (-1.135, .052), (-1.16, .014)]
+blade = [(.67, .0155), (.74, .034), (.85, .068), (1.01, .092), (1.19, .096), (1.33, .082), (1.405, .052), (1.43, .014)]
 def blade_bm(grow=1.0, span=(0, 1)):
     pts = spline([(PX, PY, z) for z, _ in blade], 5); n = len(pts) - 1
     half = spline([(w, 0, 0) for _, w in blade], 5)
@@ -362,7 +363,7 @@ def blade_bm(grow=1.0, span=(0, 1)):
 part('Dressing', 'oak', blade_bm())
 part('Dressing', 'glaze', blade_bm(1.025, (.18, .27)), tone=lin('#742c26'))
 part('Dressing', 'glaze', blade_bm(1.025, (.31, .38)), tone=lin('#27313f'))
-for z in (.30, -.36):
+for z in (-.03, .63):
     part('Dressing', 'iron', sweep(spline([(WALL_R, PY - .045, z), (WALL_R - .045, PY - .055, z), (WALL_R - .068, PY - .04, z), (WALL_R - .07, PY - .005, z)], 4), .005, 6))
 
 def snowshoe(pivot, angle, out):
@@ -633,7 +634,7 @@ for k in range(34):
 # Smooth across each frond so the leaflets share vertices and shade softly.
 part('Dressing', 'leaf', frond_bm, tone=lambda co: tuple(c * (.6 + .62 * min(1, max(0, (co[1] - .27) / .5))) for c in lin('#4f7040')), angle=180)
 
-# --- 5c. Overhead: bundles of dried herbs under the right beam, an unlit lantern over the beanbag --
+# --- 5c. Overhead: bundles of dried herbs under the left beam, an unlit lantern over the beanbag ---
 BEAM_Y = 3.362  # underside of the two support beams at x = +-1.55
 def bundle(c, length, colour, head, n=24):
     tie = Vector(c); bm = bmesh.new(); heads = bmesh.new()
@@ -653,7 +654,7 @@ def bundle(c, length, colour, head, n=24):
     part('Dressing', 'leaf', sweep([(c[0] + .012 * math.cos(k * math.tau / 8), c[1] - .012, c[2] + .012 * math.sin(k * math.tau / 8)) for k in range(8)], .004, 4, closed=True), tone=lin('#a08552'))
     part('Dressing', 'iron', sweep(spline([(c[0], BEAM_Y + .01, c[2]), (c[0], BEAM_Y - .02, c[2]), (c[0] + .012, BEAM_Y - .03, c[2]), (c[0], BEAM_Y - .012, c[2])], 3), .003, 5))
 for z, drop, length, colour, head in [(-1.42, .2, .44, '#7f8a60', .05), (-1.14, .3, .38, '#7a6a88', .032), (-.88, .16, .48, '#b89a58', .042), (-.60, .26, .36, '#93603f', .036), (-.34, .2, .42, '#6f7f5a', .05)]:
-    bundle((1.55, BEAM_Y - drop, z), length, lin(colour), head)
+    bundle((-1.55, BEAM_Y - drop, z), length, lin(colour), head)
 HANG = (-1.55, 2.62, .78)
 lantern('Dressing', HANG)
 part('Dressing', 'iron', sweep([(HANG[0], BEAM_Y + .01, HANG[2]), (HANG[0], HANG[1] + .365, HANG[2])], .0035, 5))

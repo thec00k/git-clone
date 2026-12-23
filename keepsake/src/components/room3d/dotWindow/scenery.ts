@@ -248,7 +248,7 @@ function paintMountains(
   const ranges = [
     {
       base: HORIZON - 16,
-      amp: 132,
+      amp: 76,
       f: 0.0085,
       seed: 3.7,
       hz: 0.56,

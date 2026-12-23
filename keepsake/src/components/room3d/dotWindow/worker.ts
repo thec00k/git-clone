@@ -4,7 +4,7 @@
  * into them and hands them back. Each room's scene code is fetched the first time that room asks.
  */
 import type {Phase} from '../../room/RoomFurniture';
-import {ROOM_CANVAS, setCanvas, type DotRoom, type Season} from './gfx';
+import {setCanvas, type DotRoom, type Season} from './gfx';
 import type {Weather} from './kit';
 
 export type {DotRoom};
@@ -38,7 +38,7 @@ self.onmessage = async (event: MessageEvent<PaintRequest>) => {
   const {room, t, season, phase, weather, buffers} = event.data;
   const paint = await (loaded[room] ??= SCENES[room]());
   // The page waits for each reply before it asks again, so the canvas cannot change under a painter.
-  setCanvas(ROOM_CANVAS[room]);
+  setCanvas(room);
   const reply: PaintReply = {buffers, ...paint(buffers, t, season, phase, weather)};
   (self as unknown as Worker).postMessage(
     reply,
