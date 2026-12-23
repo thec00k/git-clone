@@ -260,9 +260,9 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
   const megas = [
     [14, 40, 104],
     [92, 106, 140],
-    [146, 180, 84],
-    [152, 174, 58],
-    [159, 167, 38],
+    [132, 166, 84],
+    [138, 160, 58],
+    [145, 153, 38],
     [262, 280, 118],
     [338, 392, 150],
     [346, 384, 118],
@@ -278,7 +278,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
       tint(far, x, top + 10 + (i % 3) * 6, NEON[(i + 1) % 2], 0.25 + 0.45 * glow);
   });
   for (const [x, y0, y1] of [
-    [163, 38, 18],
+    [149, 38, 18],
     [366, 86, 68],
     [99, 140, 128],
     [271, 118, 106],
@@ -286,7 +286,7 @@ function build(season: Season, phase: Phase, weather: Weather): Scenery {
     line(far, x, y0, x, y1, megaBody[2]);
   // Sky-bridges strung between them.
   for (const [x0, x1, y] of [
-    [180, 262, 132],
+    [166, 262, 132],
     [40, 92, 152],
     [392, 436, 162],
   ]) {
