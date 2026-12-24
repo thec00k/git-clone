@@ -110,7 +110,7 @@ export const NEON_EXTRAS = [
     title: 'Cherry neon sign',
     kind: 'Sign',
     icon: '🍒',
-    description: 'Two glowing cherries above the light switch.',
+    description: 'Two glowing cherries on the wall left of the window.',
   },
   {
     id: 'neon-heart',

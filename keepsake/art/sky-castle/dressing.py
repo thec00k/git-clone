@@ -286,7 +286,7 @@ part('cloth', bm, uv=lambda co: atlas(512 + 498 * co[0] / CEIL_R, 512 + 498 * co
 
 # --- 3. The drape: one fall of midnight cloth left of the window, hung by rings from the gold rail --
 # Gathered along the rail between the corner and the column, tied back to the corner at 1.36 m and
-# falling to the floor, so the wall above the guestbook table and the light switch stays clear.
+# falling to the floor, so the wall above the guestbook table stays clear.
 RAIL_Y, RAIL_Z = 2.99, -2.035
 OUTER, TOP, TIE, FOOT, TIE_Y, Y0, Y1, DRAPE_Z = -2.36, -1.50, -2.13, -2.02, 1.36, .03, 2.955, -2.047
 def drape_inner(y):
@@ -407,11 +407,28 @@ def cushion(c, a, t, colour, roty=0, lean=0):
     button = ball((0, t / 2 * .58 + .003, 0), .024, (1, .45, 1))
     turn(button, roty, lean); move(button, c)
     part('gold', button)
-cushion((-2.13, .132, .30), .34, .24, MIDNIGHT, .1)
-cushion((-2.16, .33, .34), .29, .20, VIOLET, -.42)
-cushion((-2.31, .25, -.36), .27, .18, PEARL, .2, math.radians(-62))
+cushion((-2.07, .132, .30), .34, .24, MIDNIGHT, .1)
+cushion((-2.07, .345, .34), .29, .20, VIOLET, -.42)
+cushion((-2.27, .25, -.36), .27, .18, PEARL, .2, math.radians(-62))
 LEVEL.append((-2.2, .0, .62, .25, .012))
 level_floor()
+
+# --- 9. The window wall's columns start above the furniture ----------------------------------------
+# The right one ran down through the filing cabinet. Both now hang on the wall: the foot of each column is
+# raised, and closed underneath by a small gold corbel.
+LIFT = .92
+for o in [bpy.data.objects['Sky_Architecture_porcelain'], bpy.data.objects['Sky_Architecture_champagne gold']]:
+    if not o.get('ks_columns_raised'):
+        for v in o.data.vertices:
+            p = o.matrix_world @ v.co
+            if min(abs(p.x + 1.32), abs(p.x - 1.02)) < .17 and abs(p.y - 2.04) < .17 and p.z < .5:
+                v.co = o.matrix_world.inverted() @ (p + Vector((0, 0, LIFT)))
+        o['ks_columns_raised'] = True
+for x in (-1.32, 1.02):
+    part('gold', lathe([(0, -.07), (.018, -.066), (.03, -.05), (.05, -.036), (.095, -.014), (.112, 0), (0, 0)], (x, LIFT, -2.04), 24))
+
+# --- 10. The light switch: on the door wall by the handle (CeilingSwitch in RoomProps.tsx draws the plate) ---
+bpy.data.objects['ks_ceiling_switch'].location = (-.49, -2.115, 1.2)
 
 # --- Join: one mesh per material under one root ---------------------------------------------------
 bpy.context.view_layer.update()

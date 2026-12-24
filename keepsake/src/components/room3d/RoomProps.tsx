@@ -591,7 +591,7 @@ export function DeskClock({scene, timeMode}: {scene: THREE.Object3D; timeMode: T
   );
 }
 
-const SWITCH_FALLBACK = new THREE.Vector3(-1.58, 1.32, -2.08);
+const SWITCH_FALLBACK = new THREE.Vector3(-0.49, 1.2, 2.115);
 
 export function CeilingSwitch({
   scene,
@@ -614,12 +614,18 @@ export function CeilingSwitch({
   }, [fromGlb, scene]);
 
   return (
-    <group position={center.toArray()}>
+    // On the door wall, so the plate is turned to face the room.
+    <group position={center.toArray()} rotation={[0, Math.PI, 0]}>
       {!fromGlb && (
         <>
           <mesh>
             <boxGeometry args={[0.08, 0.12, 0.02]} />
             <meshStandardMaterial color="#f3ebe0" roughness={0.62} />
+          </mesh>
+          {/* A thin edge, so the cream plate still shows on Sky Castle's white wall. */}
+          <mesh position={[0, 0, -0.004]}>
+            <boxGeometry args={[0.092, 0.132, 0.016]} />
+            <meshStandardMaterial color="#9d7854" roughness={0.65} />
           </mesh>
           <mesh position={[0, on ? 0.018 : -0.018, 0.016]}>
             <boxGeometry args={[0.028, 0.04, 0.016]} />
@@ -687,7 +693,8 @@ export function RoomDoor({scene, onOpen}: {scene: THREE.Object3D; onOpen: () => 
           document.body.style.cursor = '';
         }}
       >
-        <boxGeometry args={[0.95, 2.2, 0.28]} />
+        {/* Shallow, so from an angle it does not cover the light switch beside the door. */}
+        <boxGeometry args={[0.95, 2.2, 0.08]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <FacedHtml point={center} position={fromGlb ? [0, 0.2, 0] : [0, 0.42, -0.08]}>

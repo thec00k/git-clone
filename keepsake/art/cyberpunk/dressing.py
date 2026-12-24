@@ -355,9 +355,10 @@ def poster(name, zc, yc, w, h, tilt, out, curl=.014, tape='tt'):
             c = Vector(point(u, v)) + Vector((.0015, 0, 0)); spin = tilt + random.uniform(-.5, .5) + (.8 if u < .5 else -.8)
             r, up = Vector((0, math.sin(spin), -math.cos(spin))), Vector((0, math.cos(spin), math.sin(spin)))
             picture('Neon_Dressing', 'tape', c, r, up, .075, .026)
-poster('poster_sun', 1.40, 2.02, .74, 1.05, .018, .004, tape='tttt')
-poster('poster_glyph', 1.70, 1.42, .48, .64, -.045, .009, curl=.02)
-poster('flyer', 1.85, 2.22, .26, .365, .07, .008, curl=.012)
+# The big one lies flat; the two that overlap it hang a few millimetres further out.
+poster('poster_sun', 1.40, 2.02, .74, 1.05, .018, .004, curl=0, tape='tttt')
+poster('poster_glyph', 1.70, 1.42, .48, .64, -.045, .014, curl=.02)
+poster('flyer', 1.85, 2.22, .26, .365, .07, .013, curl=.012)
 
 # --- 6. Equipment cases under the map, with one live status panel -----------------------------------
 RUBBER = lin('#14151c')
@@ -499,6 +500,14 @@ for x in (-.09, .09):
     part('Neon_Dressing_Coat', 'matte', bag(box((x, .25, -.096), (.026, .2, .006), .002, seg=1)), tone=lin('#43c9cf', .8))
     part('Neon_Dressing_Coat', 'gloss', bag(box((x, .19, -.1), (.036, .03, .008), .003, seg=1)), tone=ALLOY)
 part('Neon_Dressing_Coat', 'matte', bag(sweep(spline([(-.16, .36, .03), (-.1, .5, .05), (.1, .5, .05), (.16, .36, .03)], 5), .012, 6, flat=.35)), tone=RUBBER, angle=80)
+
+# --- Two things from earlier passes ---------------------------------------------------------------
+# The mushroom bowl stands clear of the window frame's rounded corner, and the light switch is on the door
+# wall by the handle (CeilingSwitch in RoomProps.tsx draws the plate).
+for o in bpy.data.objects:
+    if o.name.startswith('Neon_Mushroom') and not o.get('ks_clear_of_frame'):
+        o.location.x -= .12; o['ks_clear_of_frame'] = True
+bpy.data.objects['ks_ceiling_switch'].location = (-.49, -2.115, 1.2)
 
 # --- Join: one mesh per root and material ---------------------------------------------------------
 bpy.context.view_layer.update()

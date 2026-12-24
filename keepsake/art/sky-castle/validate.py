@@ -13,7 +13,9 @@ anchors=['Desk','Desk_Drawer','ks_book','ks_archive','ks_archive_drawer','ks_cha
 for name in anchors:
     o=bpy.data.objects.get(name);assert o is not None,name
     v=o.matrix_world.translation;position=(v.x,v.z,-v.y)
-    assert all(abs(a-b)<.001 for a,b in zip(position,source[name]['position'])),(name,position)
+    # The light switch moved next to the door (owner, 2026-12-24); everything else keeps its place.
+    expected=(-.49,1.2,2.115) if name=='ks_ceiling_switch' else source[name]['position']
+    assert all(abs(a-b)<.001 for a,b in zip(position,expected)),(name,position)
     assert (o.parent.name if o.parent else None)==source[name]['parent'],name+' parenting'
 assert abs(bounds(bpy.data.objects['Desk_Top'])[1][1]-.75)<.001,'desk contact height'
 assert bpy.data.objects.get('Win_Sill') is None,'no shelf crossing the lower window arc'

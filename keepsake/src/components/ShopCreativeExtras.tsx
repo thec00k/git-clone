@@ -21,7 +21,7 @@ export function ShopCreativeExtras() {
     <>
       <p className="mb-3 text-sm text-paper/65">
         Posters hang near the door, one at a time. Markers and stamps appear in your scrapbook.
-        {neon ? ' Choose one neon sign for the spot above the light switch.' : ''}
+        {neon ? ' Choose one neon sign for the spot left of the window.' : ''}
       </p>
       <ul className="ks-sticker-shop-list">
         {items.map(item => {
