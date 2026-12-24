@@ -337,7 +337,7 @@ for z in (-1.83, -1.17):
     part('Dressing', 'iron', sweep(brace, .006, 6, flat=.5, up=(0, 0, 1)))
 lantern('Dressing', (WALL_L + .10, 1.603, -1.74))
 for i, (w, t, d, cloth, roty) in enumerate([(.16, .034, .225, '#7a3b30', .06), (.15, .028, .21, '#3d4a5c', -.1), (.135, .024, .19, '#8b7a52', .22)]):
-    book('Dressing', (WALL_L + .10, 1.603 + sum(b[1] for b in [(.16, .034), (.15, .028), (.135, .024)][:i]), -1.38), (w, t, d), roty + math.pi / 2, lin(cloth))
+    book('Dressing', (WALL_L + .12, 1.603 + sum(b[1] for b in [(.16, .034), (.15, .028), (.135, .024)][:i]), -1.38), (w, t, d), roty + math.pi / 2, lin(cloth))
 crock('Dressing', (WALL_L + .105, 1.603, -1.13), .058, .13)
 stems('Dressing', (WALL_L + .105, 1.70, -1.13), 11, .30, .07, lin('#b89a58'), 2.6)
 
@@ -632,6 +632,8 @@ for k in range(34):
         for s in (-1, 1):
             tip = frond_bm.verts.new((p.co + q.co) / 2 + across * s * w + Vector((0, -.3 * w, 0)) + (q.co - p.co) * .7)
             frond_bm.faces.new((p, tip, q) if s > 0 else (q, tip, p))
+for v in frond_bm.verts:  # leaflet tips stay out of the logs too
+    v.co.x = max(WALL_L + .03, v.co.x); v.co.z = max(-2.03, v.co.z)
 # Smooth across each frond so the leaflets share vertices and shade softly.
 part('Dressing', 'leaf', frond_bm, tone=lambda co: tuple(c * (.6 + .62 * min(1, max(0, (co[1] - .27) / .5))) for c in lin('#4f7040')), angle=180)
 
@@ -660,6 +662,10 @@ HANG = (-1.55, 2.62, .78)
 lantern('Dressing', HANG)
 part('Dressing', 'iron', sweep([(HANG[0], BEAM_Y + .01, HANG[2]), (HANG[0], HANG[1] + .365, HANG[2])], .0035, 5))
 part('Dressing', 'iron', sweep([(HANG[0] + .012 * math.cos(k * math.tau / 8), HANG[1] + .365 + .012 * math.sin(k * math.tau / 8), HANG[2]) for k in range(8)], .003, 4, closed=True, up=(0, 0, 1)))
+
+# --- 5d. The light switch: on the door wall, between the door frame and the coat. The hearth fills the handle
+# side. (CeilingSwitch in RoomProps.tsx draws the plate.)
+bpy.data.objects['ks_ceiling_switch'].location = (.86, -2.08, 1.2)
 
 # --- 6. Floor: a darker oiled finish, so walls, floor and furniture stop reading as one tone ------
 floor = M['Woodland_Oak_Floorboards']; fp = principled(floor); link = fp.inputs['Base Color'].links[0]

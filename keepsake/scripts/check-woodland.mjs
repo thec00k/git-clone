@@ -101,10 +101,15 @@ const readingSeat = bounds('Beanbag');
 assert.ok(readingSeat.min.z > 0.5, 'Beanbag is out of the desk area, by the door');
 assert.ok(map.min.y > 1.1, 'Corkboard clears the dado rail');
 assert.ok(shelf.max.x < 2.4, 'Bookshelf stands in front of the wall trim');
-const switchIndex = json.nodes.findIndex(node => node.name === 'ks_ceiling_switch');
+const switchAt = new Vector3().setFromMatrixPosition(
+  world(json.nodes.findIndex(node => node.name === 'ks_ceiling_switch')),
+);
+const door = bounds('ks_door');
+assert.ok(switchAt.z > 2, 'Light switch is on the door wall');
 assert.ok(
-  switchIndex >= 0 && new Vector3().setFromMatrixPosition(world(switchIndex)).x < -1.45,
-  'Light switch clears the curtains',
+  Math.max(door.min.x - switchAt.x, switchAt.x - door.max.x) > 0.04 &&
+    Math.max(door.min.x - switchAt.x, switchAt.x - door.max.x) < 0.3,
+  'Light switch is right beside the door, clear of its frame',
 );
 assert.ok(desk.max.y > 0.65 && desk.max.y < 0.85, 'Desktop exported Y-up at correct height');
 assert.ok(Math.abs(book.min.y - desk.max.y) < 0.04, 'Book rests on the desk');
@@ -155,11 +160,6 @@ for (const name of ['Fan_Chain_0', 'Fan_Chain_1', 'Fan_ChainWeight']) {
 }
 console.log('Ceiling pull chains and weight clear the light bowl.');
 if (theme === 'beachfront') {
-  const switchBox = bounds('ks_ceiling_switch');
-  assert.ok(
-    switchBox.max.x < bounds('Beachfront_Curtain_-1').min.x - 0.15,
-    'Ceiling switch has clear space left of curtain',
-  );
   for (const side of ['boat', 'coral'])
     assert.ok(bounds(`Beachfront_WallArt_${side}_Print`).min.y > 1.5, 'Separate coastal wall print exported');
   assert.ok(!json.nodes.some(n => n.name.startsWith('Beachfront_Coral_Study')), 'Old coral sticks removed');

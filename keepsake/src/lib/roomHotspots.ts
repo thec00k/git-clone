@@ -16,7 +16,7 @@ export const CLOCK_GLASS = 'ks_clock_glass';
 /** Desk lamp. Click it to turn the bulb on. Optional child `ks_lamp_bulb`. */
 export const LAMP_OBJECT = 'ks_lamp';
 export const LAMP_BULB = 'ks_lamp_bulb';
-/** Plate to the left of the window. Toggles the ceiling light. */
+/** Plate on the wall next to the door. Toggles the ceiling light. */
 export const CEILING_SWITCH = 'ks_ceiling_switch';
 /** Empty outside the glass. Day / dusk / night aim through the window. */
 export const WINDOW_SUN_OBJECT = 'ks_window_sun';

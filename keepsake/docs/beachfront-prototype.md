@@ -55,7 +55,7 @@ The conch is independently reproducible through conch-shell.py (also called by c
 
 ## Coastal scenery and interaction refinement
 
-The ceiling-light switch moved to x=-2.16, safely left of the gathered curtain. Separate teak-framed original illustrations replace the merged fern leaves/stems and unfinished coral sticks: sailboat on the left, branching coral on the right. Rebuild the packed print textures with paint-coastal-art.py (Pillow), then run coastal-wall-art.py after the prop/window scripts and before export.
+The ceiling-light switch moved to x=-2.16, safely left of the gathered curtain (since December 24 it is beside the door). Separate teak-framed original illustrations replace the merged fern leaves/stems and unfinished coral sticks: sailboat on the left, branching coral on the right. Rebuild the packed print textures with paint-coastal-art.py (Pillow), then run coastal-wall-art.py after the prop/window scripts and before export.
 
 CoastalWater.tsx provides a purple/orange/blue dusk gradient, a matching rippled horizon, shallow/deep water colors, small swells, moving shore foam, glints and a sloping beach with wet sand. The Blender scenery preview mirrors the palette and beach slope; the animated shaders run in the app. Coastal lamp and ceiling intensities are gentler. Fish body, tail, fins and eye move together within the bowl. Reduced-motion preferences freeze water/fish motion and make the window settle immediately. Closing the window reduces outside ambience to 28 percent of the selected volume; reopening restores it.
 
@@ -89,7 +89,7 @@ What yields to what:
 
 - The stretch of back wall right of the door is left empty for the optional poster (`RoomPoster.tsx`); the Christmas tree and the pumpkins (x -0.85, z 1.75) stand in front of the wall between the tote and the door.
 - The wall right of the window and the right wall's window end are left for the photo clothesline (from [1.25, 2.58, -2.12] to [2.49, 2.58, -1.0]). The coral print hangs 17 cm lower than before (top at y 2.08), and nothing on the bookshelf near z -1.0 is taller than 20 cm.
-- The middle of the sill is untouched. The palm stands clear of the light switch (window wall, x -2.16) and of the map.
+- The middle of the sill is untouched. The palm stands clear of the map.
 - Floor pieces stand outside the walking area (x beyond 2.08, or behind the beanbag).
 
 Budget (Balanced model): 172,932 triangles, 77 materials, 331 draw primitives and 3.22 MiB before; 163,880 triangles, 55 materials, 313 draw primitives and 3.12 MiB after. The room got lighter because the sill conch went from 43,388 to about 8,700 triangles (a Decimate modifier in front of its Solidify) and the floor lost 21 materials and draw calls. `scripts/check-room-assets.mjs` counted at least 30 materials with a relief map; with one floor material instead of 22 that count is 15, and the check now asks for 14.

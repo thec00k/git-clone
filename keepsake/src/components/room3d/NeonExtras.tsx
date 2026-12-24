@@ -85,7 +85,7 @@ function NeonWallSign({kind}: {kind: 'neon-cherries' | 'neon-heart'}) {
       },
     ];
   }, [kind]);
-  // Switch centre is (-1.58, 1.32, -2.08); sign sits above and slightly left.
+  // On the window wall, left of the window.
   return (
     <group
       name={kind === 'neon-heart' ? 'Neon_Heart_Sign' : 'Neon_Cherry_Sign'}

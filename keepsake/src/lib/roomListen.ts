@@ -96,7 +96,7 @@ const THINGS: Record<ListenId, Omit<ListenThing, 'id'>> = {
   },
   switch: {
     name: 'The light switch',
-    hint: 'A small switch to the left of the window. It turns the ceiling light on or off.',
+    hint: 'A small switch on the wall next to the door. It turns the ceiling light on or off.',
     face: 'front',
   },
   clock: {

@@ -3,13 +3,13 @@
   "qualities": {
     "balanced": {
       "file": "cyberpunk.glb",
-      "bytes": 2987400,
-      "sha256": "562a1a6a28da4925a9fdf4dc7fe5f8e5e6149bec5fb26beef370e3becfd6035f"
+      "bytes": 2987432,
+      "sha256": "e4e131c91b81cd356b8c04601ef2181a6684bb638cba35177865ba0a5b9f5d80"
     },
     "high": {
       "file": "cyberpunk.glb",
-      "bytes": 2987400,
-      "sha256": "562a1a6a28da4925a9fdf4dc7fe5f8e5e6149bec5fb26beef370e3becfd6035f"
+      "bytes": 2987432,
+      "sha256": "e4e131c91b81cd356b8c04601ef2181a6684bb638cba35177865ba0a5b9f5d80"
     }
   }
 }

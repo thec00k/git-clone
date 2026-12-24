@@ -18,7 +18,7 @@ Rain and snow now use the shared outdoor precipitation layer used by Woodland an
 All following coordinates use the website's X/Y/Z convention; Blender uses X/−Z/Y.
 
 - Cactus bowl contact was Y=1.138. The new bowl keeps that contact, centered at (0.57, 1.138, −2.063), radius 0.055 m. Mushroom tops reach approximately Y=1.368.
-- `ks_ceiling_switch` is (−1.58, 1.32, −2.08). `Neon_Cherry_Sign` is centered at (−1.72, 1.72, −2.045), above and slightly left of it.
+- `Neon_Cherry_Sign` is centered at (−1.72, 1.72, −2.045), left of the window. (`ks_ceiling_switch` was below it until Dec 24, 2026; it is now beside the door.)
 - Door jambs occupy X=[−0.36, −0.30] and [0.60, 0.66], with the head at Y=[2.10, 2.16]. `Neon_Door_Left`, `Neon_Door_Right`, `Neon_Door_Head` sit on the fixed jamb faces at Z=2.028, clear of the leaf and handle.
 - `Neon_Snake_Poster` is moved to the opposite side of the door: (−0.95, 1.48, 2.075), facing into the room, 0.50 × 0.65 m. This mirrors its earlier position around the door centre X=0.15.
 

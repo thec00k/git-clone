@@ -469,7 +469,7 @@ part('weave', fringe, tone=shade(CREAM, .93), tile=(.03, .03), root='Rug')
 
 # --- 3. Left wall, window end: a kentia palm in a dipped sea-grass basket -------------------------
 # The room's one big dark, organic shape. It stands against the wainscot between the guestbook table and the
-# map, clear of the light switch (window wall, x -2.16) and of the map (z -0.87 and up).
+# map, clear of the map (z -0.87 and up).
 SEAGRASS, LEAF = lin('#b99c69'), lin('#4f7247')
 PALM = (-2.22, FLOOR_Y, -1.52)
 
@@ -508,7 +508,7 @@ def frond(base, az, h, reach, droop, green):
             for a, c in zip(row, row[1:]):
                 bm.faces.new((a[0], a[1], c[1], c[0])); bm.faces.new((a[1], a[2], c[2], c[1]))
     for vert in bm.verts:  # leaves that reach the wall lie against it
-        vert.co.x = max(vert.co.x, -2.40)
+        vert.co.x = max(vert.co.x, -2.40); vert.co.z = max(vert.co.z, -2.02)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     part('paint', bm, tone=lambda co: shade(green, .78 + .5 * smooth(0, 1, (co[1] - b.y) / h)))
 
@@ -580,11 +580,11 @@ oar((-2.14, FLOOR_Y, 1.99), (-2.27, 1.83, 2.095), 1.45, 1.86, [(.42, .62, lin('#
 # enough from x -0.85 that the Christmas tree and the pumpkins stand clear in front of the wall.
 WALL_B, RAIL_Y = 2.13, 1.80
 part('paint', box((-1.44, RAIL_Y, WALL_B - .011), (1.04, .085, .022), .005), tone=lin('#bcd6d4'))
-PEGS = (-1.82, -1.63, -1.44, -1.25, -1.06)
+PEGS = (-1.82, -1.44, -1.06)
 for x in PEGS:
     peg = lathe([(0, 0), (.011, 0), (.009, .022), (.008, .05), (.0135, .062), (.0155, .07), (.012, .078), (0, .08)], seg=10)
     part('paint', move(turn(peg, rotx=-math.pi / 2), (x, RAIL_Y, WALL_B - .022)), tone=lin('#d8ccb0'))
-# Straw hat, hung flat on the first peg with its crown to the room.
+# Straw hat on the first peg, crown to the room: the peg ends inside the crown and the brim clears the rail.
 STRAW = lin('#d8bd84')
 hat = lathe([(.232, 0), (.20, .005), (.13, .012), (.102, .02), (.099, .055), (.093, .098), (.07, .11), (0, .114)], seg=28, uvscale=(8, 5))
 for vert in hat.verts:  # a soft, uneven brim
@@ -592,10 +592,10 @@ for vert in hat.verts:  # a soft, uneven brim
     vert.co.y += .016 * smooth(.1, .23, r) * (math.sin(2 * a + 1.1) + .4 * math.sin(3 * a))
 band = lathe([(.1035, .022), (.104, .024), (.102, .054), (.1005, .056)], seg=28)
 for bm, tone in ((hat, STRAW), (band, NAVY)):
-    move(turn(turn(bm, rotx=-math.pi / 2), rotz=.25, rotx=.1), (PEGS[0] + .01, RAIL_Y - .075, WALL_B - .034))
+    move(turn(turn(bm, rotx=-math.pi / 2), rotz=.25, rotx=.1), (PEGS[0] + .01, RAIL_Y - .075, WALL_B - .075))
     part('weave', bm, tone=tone, uv='keep' if bm is hat else None)
 # Towel, hung by its middle from the middle peg: faded coral with cream bands near the hem.
-TX = PEGS[2] - .01
+TX = PEGS[1] - .01
 
 
 def towel(u, v):
@@ -606,7 +606,7 @@ def towel(u, v):
 
 part('weave', grid(20, 24, towel), tone=lambda c: shade(CREAM, .97) if (RAIL_Y - .012 - c[1]) / .78 * 24 % 24 // 1 in (19, 21, 22) else lin('#cf7d66'), uv=lambda co: (co[0] / .16, co[1] / .16), flat=True)
 # Canvas tote on the last peg, navy base and straps.
-CX, CANVAS = PEGS[4], lin('#e4dac4')
+CX, CANVAS = PEGS[2], lin('#e4dac4')
 bag = box((0, 0, 0), (.33, .30, .10), .03, 3)
 bmesh.ops.bisect_plane(bag, geom=bag.verts[:] + bag.edges[:] + bag.faces[:], plane_co=(0, -.065, 0), plane_no=(0, 1, 0), dist=1e-4)
 for vert in bag.verts:
@@ -631,9 +631,9 @@ part('paint', lathe([(0, -.03), (.022, -.03), (.022, -.004), (.052, 0), (.052, .
 part('paint', sweep([(SHADE[0], SHADE[1] + .06, SHADE[2]), (SHADE[0], Y1, SHADE[2])], .0035, 5), tone=shade(CREAM, .8))
 part('paint', lathe([(0, -.03), (.03, -.028), (.046, -.01), (.05, 0)], (SHADE[0], Y1, SHADE[2]), 14), tone=BRONZE)
 
-# --- 8. Left wall, under the map: a sea-grass basket with two rolled towels -------------------------
-TUB = (-2.235, FLOOR_Y, -.38)
-basket(TUB, .185, .36, .05)
+# --- 8. Left wall, under the map: a sea-grass basket with three rolled towels -----------------------
+TUB = (-2.20, FLOOR_Y, -.38)
+basket(TUB, .215, .36, .05)
 
 
 def roll(base, top, r, colours):
@@ -646,9 +646,15 @@ def roll(base, top, r, colours):
     part('weave', aim(lathe(prof, seg=14, uvscale=(3, 5)), base, top), tone=lambda c: shade(next((col for end, col in stripes if (Vector(c) - b).dot(axis) < end), stripes[-1][1]), .86 if (Vector(c) - b).dot(axis) > y else 1), flat=True, uv='keep')
 
 
-roll((-2.285, .08, -.43), (-2.35, .70, -.37), .076, [(.38, SEA), (.035, CREAM), (.035, SEA), (.035, CREAM), (.125, SEA)])
-roll((-2.17, .08, -.44), (-2.085, .60, -.50), .07, [(.40, CREAM), (.03, NAVY), (.025, CREAM), (.03, NAVY), (.03, CREAM)])
-roll((-2.215, .08, -.30), (-2.18, .52, -.22), .066, [(.43, lin('#cf7d66'))])
+# Each leans out a little from its own third of the basket, inside the rim and clear of the other two.
+def leaning(az, y):
+    d = .074 + .11 * (y - .08)
+    return (TUB[0] + d * math.cos(math.radians(az)), y, TUB[2] + d * math.sin(math.radians(az)))
+
+
+roll(leaning(180, .08), leaning(180, .70), .062, [(.38, SEA), (.035, CREAM), (.035, SEA), (.035, CREAM), (.125, SEA)])
+roll(leaning(-60, .08), leaning(-60, .60), .062, [(.40, CREAM), (.03, NAVY), (.025, CREAM), (.03, NAVY), (.03, CREAM)])
+roll(leaning(60, .08), leaning(60, .52), .062, [(.43, lin('#cf7d66'))])
 
 # --- 9. On the bookshelf: a demijohn, a woven tray against the wall, books and a glass float --------
 # The shelf stands 22 cm nearer the window in the app (BOOKSHELF_WINDOW_SHIFT), so its top runs z -1.30..0.18.
@@ -671,6 +677,9 @@ for w, t, d, cloth, roty in [(.17, .04, .24, '#3d5068', .08), (.16, .03, .22, '#
     y += t
 part('glaze', ball((2.2, TOP + .068, -.72), .062), uv=lambda co: (.86 + .1 * (co[0] - 2.2) / .062, .35 + .5 * (co[1] - TOP) / .13))
 part('weave', sweep([(2.2 + .034 * math.cos(k * math.tau / 14), TOP + .008, -.72 + .034 * math.sin(k * math.tau / 14)) for k in range(14)], .008, 6, closed=True), tone=shade(SEAGRASS, .9), tile=(.05, .05))
+
+# --- 10. The light switch: on the door wall by the handle (CeilingSwitch in RoomProps.tsx draws the plate) ---
+D['ks_ceiling_switch'].location = (-.49, -2.115, 1.2)
 
 # --- Join: one mesh per material --------------------------------------------------------------------
 bpy.context.view_layer.update()

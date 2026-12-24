@@ -3,13 +3,13 @@
   "qualities": {
     "balanced": {
       "file": "sky-castle.glb",
-      "bytes": 2263992,
-      "sha256": "ac011e03cecbcbb50fccc80b48e32038393835ed3d99ba4302afce054069a0dc"
+      "bytes": 2265516,
+      "sha256": "e07aad3c3319dcb1c2970207c851e2a85519493835bea2a5b0ecc608359802db"
     },
     "high": {
       "file": "sky-castle.glb",
-      "bytes": 2263992,
-      "sha256": "ac011e03cecbcbb50fccc80b48e32038393835ed3d99ba4302afce054069a0dc"
+      "bytes": 2265516,
+      "sha256": "e07aad3c3319dcb1c2970207c851e2a85519493835bea2a5b0ecc608359802db"
     }
   }
 }

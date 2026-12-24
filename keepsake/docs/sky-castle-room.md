@@ -16,7 +16,7 @@ Work is isolated under `.worktrees/sky-castle-room/keepsake`; unfinished changes
 **Room dressing, December 23, 2026** (owner: the rooms "feel like an empty box"). Made by `art/sky-castle/dressing.py`, one more pass on `sky-castle.blend` after the crystal remodel; its two pictures are drawn by `art/sky-castle/generate-textures.py` into `art/sky-castle/textures/`. The script removes what an earlier run added, so it can be run again. One palette: pearl, gold and a single midnight blue.
 
 - **Large moves:** the window wall is repainted dusk blue (`Sky • dusk wall`; chair, cushion and CRT keep `Sky • mist blue`), the cloud floor is tinted periwinkle, a 3 m round star-chart carpet lies under the chair (centre x -0.15, z 0; the cloud relief is levelled beneath it), and a chart of the heavens is painted on the ceiling inside the existing gold ring.
-- **Window wall:** one midnight drape left of the window only, hung by rings from the room's gold rail (x -2.36 to -1.50), tied back at 1.36 m towards the corner so the light switch and the guestbook table stay clear. The right side is left for the photo line.
+- **Window wall:** one midnight drape left of the window only, hung by rings from the room's gold rail (x -2.36 to -1.50), tied back at 1.36 m towards the corner so the guestbook table stays clear. The right side is left for the photo line.
 - **Left:** an armillary sphere on a marble stand in the corner by the drape (x -2.16, z -1.44, 1.6 m tall); three buttoned floor cushions under the map (x -2.5 to -1.8, z -0.6 to 0.65).
 - **Door wall:** a tapestry (1.56 x 1.92 m) left of the door, hung by cords from the rail.
 - **Right:** a narrow banner (0.56 x 1.84 m) between the bookshelf and the display case; a celestial globe and three books on top of the bookshelf, placed for the shelf's runtime shift of -0.22 m.
@@ -44,7 +44,7 @@ The user clarified that the wall map must show the **real world**. `world-sky-ca
 - `Sky_Cloud_Floor`: continuous noise-shaped relief, at most 0.102 m high, flattened near chair/desk feet and large furniture. UV-mapped matte procedural grain supplies finer detail.
 - `Sky_Castle_*`: independently authored and batched by material. The complete castle/island composition moves by (-2.8, 2.8, -12) from its first position, putting the main island center at Z -24. The slight upward/left framing shift reveals the floating base from the normal room view. `Sky_Waterfalls` carries the same offset so the streams stay attached.
 - `Sky_Waterfall_0` through `Sky_Waterfall_4`, `Sky_Cloud_Sea`, `Sky_Stars`: browser scenery only. Water animation and slow cloud drift pause for reduced motion and hidden documents.
-- `Desk`, `ks_book`, `ks_shelf`, `ks_map`, `ks_window`, `ks_archive`, `ks_archive_drawer`, `ks_clock`, `ks_crt`, `ks_lamp`, `ks_door`, `ks_ceiling_switch`, and fan roots retain their original world positions and parenting.
+- `Desk`, `ks_book`, `ks_shelf`, `ks_map`, `ks_window`, `ks_archive`, `ks_archive_drawer`, `ks_clock`, `ks_crt`, `ks_lamp`, `ks_door`, and fan roots retain their original world positions and parenting. `ks_ceiling_switch` moved beside the door on December 24, 2026.
 
 ## Follow-up refinements
 
