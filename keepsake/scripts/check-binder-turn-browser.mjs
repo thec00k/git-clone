@@ -60,10 +60,8 @@ try {
     const b = n => p.getByRole('button', {name: n, exact: true});
     await b('Take a seat').waitFor();
     await p.locator('.ks-room-menu>summary').press('Enter');
-    await p.getByRole('tab', {name: 'Atmosphere', exact: true}).press('Enter');
     fs.mkdirSync('art/demo-work/binder-integration', {recursive: true});
     await p.screenshot({path: `art/demo-work/binder-integration/${room}-menu.png`});
-    await p.getByRole('tab', {name: 'Places', exact: true}).press('Enter');
     await b('Bookshelf').press('Enter');
     await b('Open card binder: A full deck').focus();
     await p.keyboard.press('Enter');

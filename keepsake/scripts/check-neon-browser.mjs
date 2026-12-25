@@ -33,17 +33,16 @@ try {
     await p.waitForTimeout(2500);
     await p.screenshot({path: 'art/demo-work/neon-front.png'});
     await p.locator('.ks-room-menu>summary').click();
-    await p.getByRole('tab', {name: 'Atmosphere', exact: true}).click();
-    const toggle = p.getByRole('switch', {name: 'Lava lamp', exact: true});
-    const before = await toggle.getAttribute('aria-checked');
-    await toggle.focus();
-    await p.keyboard.press('Space');
-    assert.notEqual(await toggle.getAttribute('aria-checked'), before);
     await p.screenshot({path: `art/demo-work/ui-${room}-menu.png`});
     await p.getByRole('button', {name: 'Room settings', exact: true}).click();
     const dialog = p.getByRole('dialog', {name: 'Room settings', exact: true});
     await dialog.waitFor();
-    for (const tab of ['Room', 'Sound', 'Privacy', 'Storage', 'Help']) {
+    const toggle = dialog.getByRole('switch', {name: 'Lava lamp', exact: true});
+    const before = await toggle.getAttribute('aria-checked');
+    await toggle.focus();
+    await p.keyboard.press('Space');
+    assert.notEqual(await toggle.getAttribute('aria-checked'), before);
+    for (const tab of ['Room', 'Sound', 'More']) {
       await dialog.getByRole('button', {name: tab, exact: true}).click();
       assert.equal(
         await dialog.getByRole('button', {name: tab, exact: true}).getAttribute('aria-pressed'),

@@ -47,7 +47,6 @@ try {
       {source: fn, arg},
     );
   await p.locator('.ks-room-menu>summary').click();
-  await p.getByRole('tab', {name: 'Atmosphere', exact: true}).click();
   await button('Room settings').click();
   const weather = p.getByRole('group', {name: 'Weather'});
   await weather.getByRole('button', {name: 'Rain', exact: true}).click();
@@ -103,7 +102,7 @@ try {
   await p.screenshot({path: 'art/demo-work/neon-metal-chest.png'});
   await sceneRead("window.dispatchEvent(new CustomEvent('ks-frame-view',{detail:null}));");
   await p.locator('.ks-room-menu>summary').click();
-  await p.getByRole('tab', {name: 'Atmosphere', exact: true}).click();
+  await button('Room settings').click();
   await p.getByLabel('Infinity mirror', {exact: true}).selectOption('off');
   assert.equal(
     await sceneRead("return s.scene.getObjectByName('Neon_Infinity_Surface').material.uniforms.mode.value"),
@@ -121,7 +120,7 @@ try {
   await p.waitForTimeout(500);
   await p.getByLabel('Time capsule finish', {exact: true}).selectOption('metal');
   await p.waitForTimeout(500);
-  await button('Close room menu').click();
+  await button('Close room settings').click();
   await button('Drawer shop').click();
   await button('Windowsill').click();
   for (const kind of ['cat', 'car', 'flower']) {
@@ -176,8 +175,8 @@ try {
   );
   await sceneRead("window.dispatchEvent(new CustomEvent('ks-frame-view',{detail:null}));");
   await p.locator('.ks-room-menu>summary').click();
-  await p.getByRole('tab', {name: 'Atmosphere', exact: true}).click();
-  await button('Music and sound').click();
+  await button('Room settings').click();
+  await button('Sound').click();
   await button('CRT color pink').click();
   assert.equal(
     await sceneRead("return s.scene.getObjectByName('World_Map_Print').material.color.getHexString()"),

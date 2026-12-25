@@ -9,83 +9,159 @@ import {DiscoveryPreferences} from '../Discoveries';
 import {ShopRoomVariants} from '../ShopRoomVariants';
 import {MusicSettings} from './MusicPanel';
 import {StorageSummary} from '../StorageSummary';
-import {useRef, useState} from 'react';
+import {useRef} from 'react';
+import {Lamp, Library, Lightbulb} from 'lucide-react';
 import {useApp, useSaveStatus} from '../../store/appStore';
 import {useNav} from '../../store/nav';
 import {useListen} from '../../store/listen';
 import {useFocusTrap} from '../../hooks/useFocusTrap';
 import {VolumeSlider} from '../VolumeSlider';
 import {LearnMore} from '../LearnMore';
+import {UiSwitch} from '../UiSwitch';
 import {VIEW_AS_LABEL} from '../../lib/permissions';
-import type {TimeMode, ViewAs, Weather} from '../../types/app';
+import type {Environment, TimeMode, ViewAs, Weather} from '../../types/app';
 import {SeasonSettings} from './SeasonSettings';
 const sections = {
   appearance: 'Room',
   music: 'Sound',
-  discoveries: 'Privacy',
-  saving: 'Storage',
-  help: 'Help',
+  more: 'More',
 };
-type Section = keyof typeof sections;
+export type SettingsSection = keyof typeof sections;
+/** Sits at the side of the screen, with the room still live beside it, so every change can be watched. */
 export function EnvironmentPanel({
   onClose,
-  initialSection = 'appearance',
+  section,
+  onSection,
 }: {
   onClose: () => void;
-  initialSection?: Section;
+  section: SettingsSection;
+  onSection: (section: SettingsSection) => void;
 }) {
   const {state, environment, setEnvironment, setProfile, flushSave, recordProgress} = useApp();
   const saveStatus = useSaveStatus();
   const {startTour, isVisitor, viewAs, setViewAs} = useNav();
   const {preview, setPreview} = useListen();
-  const [section, setSection] = useState<Section>(initialSection);
+  const room = environment.roomTheme ?? 'woodland';
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(panel, onClose);
   return (
-    <div className="ks-settings-backdrop" onClick={onClose}>
-      <div
-        ref={panel}
-        className="ks-panel ks-settings"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Room settings"
-        onClick={e => e.stopPropagation()}
-      >
-        <header>
-          <h2>Room settings</h2>
-          <button className="ks-tool" onClick={onClose} aria-label="Close room settings">
-            Done
+    <div ref={panel} className="ks-panel ks-settings" role="dialog" aria-label="Room settings">
+      <header>
+        <h2>Room settings</h2>
+        <button className="ks-tool" onClick={onClose} aria-label="Close room settings">
+          Done
+        </button>
+      </header>
+      <nav aria-label="Settings sections">
+        {Object.entries(sections).map(([id, label]) => (
+          <button
+            key={id}
+            className="ks-tool"
+            aria-pressed={section === id}
+            onClick={() => onSection(id as SettingsSection)}
+          >
+            {label}
           </button>
-        </header>
-        <nav aria-label="Settings sections">
-          {Object.entries(sections).map(([id, label]) => (
-            <button
-              key={id}
-              className="ks-tool"
-              aria-pressed={section === id}
-              onClick={() => setSection(id as Section)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        <section aria-label={sections[section]}>
-          {section === 'appearance' && (
-            <>
-              <Segment
-                label="Time"
-                value={environment.timeMode}
-                options={['auto', 'day', 'dusk', 'night']}
-                onChange={v => setEnvironment({timeMode: v as TimeMode})}
-              />
-              <SeasonSettings />
-              <Segment
-                label="Weather"
-                value={environment.weather}
-                options={['clear', 'rain', 'snow']}
-                onChange={v => setEnvironment({weather: v as Weather})}
-              />
-              <label className="block my-4">
+        ))}
+      </nav>
+      <section aria-label={sections[section]}>
+        {section === 'appearance' && (
+          <>
+            {!isVisitor && (
+              <div className="mb-3">
+                <ShopRoomVariants />
+              </div>
+            )}
+            <Segment
+              label="Time"
+              value={environment.timeMode}
+              options={['auto', 'day', 'dusk', 'night']}
+              onChange={v => setEnvironment({timeMode: v as TimeMode})}
+            />
+            <SeasonSettings />
+            <Segment
+              label="Weather"
+              value={environment.weather}
+              options={['clear', 'rain', 'snow']}
+              onChange={v => setEnvironment({weather: v as Weather})}
+            />
+            <div className="mb-3">
+              <span className="text-sm text-paper/60">Lights</span>
+              <UiSwitch
+                checked={environment.lampOn}
+                onChange={() => setEnvironment({lampOn: !environment.lampOn})}
+              >
+                <Lamp size={16} />
+                {room === 'cyberpunk' ? 'Lava lamp' : 'Desk lamp'}
+              </UiSwitch>
+              <UiSwitch
+                checked={environment.ceilingOn !== false}
+                onChange={() => setEnvironment({ceilingOn: environment.ceilingOn === false})}
+              >
+                <Lightbulb size={16} />
+                Ceiling light
+              </UiSwitch>
+              <UiSwitch
+                checked={environment.shelfLit}
+                onChange={() => setEnvironment({shelfLit: !environment.shelfLit})}
+              >
+                <Library size={16} />
+                Bookshelf lights
+              </UiSwitch>
+              {!isVisitor && (
+                <UiSwitch
+                  checked={environment.displayCaseLit !== false}
+                  onChange={() => setEnvironment({displayCaseLit: environment.displayCaseLit === false})}
+                >
+                  <Lightbulb size={16} />
+                  Display case
+                </UiSwitch>
+              )}
+              {room === 'beachfront' && (
+                <UiSwitch
+                  checked={environment.coastalWindowOpen !== false}
+                  onChange={() =>
+                    setEnvironment({coastalWindowOpen: environment.coastalWindowOpen === false})
+                  }
+                >
+                  Ocean window open
+                </UiSwitch>
+              )}
+            </div>
+            {room === 'cyberpunk' && (
+              <>
+                <label className="block my-3">
+                  Infinity mirror
+                  <select
+                    aria-label="Infinity mirror"
+                    value={environment.cloudPalette ?? 'multicolor'}
+                    onChange={e =>
+                      setEnvironment({cloudPalette: e.target.value as Environment['cloudPalette']})
+                    }
+                  >
+                    <option value="multicolor">Multicolor</option>
+                    <option value="crt">Match CRT</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+                <label className="block my-3">
+                  Time capsule
+                  <select
+                    aria-label="Time capsule finish"
+                    value={environment.capsuleFinish ?? 'metal'}
+                    onChange={e =>
+                      setEnvironment({capsuleFinish: e.target.value as Environment['capsuleFinish']})
+                    }
+                  >
+                    <option value="metal">Metallic</option>
+                    <option value="wood">Attic wood</option>
+                  </select>
+                </label>
+              </>
+            )}
+            <details>
+              <summary>More options</summary>
+              <label className="block my-3">
                 Graphics quality
                 <select
                   aria-label="Graphics quality"
@@ -96,38 +172,33 @@ export function EnvironmentPanel({
                   <option value="high">High · more detail</option>
                 </select>
               </label>
-              {!isVisitor && (
-                <>
-                  <MemoryAtmosphereSettings />
-                  <details className="my-4">
-                    <summary>Choose a room</summary>
-                    <ShopRoomVariants closeHint="Close settings to look around." />
-                  </details>
-                </>
-              )}
-            </>
-          )}
-          {section === 'music' && (
-            <>
-              <MusicSettings />
-              <VolumeSlider
-                id="ks-settings-ambience"
-                label="Room sounds and weather"
-                value={environment.ambienceVolume}
-                onChange={ambienceVolume => setEnvironment({ambienceVolume})}
-              />
-              <label className="block my-3">
-                <input
-                  type="checkbox"
-                  checked={environment.fireplaceSound !== false}
-                  onChange={e => setEnvironment({fireplaceSound: e.target.checked})}
-                />{' '}
-                Hearth crackle (Woodland, autumn and winter)
-              </label>
-            </>
-          )}
-          {section === 'discoveries' && (
-            <>
+              {!isVisitor && <MemoryAtmosphereSettings />}
+            </details>
+          </>
+        )}
+        {section === 'music' && (
+          <>
+            <MusicSettings />
+            <VolumeSlider
+              id="ks-settings-ambience"
+              label="Room sounds and weather"
+              value={environment.ambienceVolume}
+              onChange={ambienceVolume => setEnvironment({ambienceVolume})}
+            />
+            <label className="block my-3">
+              <input
+                type="checkbox"
+                checked={environment.fireplaceSound !== false}
+                onChange={e => setEnvironment({fireplaceSound: e.target.checked})}
+              />{' '}
+              Hearth crackle (Woodland, autumn and winter)
+            </label>
+          </>
+        )}
+        {section === 'more' && (
+          <>
+            <details name="ks-settings-more">
+              <summary>Privacy</summary>
               {!isVisitor && (
                 <div className="mb-5">
                   <label className="block mb-3">
@@ -177,10 +248,9 @@ export function EnvironmentPanel({
                   Read the privacy page
                 </a>
               </p>
-            </>
-          )}
-          {section === 'saving' && (
-            <>
+            </details>
+            <details name="ks-settings-more">
+              <summary>Storage</summary>
               <p role="status">
                 {saveStatus === 'saved'
                   ? 'All changes saved on this device.'
@@ -216,10 +286,9 @@ export function EnvironmentPanel({
                   as a smaller copy need to be added again to keep the original.
                 </p>
               </LearnMore>
-            </>
-          )}
-          {section === 'help' && (
-            <>
+            </details>
+            <details name="ks-settings-more">
+              <summary>Help</summary>
               <label>
                 Your name
                 <input
@@ -243,10 +312,10 @@ export function EnvironmentPanel({
                 Show me around
               </button>
               <AssetCredits />
-            </>
-          )}
-        </section>
-      </div>
+            </details>
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -267,7 +336,7 @@ function Segment({
       <span className="text-sm text-paper/60" id={`ks-seg-${label}`}>
         {label}
       </span>
-      <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-labelledby={`ks-seg-${label}`}>
+      <div className="ks-seg" role="group" aria-labelledby={`ks-seg-${label}`}>
         {options.map(o => (
           <button
             key={o}

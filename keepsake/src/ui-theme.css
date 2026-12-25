@@ -323,21 +323,33 @@
   margin-top: 12px;
   padding-top: 8px;
 }
-.ks-room-menu-organized footer small {
-  display: none;
+.ks-room-places {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 12px;
+  margin-top: 12px;
 }
+/* The see-through side panel: enough of the panel colour is left, and the quiet text is lifted, so the words stay
+   easy to read over a bright room. */
 .ks-settings {
-  width: min(720px, 100%);
-  padding: 24px;
+  --ks-ui-muted: color-mix(in srgb, var(--ks-ui-paper) 92%, var(--ks-ui-panel));
+  width: min(336px, calc(100vw - 32px));
+  padding: 16px;
+  background: color-mix(in srgb, var(--ks-ui-panel) 80%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.ks-settings h2 {
+  font-size: 20px;
 }
 .ks-settings nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   background: #0002;
   border-radius: 10px;
-  margin: 16px 0;
+  margin: 12px 0;
 }
 .ks-settings nav .ks-tool {
   border: 0;
@@ -351,7 +363,11 @@
 }
 .ks-settings > section {
   border-color: var(--ks-ui-border);
-  padding-top: 16px;
+  padding-top: 12px;
+}
+.ks-settings > section > details:first-child {
+  border-top: 0;
+  margin-top: 0;
 }
 .ks-settings > section > p {
   font-size: 13px;
@@ -369,6 +385,44 @@
 }
 .ks-settings .ks-tool {
   text-transform: none;
+}
+.ks-settings > section .ks-tool:not([aria-pressed='true'], :hover) {
+  background: color-mix(in srgb, var(--ks-ui-paper) 9%, transparent);
+}
+.ks-settings .ks-ui-switch {
+  padding: 6px 0;
+}
+/* One row of equal choices (time, season, weather); the four rooms sit two by two. */
+.ks-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-top: 4px;
+}
+.ks-seg .ks-tool {
+  min-width: 0;
+  padding: 8px 2px;
+  font-size: 12px;
+}
+.ks-room-picker .ks-seg {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ks-room-menu-panel .ks-room-picker .ks-seg {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px;
+  background: #0002;
+  border-radius: 8px;
+}
+.ks-room-picker p {
+  margin: 4px 0 0;
+  font: 12px/1.5 var(--ks-ui-font);
+  letter-spacing: normal;
+  color: var(--ks-ui-muted);
+}
+.ks-room-picker p:empty {
+  display: none;
 }
 .ks-ui-switch {
   display: flex;
@@ -469,13 +523,16 @@
   flex: none;
 }
 @media (max-width: 600px) {
+  /* An upright phone has no room at the side: the panel takes the lower half and leaves the window in view above. */
   .ks-settings {
-    padding: 16px;
-    height: calc(100dvh - 32px);
-  }
-  .ks-settings nav .ks-tool {
-    font-size: 12px;
-    padding: 6px 2px;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 52dvh;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 12px 12px 0 0;
   }
   .ks-room-controls {
     max-width: calc(100% - 16px);
@@ -689,6 +746,12 @@ html:has(.ks-room--chamber) {
   .ks-room-menu-panel {
     bottom: calc(100% + 8px);
     max-height: calc(100dvh - 132px);
+  }
+  .ks-settings {
+    top: 8px;
+    bottom: 8px;
+    left: 8px;
+    padding: 12px;
   }
   .ks-feedback-tab,
   .ks-feedback-tab:is([data-view='room'], [data-view='book']) {

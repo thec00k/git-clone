@@ -440,14 +440,10 @@ export function RoomScene3D({
           }}
           onLibrary={() => onGo('shelf')}
           seated={seated}
-          environment={environment}
           onBook={() => onGo('book')}
           onFiles={openArchive}
           onSeat={seated ? stand : sit}
           onDoor={onOpenDoor}
-          onMusic={onOpenMusic}
-          onLamp={toggleLamp}
-          onCeiling={toggleCeiling}
           onLook={face => {
             stand();
             lookAt(face);

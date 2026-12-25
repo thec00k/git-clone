@@ -36,9 +36,6 @@ try {
     const phase = name => p.locator(`.ks-room3d[data-workbench=${name}]`).waitFor();
     await b('Take a seat').waitFor();
     await p.locator('.ks-room-menu>summary').press('Enter');
-    await p.getByRole('tab', {name: 'Atmosphere', exact: true}).press('Enter');
-    await b('Music and sound').waitFor();
-    await p.getByRole('tab', {name: 'Places', exact: true}).press('Enter');
     await b('Bookshelf').press('Enter');
     await b('Create a new book').focus();
     await p.keyboard.press('Enter');

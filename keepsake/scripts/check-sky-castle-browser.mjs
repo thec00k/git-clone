@@ -124,11 +124,8 @@ try {
     await read("window.dispatchEvent(new CustomEvent('ks-frame-view',{detail:null}));");
     await button('Drawer shop').click();
     await button('Rooms').click();
-    await button('Preview Woodland Writing Room').click();
-    await button('Make this my room').click();
-    await p
-      .getByText('Your room is ready. Close the drawer to look around.', {exact: true})
-      .waitFor({timeout: 180000});
+    await button('Woodland').click();
+    await p.getByText('Moved in. Your memories came along.', {exact: true}).waitFor({timeout: 180000});
     await button('Close the drawer').click();
     assert.equal(
       await read('return s.scene.environment===null'),
@@ -142,11 +139,8 @@ try {
     );
     await button('Drawer shop').click();
     await button('Rooms').click();
-    await button('Preview Sky Castle').click();
-    await button('Make this my room').click();
-    await p
-      .getByText('Your room is ready. Close the drawer to look around.', {exact: true})
-      .waitFor({timeout: 180000});
+    await button('Sky Castle').click();
+    await p.getByText('Moved in. Your memories came along.', {exact: true}).waitFor({timeout: 180000});
     await button('Close the drawer').click();
     await p.reload();
     await p.locator('[data-clock-live]').waitFor({timeout: 180000});

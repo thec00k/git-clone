@@ -4483,20 +4483,17 @@
   background: #405d4c;
   color: #fff8e9;
 }
-.ks-settings-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  background: #0008;
-  padding: 16px;
-}
-/* One size for every tab, so the tabs stay put. Only the section scrolls. */
+/* Room settings dock at the left edge with the room live beside them, so a change can be watched as it is made.
+   Above the room's own controls, below the feedback tab and any page or dialog that opens.
+   One size for every tab, so the tabs stay put. Only the section scrolls. */
 .ks-settings {
+  position: fixed;
+  top: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 35;
   display: flex;
   flex-direction: column;
-  height: min(680px, 90dvh);
 }
 .ks-settings header {
   display: flex;
