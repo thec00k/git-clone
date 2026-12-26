@@ -60,7 +60,6 @@ try {
 
     // The Room menu opens the line too, for keyboards and for anyone who has not spotted it.
     await p.locator('.ks-room-menu > summary').click();
-    await p.getByRole('tab', {name: 'Collections'}).click();
     await p.getByRole('button', {name: 'Hang photos'}).click();
     await done.click();
     await done.waitFor({state: 'hidden'});
@@ -126,7 +125,8 @@ try {
     // A visitor sees the line and its pegs, but no photos and no way to change them.
     await p.locator('.ks-room-menu > summary').click();
     await p.getByRole('button', {name: 'Room settings'}).click();
-    await p.getByRole('button', {name: 'Privacy', exact: true}).click();
+    await p.getByRole('button', {name: 'More', exact: true}).click();
+    await p.locator('summary', {hasText: 'Privacy'}).click();
     await p.getByLabel('See your room as').selectOption('friend');
     await p.waitForTimeout(800);
     const visitor = await p.evaluate(async () => {

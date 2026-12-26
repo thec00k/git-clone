@@ -10,7 +10,7 @@ Added: 2026-12-23. Owner request: hang your own photos in the room, on a clothes
 
 ## Using it
 
-Click the line or the sill, or choose Room > Collections > **Hang photos** (opens the line; this is also the keyboard route). The camera moves in, standing further back on a narrow phone so every place stays on screen. Each place shows **+** (hang) or **×** (take down), and a small tray above the photos lists the archive photos not yet on show plus **New photo** (from the device; it is stored in the archive first, like every upload). **Done** or Escape returns to the room; opening the scrapbook from the close-up ends it too. The line and sill do not answer clicks while the desk is in use. Visitors (View as) see the line and pins but no photos, the same rule as the cabinet photo frame, because archive photos have no sharing setting of their own.
+Click the line or the sill, or choose Room > **Hang photos** (opens the line; this is also the keyboard route). The camera moves in, standing further back on a narrow phone so every place stays on screen. Each place shows **+** (hang) or **×** (take down), and a small tray above the photos lists the archive photos not yet on show plus **New photo** (from the device; it is stored in the archive first, like every upload). **Done** or Escape returns to the room; opening the scrapbook from the close-up ends it too. The line and sill do not answer clicks while the desk is in use. Visitors (View as) see the line and pins but no photos, the same rule as the cabinet photo frame, because archive photos have no sharing setting of their own.
 
 ## Data
 

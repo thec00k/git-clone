@@ -29,9 +29,49 @@ try {
       sessionStorage.setItem('ks-tour-done', '1');
     }, room);
     await p.goto(base);
+    // The Room menu has no tabs: the four rooms, the places and the collections all show at once.
     await p.locator('.ks-room-menu>summary').click();
-    await p.getByRole('tab', {name: 'Atmosphere', exact: true}).click();
-    const toggle = p.getByRole('switch', {
+    const menu = p.locator('.ks-room-menu-panel');
+    assert.equal(await menu.getByRole('tab').count(), 0, 'Room menu has no tabs');
+    for (const name of ['Bookshelf', 'Hang photos', 'Room settings'])
+      await menu.getByRole('button', {name, exact: true}).waitFor();
+    await p.screenshot({path: `art/demo-work/ui-${room}-menu.png`});
+    // One click on a room's name moves in, and one more comes back; nothing else is asked.
+    const other = room === 'beachfront' ? ['Woodland', 'woodland'] : ['Beachfront', 'beachfront'];
+    const here = {woodland: 'Woodland', beachfront: 'Beachfront', cyberpunk: 'Neon City'}[room];
+    const savedRoom = () =>
+      p.evaluate(async () => {
+        const {loadState} = await import('/src/lib/storage.ts');
+        return (await loadState()).environment.roomTheme;
+      });
+    await menu.getByRole('button', {name: other[0], exact: true}).click();
+    await p.waitForFunction(id => document.documentElement.dataset.keepsakeTheme === id, other[1]);
+    await menu.getByText('Moved in. Your memories came along.').waitFor();
+    assert.equal(await savedRoom(), other[1], 'The new room is saved');
+    await menu.getByRole('button', {name: here, exact: true}).click();
+    await p.waitForFunction(id => document.documentElement.dataset.keepsakeTheme === id, room);
+    await menu.getByRole('button', {name: here, exact: true, pressed: true}).waitFor();
+    assert.equal(await savedRoom(), room, 'Coming back is saved too');
+    await menu.getByRole('button', {name: 'Room settings', exact: true}).click();
+    const dialog = p.getByRole('dialog', {name: 'Room settings', exact: true});
+    await dialog.waitFor();
+    // The panel sits at the left edge and leaves the window, the room and its controls in view and in reach.
+    const box = await dialog.boundingBox();
+    assert.ok(box.x <= 16 && box.x + box.width <= 360, `Settings dock at the left: ${JSON.stringify(box)}`);
+    assert.ok(
+      await dialog.evaluate(el => !el.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 3))),
+      'The window stays uncovered',
+    );
+    for (const tab of ['Sound', 'More', 'Room']) {
+      await dialog.getByRole('button', {name: tab, exact: true}).click();
+      assert.equal(
+        await dialog.getByRole('button', {name: tab, exact: true}).getAttribute('aria-pressed'),
+        'true',
+      );
+    }
+    assert.equal(await dialog.locator('nav button').count(), 3, 'Three sections');
+    await dialog.getByRole('group', {name: 'Choose a room'}).waitFor();
+    const toggle = dialog.getByRole('switch', {
       name: room === 'cyberpunk' ? 'Lava lamp' : 'Desk lamp',
       exact: true,
     });
@@ -39,30 +79,21 @@ try {
     await toggle.focus();
     await p.keyboard.press('Space');
     assert.notEqual(await toggle.getAttribute('aria-checked'), before);
-    await p.screenshot({path: `art/demo-work/ui-${room}-menu.png`});
-    await p.getByRole('tab', {name: 'Atmosphere', exact: true}).focus();
-    await p.keyboard.press('ArrowLeft');
-    assert.equal(
-      await p.getByRole('tab', {name: 'Collections', exact: true}).getAttribute('aria-selected'),
-      'true',
-    );
-    await p.keyboard.press('End');
-    assert.equal(
-      await p.getByRole('tab', {name: 'Atmosphere', exact: true}).getAttribute('aria-selected'),
-      'true',
-    );
-    await p.getByRole('button', {name: 'Room settings', exact: true}).click();
-    const dialog = p.getByRole('dialog', {name: 'Room settings', exact: true});
-    await dialog.waitFor();
-    for (const tab of ['Room', 'Sound', 'Privacy', 'Storage', 'Help']) {
-      await dialog.getByRole('button', {name: tab, exact: true}).click();
-      assert.equal(
-        await dialog.getByRole('button', {name: tab, exact: true}).getAttribute('aria-pressed'),
-        'true',
-      );
-    }
-    await dialog.getByRole('button', {name: 'Room', exact: true}).click();
+    // Time of day changes (and is saved) with the panel still open.
+    await dialog.getByRole('button', {name: 'Night', exact: true}).click();
+    await p.waitForFunction(async () => {
+      const {loadState} = await import('/src/lib/storage.ts');
+      return (await loadState()).environment.timeMode === 'night';
+    });
+    await dialog.getByRole('button', {name: 'Day', exact: true}).click();
     await p.screenshot({path: `art/demo-work/ui-${room}-settings.png`});
+    // The room's own controls still answer with the panel open, and the panel steps aside for the scrapbook.
+    await p.getByRole('button', {name: 'Take a seat', exact: true}).click();
+    await dialog.waitFor({state: 'hidden'});
+    await p.getByRole('button', {name: 'Close book', exact: true}).click();
+    await p.locator('.ks-room-menu>summary').click();
+    await menu.getByRole('button', {name: 'Room settings', exact: true}).click();
+    await dialog.waitFor();
     await p.setViewportSize({width: 390, height: 844});
     assert.ok(
       await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1),
@@ -118,7 +149,7 @@ try {
     await p.screenshot({path: `art/demo-work/ui-${room}-shop.png`});
     await p.keyboard.press('Escape');
     await shop.waitFor({state: 'hidden'});
-    console.log(`PASS ${room}: keyboard switch, five sections, mobile overflow, Escape.`);
+    console.log(`PASS ${room}: one-click rooms, side panel, three sections, mobile overflow, Escape.`);
     await context.close();
   }
 } finally {

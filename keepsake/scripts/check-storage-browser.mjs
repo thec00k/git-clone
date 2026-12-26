@@ -175,10 +175,12 @@ try {
   await page.goto(base);
   await page.getByRole('button', {name: 'Open scrapbook', exact: true}).waitFor();
   await openSettings(page);
+  await page.getByText('More options', {exact: true}).click();
   await page.getByLabel('Graphics quality').selectOption('high');
   await page.getByRole('button', {name: 'Sound', exact: true}).click();
   await page.getByLabel('Music on room entry').selectOption('off');
-  await page.getByRole('button', {name: 'Storage', exact: true}).click();
+  await page.getByRole('button', {name: 'More', exact: true}).click();
+  await page.locator('summary', {hasText: 'Storage'}).click();
   await page.getByRole('status').filter({hasText: 'All changes saved on this device.'}).waitFor();
   await page.getByRole('button', {name: 'Close room settings', exact: true}).click();
   await page.reload();
@@ -224,7 +226,8 @@ try {
     .first()
     .click();
   await openSettings(page);
-  await page.getByRole('button', {name: 'Storage', exact: true}).click();
+  await page.getByRole('button', {name: 'More', exact: true}).click();
+  await page.locator('summary', {hasText: 'Storage'}).click();
   await page.getByRole('status').filter({hasText: 'All changes saved on this device.'}).waitFor();
   await page.getByRole('button', {name: 'Close room settings', exact: true}).click();
   console.log(
@@ -233,17 +236,21 @@ try {
   const second = await ui.newPage();
   await second.goto(base);
   await openSettings(second);
-  await second.getByRole('button', {name: 'Help', exact: true}).click();
+  await second.getByRole('button', {name: 'More', exact: true}).click();
+  await second.locator('summary', {hasText: 'Help'}).click();
   await second.getByLabel('Your name', {exact: true}).fill('Second tab');
-  await second.getByRole('button', {name: 'Storage', exact: true}).click();
+  await second.getByRole('button', {name: 'More', exact: true}).click();
+  await second.locator('summary', {hasText: 'Storage'}).click();
   await second.getByRole('status').filter({hasText: 'All changes saved on this device.'}).waitFor();
   // The first tab had nothing unsaved, so it followed the second tab's save instead of going stale.
   await openSettings(page);
-  await page.getByRole('button', {name: 'Help', exact: true}).click();
+  await page.getByRole('button', {name: 'More', exact: true}).click();
+  await page.locator('summary', {hasText: 'Help'}).click();
   assert.equal(await page.getByLabel('Your name', {exact: true}).inputValue(), 'Second tab');
   // Both tabs now edit at the same moment, each with the other's change still unsaved, so the second save to
   // land is stale: that tab shows the recovery screen, the other keeps working.
-  await second.getByRole('button', {name: 'Help', exact: true}).click();
+  await second.getByRole('button', {name: 'More', exact: true}).click();
+  await second.locator('summary', {hasText: 'Help'}).click();
   await Promise.all([
     second.getByLabel('Your name', {exact: true}).fill('Second tab, again', {force: true}),
     page.getByLabel('Your name', {exact: true}).fill('First tab, again', {force: true}),

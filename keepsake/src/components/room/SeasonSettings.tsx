@@ -1,7 +1,6 @@
 import {useApp} from '../../store/appStore';
 import {useSeasonal} from '../../hooks/useSeasonal';
 import {HOLIDAY_IDS, HOLIDAY_TITLE, SEASONS} from '../../lib/seasons';
-import {LearnMore} from '../LearnMore';
 import type {Hemisphere, HolidayId, Season} from '../../types/app';
 
 const label = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -24,7 +23,7 @@ export function SeasonSettings() {
       <span className="text-sm text-paper/60" id="ks-seg-season">
         Season
       </span>
-      <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-labelledby="ks-seg-season">
+      <div className="ks-seg" role="group" aria-labelledby="ks-seg-season">
         {(['auto', ...SEASONS] as const).map(option => (
           <button
             key={option}
@@ -42,11 +41,9 @@ export function SeasonSettings() {
           : `Following the calendar: ${today.season}${today.holiday ? ` · ${HOLIDAY_TITLE[today.holiday]}` : ''}.`}
       </p>
       {!fixed && (
-        <>
-          <span className="text-sm text-paper/60" id="ks-seg-hemisphere">
-            Hemisphere
-          </span>
-          <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-labelledby="ks-seg-hemisphere">
+        <details className="ks-learn-more">
+          <summary>Hemisphere and holidays</summary>
+          <div className="ks-seg" role="group" aria-label="Hemisphere">
             {(['auto', 'north', 'south'] as const).map((option: 'auto' | Hemisphere) => (
               <button
                 key={option}
@@ -58,19 +55,16 @@ export function SeasonSettings() {
               </button>
             ))}
           </div>
-          <LearnMore>
-            <p>Auto uses your device's time zone. Keepsake never asks for your location.</p>
-          </LearnMore>
-          <details className="my-2">
-            <summary>Holidays</summary>
-            {HOLIDAY_IDS.map(id => (
-              <label key={id} className="block my-1">
-                <input type="checkbox" checked={!off.includes(id)} onChange={() => toggleHoliday(id)} />{' '}
-                {HOLIDAY_TITLE[id]}
-              </label>
-            ))}
-          </details>
-        </>
+          <p className="text-sm my-2">
+            Auto uses your device's time zone. Keepsake never asks for your location.
+          </p>
+          {HOLIDAY_IDS.map(id => (
+            <label key={id} className="block my-1">
+              <input type="checkbox" checked={!off.includes(id)} onChange={() => toggleHoliday(id)} />{' '}
+              {HOLIDAY_TITLE[id]}
+            </label>
+          ))}
+        </details>
       )}
     </div>
   );

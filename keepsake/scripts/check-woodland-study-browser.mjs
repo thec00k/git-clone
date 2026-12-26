@@ -162,14 +162,13 @@ try {
   await p.getByLabel('Shop categories').waitFor();
   const before = await memorySnapshot();
   assert.equal(before.books.find(b => b.id === before.activeBookId).title, 'Woodland proof memory');
-  for (const [preview, id] of [
-    ['Preview Beachfront', 'beachfront'],
-    ['Preview Neon City', 'cyberpunk'],
-    ['Preview Woodland Writing Room', 'woodland'],
+  for (const [name, id] of [
+    ['Beachfront', 'beachfront'],
+    ['Neon City', 'cyberpunk'],
+    ['Woodland', 'woodland'],
   ]) {
-    await button(preview).click();
-    await button('Make this my room').click();
-    await p.getByRole('status').filter({hasText: 'Your room is ready'}).waitFor();
+    await button(name).click();
+    await p.getByRole('status').filter({hasText: 'Moved in'}).waitFor();
     const current = await p.evaluate(
       async () => (await (await import('/src/lib/storage.ts')).loadState()).environment.roomTheme,
     );

@@ -58,6 +58,7 @@ for (const room of ['woodland', 'beachfront']) {
     await button('Take a seat').click();
     await p.locator('[data-workbench=cover]').waitFor();
     await settings();
+    await p.getByText('More options', {exact: true}).click();
     await p.getByLabel('Graphics quality').selectOption('high');
     await button('Close room settings').click();
     assert.equal(
@@ -78,10 +79,8 @@ for (const room of ['woodland', 'beachfront']) {
     await ready();
     if (room === 'woodland') {
       await settings();
-      await p.getByText('Choose a room', {exact: true}).click();
-      await button('Preview Beachfront').click();
       await context.route('**/beachfront.high.glb*', route => route.abort());
-      await button('Make this my room').click();
+      await button('Beachfront').click();
       await p
         .getByText('That room could not load. Your current room is still here. Please try again.', {
           exact: true,
@@ -89,8 +88,8 @@ for (const room of ['woodland', 'beachfront']) {
         .waitFor();
       assert.ok((await p.locator('.ks-room-name').textContent()).includes('Woodland'));
       await context.unroute('**/beachfront.high.glb*');
-      await button('Make this my room').click();
-      await p.getByText('Your room is ready. Close the drawer to look around.', {exact: true}).waitFor();
+      await button('Beachfront').click();
+      await p.getByText('Moved in. Your memories came along.', {exact: true}).waitFor();
       await button('Close room settings').click();
       await ready();
       assert.ok((await p.locator('.ks-room-name').textContent()).includes('Beachfront'));

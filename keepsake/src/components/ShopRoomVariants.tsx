@@ -2,20 +2,18 @@ import {useRef, useState, useEffect} from 'react';
 import {useApp} from '../store/appStore';
 import {useNav} from '../store/nav';
 import {switchRoomTheme, type RoomThemeId} from '../lib/roomThemes';
-import {roomThemes} from './room3d/themes';
 import {roomAssets} from '../generated/roomAssets';
-const descriptions = {
-  cyberpunk: 'A neon skyline, holographic keepsakes and softly glowing lamps.',
-  woodland: 'Moss-painted wood, layered forest views and warm lamplight.',
-  beachfront: 'An arched window, pale plaster, sea-glass details and a quiet ocean view.',
-  'sky-castle':
-    'Pearl-white stone, a circular sky window, crystal furniture and waterfalls above the clouds.',
-};
-export function ShopRoomVariants({closeHint = 'Close the drawer to look around.'}: {closeHint?: string}) {
+const rooms: [RoomThemeId, string][] = [
+  ['woodland', 'Woodland'],
+  ['beachfront', 'Beachfront'],
+  ['cyberpunk', 'Neon City'],
+  ['sky-castle', 'Sky Castle'],
+];
+/** One click on a room's name moves in. Rooms are free and every memory comes along, so there is no confirm step. */
+export function ShopRoomVariants() {
   const {environment, flushSave} = useApp();
   const {isVisitor} = useNav();
-  const [preview, setPreview] = useState<RoomThemeId | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<RoomThemeId | null>(null);
   const [note, setNote] = useState('');
   const alive = useRef(true);
   useEffect(() => {
@@ -25,86 +23,44 @@ export function ShopRoomVariants({closeHint = 'Close the drawer to look around.'
     };
   }, []);
   const current = environment.roomTheme ?? 'woodland';
-  const choose = async () => {
-    if (!preview || isVisitor) return;
-    setLoading(true);
-    setNote('Opening the windows…');
+  const choose = async (id: RoomThemeId) => {
+    if (id === current) return;
+    setLoading(id);
+    setNote('');
     try {
       const {loadRoomAsset} = await import('./room3d/roomAssetCache');
-      await loadRoomAsset(roomAssets[preview][environment.roomQuality ?? 'balanced']);
+      await loadRoomAsset(roomAssets[id][environment.roomQuality ?? 'balanced']);
       if (!alive.current) return;
-      const saved = await flushSave(s => switchRoomTheme(s, preview));
+      const saved = await flushSave(s => switchRoomTheme(s, id));
       if (alive.current)
         setNote(
           saved
-            ? `Your room is ready. ${closeHint}`
+            ? 'Moved in. Your memories came along.'
             : 'The room changed, but saving failed. Please retry before leaving.',
         );
     } catch {
       if (alive.current)
         setNote('That room could not load. Your current room is still here. Please try again.');
     } finally {
-      if (alive.current) setLoading(false);
+      if (alive.current) setLoading(null);
     }
   };
   return (
-    <>
-      <p className="mb-3 text-sm text-paper/65">
-        A change of scenery. Your books and memories come with you. Swap whenever you like; it's free and
-        nothing is lost.
-      </p>
-      <ul className="ks-sticker-shop-list">
-        {(['woodland', 'beachfront', 'cyberpunk', 'sky-castle'] as const).map(id => (
-          <li key={id} className="ks-sticker-pack">
-            <div className="flex-1">
-              <p className="font-display">{roomThemes[id].title}</p>
-              <small>{descriptions[id]}</small>
-            </div>
-            <button
-              className="ks-tool"
-              disabled={loading || isVisitor}
-              onClick={() => {
-                setPreview(id);
-                setNote('');
-              }}
-            >
-              {current === id ? 'View current room' : `Preview ${roomThemes[id].title}`}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {preview && (
-        <section
-          className="mt-4 p-3 border border-paper/20 rounded-lg"
-          aria-label={`${roomThemes[preview].title} preview`}
-        >
-          <img
-            className="w-full rounded-md mb-3"
-            src={`/room/${preview}/preview.${preview === 'sky-castle' ? 'png' : 'svg'}`}
-            alt={`${roomThemes[preview].title} illustrated style preview`}
-            onError={e => {
-              e.currentTarget.hidden = true;
-            }}
-          />
-          {preview === 'beachfront' && (
-            <p className="text-sm mb-2">Includes the Coastal Blue CRT screen color.</p>
-          )}
-          <h3 className="font-display text-lg">{roomThemes[preview].title}</h3>
-          <p className="text-sm my-2">
-            {descriptions[preview]} Furniture keeps the familiar scrapbook, archive and music controls.
-          </p>
+    <div className="ks-room-picker">
+      <div className="ks-seg" role="group" aria-label="Choose a room">
+        {rooms.map(([id, title]) => (
           <button
-            className="ks-tool ks-tool--accent"
-            disabled={loading || current === preview || isVisitor}
-            onClick={() => void choose()}
+            key={id}
+            className="ks-tool"
+            aria-pressed={current === id}
+            disabled={loading !== null || isVisitor}
+            onClick={() => void choose(id)}
           >
-            {loading ? 'Loading room…' : current === preview ? 'Your current room' : 'Make this my room'}
+            {loading === id ? 'Opening…' : title}
           </button>
-        </section>
-      )}
-      <p role="status" className="my-3 text-sm">
-        {note}
-      </p>
-    </>
+        ))}
+      </div>
+      <p role="status">{note}</p>
+    </div>
   );
 }

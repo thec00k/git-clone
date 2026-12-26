@@ -46,10 +46,10 @@ try {
     `First view should face the desk and window (yaw ${yaw}, pitch ${pitch})`,
   );
   await page.locator('summary', {hasText: 'Room'}).click();
-  await page.getByRole('tab', {name: 'Atmosphere'}).click();
+  await page.getByRole('button', {name: 'Room settings'}).click();
   for (const name of ['Desk lamp', 'Ceiling light', 'Bookshelf lights', 'Display case']) {
     for (let i = 0; i < 2; i++) {
-      await page.locator('.ks-room-menu-panel').getByText(name, {exact: true}).click();
+      await page.locator('.ks-settings').getByText(name, {exact: true}).click();
       await page.waitForTimeout(1200);
       const block = await longest();
       assert.ok(

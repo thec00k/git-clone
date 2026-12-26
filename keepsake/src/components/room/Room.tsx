@@ -7,7 +7,7 @@ import {ACHIEVEMENTS} from '../../types/app';
 import {roomLayoutFromSearch} from '../../lib/roomLayout';
 import {roomOwner} from '../../lib/roomOwner';
 import {tourAlreadyFinished} from '../../lib/tour';
-import {EnvironmentPanel} from './EnvironmentPanel';
+import {EnvironmentPanel, type SettingsSection} from './EnvironmentPanel';
 import {LeavePanel} from './LeavePanel';
 import {AchievementsToast} from './AchievementsToast';
 import {RoomTour} from './RoomTour';
@@ -62,11 +62,19 @@ export function Room() {
     () => ({...storedEnvironment, season: seasonal.season}),
     [storedEnvironment, seasonal.season],
   );
-  const {go, viewAs, setViewAs, touring, tourFocus, startTour, roomFace, setRoomFace} = useNav();
+  const {go, view, filing, viewAs, setViewAs, touring, tourFocus, startTour, roomFace, setRoomFace} =
+    useNav();
   const {scene} = useListen();
   const [envOpen, setEnvOpen] = useState(false);
   const [achOpen, setAchOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<'appearance' | 'music'>('appearance');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('appearance');
+  // Room settings stay open beside the live room, so they step aside when a book, page or drawer opens.
+  const away = view !== 'room' || filing;
+  const [wasAway, setWasAway] = useState(away);
+  if (away !== wasAway) {
+    setWasAway(away);
+    if (away) setEnvOpen(false);
+  }
   const setMusicOpen = (_open: boolean) => {
     setSettingsSection('music');
     setEnvOpen(true);
@@ -378,7 +386,13 @@ export function Room() {
       <RoomCurator visible={layout !== 'glb' && (layout === 'flat' || roomFace === 'front') && !touring} />
       {touring && <RoomTour />}
 
-      {envOpen && <EnvironmentPanel initialSection={settingsSection} onClose={() => setEnvOpen(false)} />}
+      {envOpen && (
+        <EnvironmentPanel
+          section={settingsSection}
+          onSection={setSettingsSection}
+          onClose={() => setEnvOpen(false)}
+        />
+      )}
       {doorOpen && <LeavePanel onClose={() => setDoorOpen(false)} />}
       {achOpen && <AchievementsPanel onClose={() => setAchOpen(false)} unlocked={state.achievements} />}
       <AchievementsToast
